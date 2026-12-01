@@ -521,6 +521,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .rk dd{margin:0;overflow-wrap:anywhere}
 .rk .pt{display:inline-flex;align-items:center;gap:5px;margin-inline-end:10px}
 .rq-new{background:var(--gold-soft);color:var(--gold)}
+.req .via{font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:0 8px}
 .rform .star{color:var(--danger);margin-inline-start:2px}
 .req .rbud{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--accent-soft);border-radius:12px;padding:10px 14px}
 .req .rbud .k{font-size:13px;font-weight:600;color:var(--accent)}
@@ -673,7 +674,11 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     <div class="home-sec" id="reqsSec" hidden>
       <div class="home-head">
         <h2 class="h2">طلبات الحملات</h2>
-        <button class="btn primary" id="reqNew" aria-expanded="false" aria-controls="reqPanel">طلب حملة جديد</button>
+        <div class="frow">
+          <button class="btn" id="reqLink" title="صفحة فيها فورم طلب الحملة فقط، تُرسل لفريق الحملات">نسخ رابط فورم الطلب</button>
+          <a class="btn ghost" id="reqOpen" href="request.html" target="_blank" rel="noopener">فتح الفورم</a>
+          <button class="btn primary" id="reqNew" aria-expanded="false" aria-controls="reqPanel">طلب حملة جديد</button>
+        </div>
       </div>
       <section class="panel" id="reqPanel" hidden>
         <h2 id="reqTitle">طلب حملة جديد</h2>
@@ -2124,7 +2129,7 @@ function renderReqs(){
       ${r.budget!=null&&r.budget>0?`<div class="rbud"><span class="k">الميزانية</span><span class="big num">${fmt(r.budget)} <small>ر.س</small></span></div>`
         :`<div class="rbud none"><span class="k">الميزانية</span><span class="big">لم تُحدَّد</span></div>`}
       <dl class="rk">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
-      <div class="meta">${r.by?`<span>طلب من ${esc(r.by)}</span>`:""}<span class="num">${dateStr(r.createdAt)}</span></div>
+      <div class="meta">${r.by?`<span>طلب من ${esc(r.by)}</span>`:""}${r.via==="form"?`<span class="via">عبر رابط الفورم</span>`:""}<span class="num">${dateStr(r.createdAt)}</span></div>
       <div class="acts">${st==="new"?`<button class="btn sm primary" data-act="make">إنشاء حملة من الطلب</button><button class="btn sm ghost" data-act="edit">تعديل</button><button class="btn sm ghost" data-act="cancel">إلغاء الطلب</button>`
         :st==="done"?(camp?`<button class="btn sm primary" data-act="openCamp">فتح الحملة</button>`:`<span class="muted-note">حُذفت الحملة المرتبطة</span>`)
         :`<button class="btn sm ghost" data-act="reopen">إعادة فتح الطلب</button>`}<button class="btn sm ghost danger" data-act="del">حذف</button></div>
@@ -2145,6 +2150,9 @@ function upsertReq(id,body){const k=state.reqs.findIndex(r=>r.id===id),v=Object.
 $("homeTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.homeTab=b.dataset.h;renderCamps();});
 $("reqNew").addEventListener("click",()=>{if(!$("reqPanel").hidden&&!state.reqEdit){closeReqForm();return;}openReqForm(null);});
 $("rqCancel").addEventListener("click",closeReqForm);
+$("reqLink").addEventListener("click",()=>{const url=new URL("request.html",location.href).href;
+  const ok=()=>toast("نُسخ رابط فورم طلب الحملة، أرسله لفريق الحملات"),no=()=>toast("انسخ الرابط: "+url);
+  try{navigator.clipboard.writeText(url).then(ok,no);}catch(e){no();}});
 $("reqPanel").addEventListener("click",e=>{const c=e.target.closest(".chip[data-v]");if(!c)return;
   const set=c.parentElement.id==="rqPlats"?state.rq.plats:state.rq.cats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
 $("rqBudget").addEventListener("blur",e=>{const n=parseNum(e.target.value);if(n!=null)e.target.value=fmt(n);});
