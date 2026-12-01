@@ -2083,8 +2083,8 @@ function trackSpec(){
   const items=state.cart.slice(),n=trkCounts(items),name=state.open.name.trim();
   const rank=i=>i.coord&&i.adDate?0:i.coord?1:2;
   items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
-  const cols=layoutCols([{k:"no",l:"#",w:.48,a:"center"},{k:"name",l:"اسم المؤثر",w:1.45,a:"start",b:true},{k:"accs",l:"الحساب",w:2.15,a:"start"},
-    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.25,a:"center"},
+  const cols=layoutCols([{k:"no",l:"#",w:.48,a:"center"},{k:"name",l:"اسم المؤثر",w:1.45,a:"start",b:true},{k:"accs",l:"الحساب",w:1.95,a:"start"},
+    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.45,a:"center"},
     {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.75,a:"start"},{k:"st",l:"الحالة",w:.85,a:"center"}]);
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
   const rows=items.map((i,k)=>{const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)})),st=trkOf(i),l=cleanLink(i.adLink);
