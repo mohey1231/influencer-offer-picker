@@ -479,6 +479,51 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .made{background:var(--accent-soft);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .made code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-weight:700;background:var(--surface);padding:1px 8px;border-radius:6px}
 @media (max-width:680px){.uform{grid-template-columns:1fr}.urow{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}}
+/* ad tracking inside a campaign + campaign requests */
+.home .tabs{margin:0;justify-self:start}
+.home-sec{display:grid;gap:18px}
+.tab .c.hot{background:var(--accent);color:var(--accent-ink)}
+.ptabs{margin:0 0 12px}
+.trk-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.trk-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.trk-save{font-size:13px;color:var(--muted)}
+.trk-save.ok{color:var(--accent)} .trk-save.err{color:var(--danger);font-weight:600}
+.strip .s.bad .v{color:var(--danger)}
+.ttab{min-width:1120px}
+.tchk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--muted);user-select:none}
+.tchk input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
+.tchk input:checked+span{color:var(--ink);font-weight:600}
+.ttab .inp{padding:6px 8px;font-size:13px;background:var(--surface)}
+.ttab input[type=date]{width:148px}
+.ttab .dday{display:block;font-size:12px;color:var(--muted);margin-top:3px}
+.ttab .alink{width:230px;direction:ltr;text-align:left}
+.ttab .opn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);color:var(--muted);margin-inline-start:6px;vertical-align:middle}
+.ttab .opn:hover{border-color:var(--accent);color:var(--accent)}
+.tst{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap;background:var(--sunken);color:var(--muted)}
+.tst-posted{background:var(--accent);color:var(--accent-ink)}
+.tst-sched,.tst-coord{background:var(--accent-soft);color:var(--accent)}
+.tst-today{background:var(--gold-soft);color:var(--gold)}
+.tst-late{background:var(--danger-soft);color:var(--danger)}
+.tst small{font-weight:500;opacity:.85;margin-inline-start:4px}
+.trk-mini{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.trk-mini b{color:var(--ink)}
+.trk-mini .late{color:var(--danger);font-weight:600}
+.camp .acts{flex-wrap:wrap}
+.rform{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:end}
+.rform .wide{grid-column:1/-1}
+.rform .fld{color:var(--ink)}
+.rform .inp{background:var(--surface)}
+.rform textarea.inp{resize:vertical;font:inherit;font-weight:400}
+.rform .chips .chip{font-weight:500}
+.reqs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.rk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:14px}
+.rk dt{color:var(--muted);font-size:13px}
+.rk dd{margin:0;overflow-wrap:anywhere}
+.rk .pt{display:inline-flex;align-items:center;gap:5px;margin-inline-end:10px}
+.rq-new{background:var(--gold-soft);color:var(--gold)}
+.rq-done{background:var(--accent-soft);color:var(--accent)}
+.rq-cancel{background:var(--sunken);color:var(--muted)}
+.camp .from{font-size:13px;color:var(--muted)}
 </style>
 
 
@@ -582,7 +627,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
   </section>
 
   <section class="home" id="homeView" aria-label="الحملات">
-    <div class="newpanel">
+    <div class="newpanel" id="newPanel">
       <div>
         <h2>حملة جديدة</h2>
         <p>أدخل اسم الحملة وميزانيتها، ثم انتقل إلى قائمة المؤثرين لاختيارهم.</p>
@@ -598,6 +643,12 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 
     <div class="banner" id="draftBanner" hidden></div>
 
+    <div class="tabs" role="tablist" id="homeTabs" aria-label="أقسام الصفحة">
+      <button class="tab" role="tab" data-h="camps" aria-selected="true">الحملات <span class="c num" id="htCamps">0</span></button>
+      <button class="tab" role="tab" data-h="reqs" aria-selected="false">طلبات الحملات <span class="c num" id="htReqs">0</span></button>
+    </div>
+
+    <div class="home-sec" id="campsSec">
     <div class="home-head">
       <h2 class="h2">قائمة الحملات <span class="pill num" id="tcCamps">0</span></h2>
       <div class="strip" id="campStats"></div>
@@ -611,6 +662,30 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     </div>
     <p class="localnote" id="localNote" hidden></p>
     <div class="camps" id="campList"></div>
+    </div>
+
+    <div class="home-sec" id="reqsSec" hidden>
+      <div class="home-head">
+        <h2 class="h2">طلبات الحملات</h2>
+        <button class="btn primary" id="reqNew" aria-expanded="false" aria-controls="reqPanel">طلب حملة جديد</button>
+      </div>
+      <section class="panel" id="reqPanel" hidden>
+        <h2 id="reqTitle">طلب حملة جديد</h2>
+        <form class="rform" id="reqForm" novalidate>
+          <label class="fld">المتجر أو العميل<input class="inp" id="rqStore" placeholder="اسم المتجر" autocomplete="off"></label>
+          <label class="fld">الميزانية (ر.س)<input class="inp num" id="rqBudget" inputmode="numeric" placeholder="50,000" autocomplete="off"></label>
+          <label class="fld">موعد الحملة<input class="inp" id="rqDate" type="date"></label>
+          <div class="fld wide"><span>المنصات</span><div class="chips" id="rqPlats" role="group" aria-label="المنصات"></div></div>
+          <div class="fld wide"><span>الفئة المطلوبة</span><div class="chips" id="rqCats" role="group" aria-label="الفئة المطلوبة"></div></div>
+          <label class="fld wide">المستهدفون<input class="inp" id="rqTarget" placeholder="مثال: نساء من 20 إلى 35 سنة في الرياض وجدة" autocomplete="off"></label>
+          <label class="fld wide">ملاحظات (اختياري)<textarea class="inp" id="rqNotes" rows="2"></textarea></label>
+          <div class="frow wide"><button class="btn primary" type="submit" id="rqGo">إرسال الطلب</button><button class="btn ghost" type="button" id="rqCancel">إلغاء</button></div>
+        </form>
+        <p class="err" id="rqErr" hidden></p>
+      </section>
+      <div class="chips" id="reqChips" role="group" aria-label="حالة الطلب"></div>
+      <div class="reqs" id="reqList"></div>
+    </div>
   </section>
 
   <div class="main" id="pickView" hidden>
@@ -618,6 +693,10 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <div class="pickbar">
         <button class="btn" id="backHome"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg>كل الحملات</button>
         <div style="min-width:0"><h2 id="pbName"></h2><div class="pm" id="pbMeta"></div></div>
+      </div>
+      <div class="tabs ptabs" role="tablist" id="pickTabs" aria-label="عرض الحملة">
+        <button class="tab" role="tab" data-v="lib" aria-selected="true">اختيار المؤثرين</button>
+        <button class="tab" role="tab" data-v="track" aria-selected="false">متابعة الإعلانات <span class="c num" id="ptTrack">0</span></button>
       </div>
 
       <div id="viewLib">
@@ -664,6 +743,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         </div>
         <div class="list" id="list"></div>
       </div>
+      <div id="viewTrack" hidden></div>
     </section>
 
     <aside class="cart" id="cart" aria-label="الحملة المفتوحة">
@@ -700,6 +780,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn primary wide" id="saveCamp">حفظ الحملة</button>
           <button class="btn" id="expClient">PDF للعميل</button>
           <button class="btn internal" id="expInternal">PDF داخلي</button>
+          <button class="btn" id="expTrack">تقرير المتابعة PDF</button>
           <button class="btn" id="copyTable">نسخ كجدول</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
@@ -860,9 +941,10 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null,req:null});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
+  pickTab:"lib",tf:"all",homeTab:"camps",reqs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
   f:{q:"",platform:"all",region:"all",cat:"all",min:null,max:null,sort:"price-desc",fit:true}}; // fit: hide anyone priced above what is left of the budget
 
 // one item = one person; a person can hold several accounts (snap / tiktok / insta …)
@@ -1020,6 +1102,11 @@ function renderList(){
 function renderCamps(){
   const all=state.camps;
   $("tcCamps").textContent=fmt(all.length);
+  $("htCamps").textContent=fmt(all.length);
+  const nNew=state.reqs.filter(r=>(r.status||"new")==="new").length,ht=$("htReqs");ht.textContent=fmt(nNew);ht.classList.toggle("hot",nNew>0);
+  $("homeTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.h===state.homeTab));
+  $("campsSec").hidden=state.homeTab!=="camps";$("reqsSec").hidden=state.homeTab!=="reqs";$("newPanel").hidden=state.homeTab!=="camps";
+  renderReqs();
   // stats strip
   const by=s=>all.filter(c=>(c.status||"draft")===s);
   const sumOf=arr=>arr.reduce((s,c)=>s+totals(c.items||[]).sell,0);
@@ -1056,6 +1143,8 @@ function renderCamps(){
         <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="status st-${esc(c.status||"draft")}">${esc(STATUS[c.status]||STATUS.draft)}</span></div>
       ${c.client?`<div class="client">${esc(c.client)}</div>`:""}
       <div class="meta"><span><span class="num">${items.length}</span> مؤثر</span><span>آخر تعديل <span class="num">${dateStr(c.updatedAt)}</span></span></div>
+      ${c.request&&c.request.date?`<div class="from">من طلب حملة · موعد الحملة ${esc(dayStr(c.request.date,true))}</div>`:""}
+      ${trkMini(items)}
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
@@ -1067,7 +1156,9 @@ function renderCamps(){
 function renderPickbar(){
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
   const st=state.open.status||"draft";
-  $("pbMeta").innerHTML=`<span class="status st-${esc(st)}">${esc(STATUS[st])}</span>${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`;
+  $("pbMeta").innerHTML=`<span class="status st-${esc(st)}">${esc(STATUS[st])}</span>${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
+    (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
+    (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"");
 }
 
 // ---------- render: cart ----------
@@ -1103,7 +1194,8 @@ function renderCart(){
   $("totals").innerHTML=`<div><span>إجمالي العرض للعميل</span><span class="big num">${fmt(t.sell)} <small style="font-size:13px;font-weight:500">ر.س</small></span></div>
     <div class="internal muted"><span>تكلفة المؤثرين</span><span class="num">${fmt(t.cost)}</span></div>
     <div class="internal"><span class="muted">الربح</span><span class="profit"><span class="num">${fmt(t.profit)}</span> · نسبة الربح <span class="num">${pct}%</span></span></div>`;
-  ["expClient","expInternal","copyTable","clearCart"].forEach(id=>$(id).disabled=!items.length);
+  ["expClient","expInternal","expTrack","copyTable","clearCart"].forEach(id=>$(id).disabled=!items.length);
+  trackTabCount();
   $("saveCamp").disabled=!items.length||(state.open.id&&!dirty);
   $("saveCamp").textContent=state.open.id?(dirty?"حفظ التعديلات":"الحملة محفوظة"):"حفظ الحملة";
 }
@@ -1168,7 +1260,7 @@ function renderAll(){
   const home=state.view==="home";
   $("homeView").hidden=!home;$("pickView").hidden=home;$("cartBar").hidden=home;
   if(home)$("cart").classList.remove("open");
-  renderFilters();renderList();renderDelBar();renderCamps();renderCart();renderProfile();
+  renderFilters();renderList();renderDelBar();renderCamps();renderCart();renderTrack();renderProfile();
 }
 
 // ---------- cart actions ----------
@@ -1274,7 +1366,8 @@ $("closeCart").addEventListener("click",()=>$("cart").classList.remove("open"));
 
 // ---------- campaigns store: the team database once signed in (Supabase), this browser otherwise ----------
 const LOCAL_CAMPS="inf-camps";
-function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};state.camps=Object.entries(all).map(([id,v])=>Object.assign({id},v));}
+function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request");state.reqs=all.filter(d=>d.kind==="request");}
+function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
 const campStore={
   async save(id,body){
     if(state.db){const ref=id?state.db.collection("campaigns").doc(id):state.db.collection("campaigns").doc();await ref.set(body);return ref.id;}
@@ -1293,7 +1386,7 @@ function saveErr(e){const c=e&&e.code;
 function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
   return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",items,
-    total:t.sell,cost:t.cost,count:items.length,updatedAt:Date.now()};
+    total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,updatedAt:Date.now()};
 }
 $("saveCamp").addEventListener("click",async()=>{
   const btn=$("saveCamp");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
@@ -1308,7 +1401,8 @@ $("saveCamp").addEventListener("click",async()=>{
 });
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
-  state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",savedSig:null};
+  state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",savedSig:null,req:c.request||null};
+  state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";trkSaveState("","");
   state.open.savedSig=sig();saveDraft();state.view="pick";state.shown=PAGE;renderAll();window.scrollTo(0,0);
   if(!(opts&&opts.quiet))toast(`فُتحت «${c.name||"حملة بدون اسم"}»`);
 }
@@ -1348,7 +1442,7 @@ async function writeLibrary(items){
 // campaigns and a sheet saved in this browser before the team database existed are copied up once
 async function moveLocalCamps(){
   const local=store.get(LOCAL_CAMPS);if(!local||!Object.keys(local).length)return;
-  const have=new Set(state.camps.map(c=>c.id));let n=0;
+  const have=new Set(state.camps.concat(state.reqs).map(c=>c.id));let n=0;
   try{for(const [id,body] of Object.entries(local))if(!have.has(id)){await state.db.collection("campaigns").doc(id).set(body);n++;}}
   catch(e){toast("تعذّر نقل الحملات المحفوظة على هذا المتصفح. حدّث الصفحة لإعادة المحاولة.");return;}
   store.set(LOCAL_CAMPS+"-moved",local);store.del(LOCAL_CAMPS);
@@ -1365,7 +1459,7 @@ async function initDb(db){
   const slow=setTimeout(()=>{if(state.dbState==="loading"){state.dbState="slow";renderCamps();}},10000);
   db.collection("campaigns").onSnapshot(snap=>{
     if(!snap.metadata.fromCache)clearTimeout(slow);
-    state.dbState="ok";state.camps=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    state.dbState="ok";splitDocs(snap.docs.map(d=>Object.assign({id:d.id},d.data())));
     renderList();renderCamps();renderCart();renderProfile();
     if(firstCamps){firstCamps=false;moveLocalCamps();}
   },err=>{clearTimeout(slow);state.dbState="error";renderCamps();});
@@ -1754,6 +1848,11 @@ const PDOT={snap:"#FFE14D",tt:"#111417",ig:"#C2307A",yt:"#D92B2B",x:"#2B3138"};
 function fitText(ctx,s,max){s=String(s??"");if(ctx.measureText(s).width<=max)return s;
   while(s.length>1&&ctx.measureText(s+"…").width>max)s=s.slice(0,-1);return s+"…";}
 const shortUrl=u=>String(u||"").replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"");
+function layoutCols(cols){
+  const tw=PDF.W-2*PDF.M,sum=cols.reduce((s,c)=>s+c.w,0);let x=PDF.W-PDF.M;
+  cols.forEach(c=>{c.px=tw*c.w/sum;c.x1=x;c.x0=x-c.px;x=c.x0;});
+  return cols;
+}
 function pdfColumns(internal,items){
   const cols=[{k:"name",l:"اسم المؤثر",w:1.7,a:"start",b:true},{k:"accs",l:"الحسابات والروابط",w:3,a:"start"},{k:"cat",l:"الفئة",w:.55,a:"center"},{k:"region",l:"المنطقة",w:1,a:"center"}];
   if(items.some(i=>i.prices))cols.push({k:"type",l:"نوع الإعلان",w:.75,a:"center"});
@@ -1781,11 +1880,18 @@ async function pdfLogo(){ // the OutMark logo already embedded in the page heade
   const src=document.querySelector(".logo-on-light")?.src;if(!src)return null;
   const im=new Image();im.src=src;try{await im.decode();}catch(e){return null;}return im;
 }
-async function buildPdf(internal){
+function offerSpec(internal){
+  const name=state.open.name.trim(),meta=[`${state.cart.length} مؤثر`];
+  if(state.open.client&&state.open.client.trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
+  if(state.budget!=null)meta.push(`الميزانية ${fmt(state.budget)} ر.س`);
+  return {cols:pdfColumns(internal,state.cart),rows:pdfRows(internal),title:`عرض مؤثرين${name?" — "+name:""}`,
+    tag:internal?"نسخة داخلية":"عرض مقدّم من OutMark",meta,summary:""};
+}
+async function buildPdf(spec){
   if(!window.jspdf){throw new Error("nolib");}
   try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(`${w} 16px "IBM Plex Sans Arabic"`,"عرض")));}catch(e){}
-  const {jsPDF}=window.jspdf,items=state.cart,cols=pdfColumns(internal,items),rows=pdfRows(internal),logo=await pdfLogo();
-  const name=state.open.name.trim(),first=196,later=84,bottom=PDF.H-62;
+  const {jsPDF}=window.jspdf,cols=spec.cols,rows=spec.rows,logo=await pdfLogo();
+  const first=196,later=84,bottom=PDF.H-62;
   const pages=[];let cur=[],y=first+PDF.headH;
   for(const r of rows){if(y+r.h>bottom&&cur.length){pages.push(cur);cur=[];y=later+PDF.headH;}cur.push(r);y+=r.h;}
   pages.push(cur);
@@ -1803,13 +1909,13 @@ async function buildPdf(internal){
     let top=later;
     if(pi===0){
       c.fillStyle=PDF.muted;c.font=`500 14px ${F}`;c.textAlign="left";
-      c.fillText(internal?"نسخة داخلية":"عرض مقدّم من OutMark",PDF.M,ly+lh/2);
+      c.fillText(spec.tag,PDF.M,ly+lh/2);
       c.fillStyle=PDF.title;c.font=`700 26px ${F}`;c.textAlign="right";
-      c.fillText(fitText(c,`عرض مؤثرين${name?" — "+name:""}`,PDF.W-2*PDF.M),PDF.W-PDF.M,138);
-      const d=new Date(),MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
-      const meta=[`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`,`${items.length} مؤثر`];
-      if(state.open.client&&state.open.client.trim())meta.unshift(`العميل: ${state.open.client.trim()}`);if(state.budget!=null)meta.push(`الميزانية ${fmt(state.budget)} ر.س`);
+      c.fillText(fitText(c,spec.title,PDF.W-2*PDF.M),PDF.W-PDF.M,138);
+      const d=new Date(),meta=spec.meta.slice();
+      meta.splice(meta[0]&&meta[0].startsWith("العميل")?1:0,0,`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`);
       c.fillStyle=PDF.muted;c.font=`400 14px ${F}`;c.fillText(meta.join("   ·   "),PDF.W-PDF.M,170);
+      if(spec.summary){c.fillStyle=PDF.brand;c.font=`600 14px ${F}`;c.textAlign="left";c.fillText(spec.summary,PDF.M,170);}
       top=first;
     }
     // table header
@@ -1840,9 +1946,13 @@ async function buildPdf(internal){
             c.fillRect(x-w,ly2+8,w,.8);c.restore();
             addLink(x-w,ly2-9,w,18,a.url);});
           return;}
-        let v=r[col.k];if(v==null||v===""){if(r.t!=="item")return;v="—";}
+        let v=r[col.k],vc=null,vu=null;if(v&&typeof v==="object"){vc=v.c||null;vu=v.url||null;v=v.t;}
+        if(v==null||v===""){if(r.t!=="item")return;v="—";}
         if(col.n&&typeof v==="number")v=fmt(v);
-        c.fillStyle=color;c.font=`${(col.b||bold)?600:400} 14.5px ${F}`;
+        if(vu){c.save();c.direction="ltr";c.textAlign="right";c.font=`500 13px ${F}`;c.fillStyle=vc||PDF.brand;
+          const s=fitText(c,v,col.px-2*pad),w=c.measureText(s).width,x=col.x1-pad;c.fillText(s,x,mid);
+          c.fillRect(x-w,mid+8,w,.8);c.restore();addLink(x-w,mid-9,w,18,vu);return;}
+        c.fillStyle=vc||color;c.font=`${(col.b||bold||vc)?600:400} 14.5px ${F}`;
         if(col.a==="start"){c.textAlign="right";c.fillText(fitText(c,v,col.px-2*pad),col.x1-pad,mid);}
         else if(col.a==="end"){c.textAlign="left";c.fillText(fitText(c,v,col.px-2*pad),col.x0+pad,mid);}
         else{c.textAlign="center";c.fillText(fitText(c,v,col.px-2*pad),(col.x0+col.x1)/2,mid);}
@@ -1866,12 +1976,12 @@ async function buildPdf(internal){
   return doc;
 }
 let dlNs;async function getDownloads(){if(dlNs!==undefined)return dlNs;try{dlNs=window.claude&&window.claude.use?await window.claude.use("downloads"):null;}catch(e){dlNs=null;}return dlNs;}
-async function exportPdf(internal,btn){
+async function exportPdf(kind,btn){ // kind: "client" | "internal" | "track"
   const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ تجهيز ملف PDF…";
   try{
-    let doc;try{doc=await buildPdf(internal);}catch(e){toast("تعذّر تحميل مكتبة PDF. حدّث الصفحة وحاول مجددًا.");return;}
+    let doc;try{doc=await buildPdf(kind==="track"?trackSpec():offerSpec(kind==="internal"));}catch(e){console.error(e);toast("تعذّر تحميل مكتبة PDF. حدّث الصفحة وحاول مجددًا.");return;}
     const safe=(state.open.name||"مسودة").replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,60)||"مسودة";
-    const filename=`${internal?"داخلي":"عرض"} مؤثرين - ${safe} - ${today()}.pdf`;
+    const filename=`${kind==="track"?"متابعة إعلانات":kind==="internal"?"داخلي مؤثرين":"عرض مؤثرين"} - ${safe} - ${today()}.pdf`;
     const dl=await getDownloads();
     if(dl){try{await dl.save({filename,data:doc.output("arraybuffer")});toast("حُفظ ملف PDF");}
       catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
@@ -1879,17 +1989,202 @@ async function exportPdf(internal,btn){
     try{doc.save(filename);}catch(e){toast("الحفظ غير متاح هنا.");}
   }finally{btn.textContent=label;btn.disabled=!state.cart.length;}
 }
-$("expClient").addEventListener("click",e=>exportPdf(false,e.currentTarget));
-$("expInternal").addEventListener("click",e=>exportPdf(true,e.currentTarget));
+$("expClient").addEventListener("click",e=>exportPdf("client",e.currentTarget));
+$("expInternal").addEventListener("click",e=>exportPdf("internal",e.currentTarget));
+$("expTrack").addEventListener("click",e=>exportPdf("track",e.currentTarget));
 $("copyTable").addEventListener("click",()=>{
   const items=state.cart,t=totals(items),internal=state.internal;
-  const lines=[["#","اسم المؤثر","الحسابات","الفئة","المنطقة","قيمة الإعلان"].concat(internal?["التكلفة"]:[]).join("	")];
-  items.forEach((i,k)=>lines.push([k+1,i.name,accountsOf(i).map(a=>cleanLink(a.link)||a.platform).join(" "),i.category||"",i.region,isDeal(i)?DEAL_TXT:i.sell].concat(internal?[isDeal(i)?"":i.cost]:[]).join("	")));
+  const lines=[["#","اسم المؤثر","الحسابات","الفئة","المنطقة","قيمة الإعلان"].concat(internal?["التكلفة"]:[],["تم التنسيق","موعد الإعلان","تم الإعلان","رابط الإعلان"]).join("	")];
+  items.forEach((i,k)=>lines.push([k+1,i.name,accountsOf(i).map(a=>cleanLink(a.link)||a.platform).join(" "),i.category||"",i.region,isDeal(i)?DEAL_TXT:i.sell].concat(internal?[isDeal(i)?"":i.cost]:[],
+    [i.coord?"نعم":"لا",i.coord&&i.adDate?i.adDate:"",i.posted?"نعم":"لا",i.posted?i.adLink||"":""]).join("	")));
   lines.push(["","الإجمالي","","","",t.sell].concat(internal?[t.cost]:[]).join("	"));
   const text=lines.join("\n");
   const fallback=()=>{const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     let ok=false;try{ok=document.execCommand("copy")}catch(e){}ta.remove();toast(ok?"نُسخ الجدول، الصقه في Excel أو البريد الإلكتروني":"النسخ غير متاح هنا");};
   try{navigator.clipboard.writeText(text).then(()=>toast(internal?"نُسخ الجدول (ويشمل التكلفة لأن عرض التكلفة مفعّل)":"نُسخ الجدول، الصقه في Excel أو البريد الإلكتروني"),fallback);}catch(e){fallback();}
+});
+
+// ---------- ad tracking: per influencer in a campaign (coordinated? ad date? posted?) ----------
+const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+const WEEKDAYS=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+function dayStr(iso,withYear){if(!iso)return"";const [y,m,d]=String(iso).split("-").map(Number);if(!y||!m||!d)return String(iso);
+  const dt=new Date(y,m-1,d);return `${WEEKDAYS[dt.getDay()]} ${d} ${MONTHS[m-1]}`+(withYear||y!==new Date().getFullYear()?` ${y}`:"");}
+const TRK={none:"لم يُنسّق",coord:"نُسّق، بلا موعد",sched:"مجدول",today:"اليوم",late:"متأخر",posted:"تم الإعلان"};
+const trkOf=i=>i.posted?"posted":!i.coord?"none":!i.adDate?"coord":i.adDate<today()?"late":i.adDate===today()?"today":"sched";
+function trkCounts(items){const n={none:0,coord:0,sched:0,today:0,late:0,posted:0};for(const i of items)n[trkOf(i)]++;return n;}
+const nextAd=items=>items.filter(i=>!i.posted&&i.coord&&i.adDate&&i.adDate>=today()).map(i=>i.adDate).sort()[0]||"";
+const hasTrk=items=>items.some(i=>i.coord||i.posted);
+const trkFields=i=>({coord:!!i.coord,adDate:i.adDate||"",posted:!!i.posted,postedOn:i.postedOn||"",adLink:i.adLink||""});
+function trkMini(items){if(!items.length||!hasTrk(items))return"";const n=trkCounts(items),nx=nextAd(items);
+  return `<div class="trk-mini"><span>تم الإعلان <b class="num">${n.posted}</b> من <span class="num">${items.length}</span></span>`+
+    (n.late?`<span class="late">متأخر <span class="num">${n.late}</span></span>`:"")+(nx?`<span>القادم ${esc(dayStr(nx))}</span>`:"")+`</div>`;}
+const TF=[["all","الكل",()=>true],["none","لم يُنسّق",i=>trkOf(i)==="none"],["wait","بانتظار الإعلان",i=>["coord","sched","today","late"].includes(trkOf(i))],
+  ["late","متأخر",i=>trkOf(i)==="late"],["posted","تم الإعلان",i=>i.posted]];
+function trackTabCount(){const n=trkCounts(state.cart),pt=$("ptTrack");pt.textContent=fmt(state.cart.length);pt.classList.toggle("hot",n.late+n.today>0);}
+function trkSaveState(cls,msg){state.trkSave={cls,msg};const el=$("trkSave");if(el){el.className="trk-save"+(cls?" "+cls:"");el.textContent=msg;}}
+function renderTrack(){
+  const tv=state.pickTab==="track";
+  $("pickTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===state.pickTab));
+  trackTabCount();$("viewLib").hidden=tv;$("viewTrack").hidden=!tv;
+  if(!tv)return;
+  const el=$("viewTrack"),items=state.cart;
+  if(!items.length){el.innerHTML=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;return;}
+  const n=trkCounts(items),nx=nextAd(items),f=TF.find(x=>x[0]===state.tf)||TF[0];
+  const stats=[["المؤثرون",fmt(items.length)],["تم التنسيق",fmt(items.length-n.none)],["تم الإعلان",fmt(n.posted)],
+    ["إعلانات اليوم",fmt(n.today)],["متأخر",fmt(n.late),n.late?" bad":""],["الإعلان القادم",nx?dayStr(nx):"—"]];
+  const rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i));
+  const ss=state.trkSave||{cls:"",msg:""};
+  el.innerHTML=`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
+    <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
+      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">تقرير المتابعة PDF</button></div></div>
+    <div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
+      <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
+      return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
+        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td>
+        <td><span class="pt">${platsOf(i).map(pico).join("")}</span></td>
+        <td>${i.prices?esc(TYPES[i.type||firstType(i)]):DASH}</td>
+        <td class="c-num">${sellHtml(i)}</td>
+        <td><label class="tchk"><input type="checkbox" data-f="coord"${i.coord?" checked":""} aria-label="تم التنسيق مع ${nm}"><span>${i.coord?"نعم":"لا"}</span></label></td>
+        <td>${i.coord?`<input class="inp" type="date" data-f="adDate" value="${esc(i.adDate||"")}" aria-label="موعد إعلان ${nm}">${i.adDate?`<span class="dday">${esc(dayStr(i.adDate))}</span>`:""}`:DASH}</td>
+        <td><label class="tchk"><input type="checkbox" data-f="posted"${i.posted?" checked":""} aria-label="تم إعلان ${nm}"><span>${i.posted?"نعم":"لا"}</span></label></td>
+        <td>${i.posted?`<input class="inp alink" type="url" data-f="adLink" dir="ltr" placeholder="https://" value="${esc(i.adLink||"")}" aria-label="رابط إعلان ${nm}">${l?`<a class="opn" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="فتح الإعلان">${UI.ext}</a>`:""}`:DASH}</td>
+        <td><span class="tst tst-${st}">${TRK[st]}${st==="posted"&&i.postedOn?`<small>${esc(dayStr(i.postedOn))}</small>`:""}</span></td></tr>`;}).join("")}</tbody></table></div>`
+      :`<div class="empty">لا يوجد مؤثرون بهذه الحالة.</div>`}</div>`;
+}
+let trkT=null;
+function queueTrackSave(){
+  if(!state.open.id||!state.camps.some(c=>c.id===state.open.id)){trkSaveState("err","احفظ الحملة لتُحفظ المتابعة");return;}
+  trkSaveState("","جارٍ الحفظ…");clearTimeout(trkT);trkT=setTimeout(saveTracking,700);}
+async function saveTracking(){
+  const id=state.open.id,c=state.camps.find(x=>x.id===id);if(!c){trkSaveState("err","احفظ الحملة لتُحفظ المتابعة");return;}
+  const byId=new Map(state.cart.map(i=>[i.id,i]));
+  const {id:_omit,...rest}=c;
+  const body=Object.assign({},rest,{items:(c.items||[]).map(it=>byId.has(it.id)?Object.assign({},it,trkFields(byId.get(it.id))):it),updatedAt:Date.now()});
+  try{await campStore.save(id,body);const cc=state.camps.find(x=>x.id===id);if(cc)Object.assign(cc,body);
+    const unsaved=state.cart.some(i=>!(c.items||[]).some(x=>x.id===i.id));
+    trkSaveState(unsaved?"err":"ok",unsaved?"حُفظت المتابعة · مؤثرون جدد لم يُحفظوا بعد، اضغط «حفظ التعديلات»":"حُفظت المتابعة");renderCamps();}
+  catch(e){trkSaveState("err",saveErr(e));}
+}
+$("pickTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.pickTab=b.dataset.v;renderTrack();});
+$("viewTrack").addEventListener("change",e=>{const inp=e.target.closest("[data-f]"),row=e.target.closest(".irow");if(!inp||!row)return;
+  const it=state.cart.find(x=>x.id===row.dataset.id);if(!it)return;const f=inp.dataset.f;
+  if(f==="coord"){it.coord=inp.checked;if(!it.coord)it.posted=false;}
+  else if(f==="posted"){it.posted=inp.checked;if(it.posted){it.coord=true;it.postedOn=it.postedOn||today();if(!it.adDate)it.adDate=today();}else it.postedOn="";}
+  else if(f==="adDate")it.adDate=inp.value||"";
+  else if(f==="adLink")it.adLink=inp.value.trim();
+  saveDraft();renderTrack();queueTrackSave();
+  if(f==="coord"&&it.coord){const d=$("viewTrack").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-f=adDate]`);if(d)d.focus();}
+  if(f==="posted"&&it.posted){const d=$("viewTrack").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-f=adLink]`);if(d)d.focus();}});
+$("viewTrack").addEventListener("click",e=>{
+  const ch=e.target.closest("#trkChips .chip");if(ch){state.tf=ch.dataset.t;renderTrack();return;}
+  if(e.target.closest("[data-act=trkPdf]")){exportPdf("track",e.target.closest("[data-act=trkPdf]"));return;}
+  const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
+function trackSpec(){
+  const items=state.cart.slice(),n=trkCounts(items),name=state.open.name.trim();
+  const rank=i=>i.coord&&i.adDate?0:i.coord?1:2;
+  items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
+  const cols=layoutCols([{k:"no",l:"#",w:.48,a:"center"},{k:"name",l:"اسم المؤثر",w:1.45,a:"start",b:true},{k:"accs",l:"الحساب",w:2.15,a:"start"},
+    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.25,a:"center"},
+    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.75,a:"start"},{k:"st",l:"الحالة",w:.85,a:"center"}]);
+  const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
+  const rows=items.map((i,k)=>{const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)})),st=trkOf(i),l=cleanLink(i.adLink);
+    return {t:"item",no:String(k+1),name:i.name,accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
+      coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate),c:SC[st]===PDF.muted?null:SC[st]}:"—",
+      posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:shortUrl(l),url:l}:"—",st:{t:TRK[st],c:SC[st]}};});
+  const meta=[`${items.length} مؤثر`];if(state.open.client&&state.open.client.trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
+  const sum=[`تم الإعلان ${n.posted} من ${items.length}`];if(n.today)sum.push(`اليوم ${n.today}`);if(n.sched+n.coord)sum.push(`مجدول ${n.sched+n.coord}`);
+  if(n.late)sum.push(`متأخر ${n.late}`);if(n.none)sum.push(`لم يُنسّق ${n.none}`);
+  return {cols,rows,title:`متابعة الإعلانات${name?" — "+name:""}`,tag:"تقرير متابعة من OutMark",meta,summary:sum.join("   ·   ")};
+}
+
+// ---------- campaign requests: the campaigns team asks for a campaign, then it becomes one ----------
+const REQ={new:"جديد",done:"أُنشئت الحملة",cancel:"ملغي"};
+const RQ_PLATS=PLATFORMS.filter(p=>p!=="غير محدد");
+const meUser=()=>{try{return (window.__infMe&&window.__infMe()||{}).username||"";}catch(e){return"";}};
+function renderReqs(){
+  const all=state.reqs,by=s=>all.filter(r=>(r.status||"new")===s).length;
+  $("reqChips").innerHTML=[["new",REQ.new],["done",REQ.done],["cancel",REQ.cancel],["all","الكل"]].map(([k,l])=>
+    `<button class="chip" data-r="${k}" aria-pressed="${state.rf===k}">${l} <span class="c num">${fmt(k==="all"?all.length:by(k))}</span></button>`).join("");
+  const list=all.filter(r=>state.rf==="all"||(r.status||"new")===state.rf).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  const el=$("reqList");
+  if(!list.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${!all.length?"لا توجد طلبات حملات بعد.<br>اضغط «طلب حملة جديد» لإرسال أول طلب.":"لا توجد طلبات بهذه الحالة."}</div>`;return;}
+  el.innerHTML=list.map(r=>{const st=REQ[r.status]?r.status:"new",camp=r.campId&&state.camps.find(c=>c.id===r.campId);
+    const rows=[["الميزانية",r.budget!=null?`<span class="num">${fmt(r.budget)}</span> ر.س`:DASH],["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
+      ["المنصات",(r.platforms||[]).length?r.platforms.map(p=>`<span class="pt">${pico(p)}${esc(p)}</span>`).join(""):DASH],
+      ["الفئة",(r.cats||[]).length?r.cats.map(catBadge).join(" "):DASH],["المستهدفون",r.target?esc(r.target):DASH]];
+    if(r.notes)rows.push(["ملاحظات",esc(r.notes)]);
+    return `<article class="camp req" data-id="${esc(r.id)}">
+      <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><h3>${esc(r.store||"بدون اسم")}</h3><span class="status rq-${st}">${REQ[st]}</span></div>
+      <dl class="rk">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
+      <div class="meta">${r.by?`<span>طلب من ${esc(r.by)}</span>`:""}<span class="num">${dateStr(r.createdAt)}</span></div>
+      <div class="acts">${st==="new"?`<button class="btn sm primary" data-act="make">إنشاء حملة من الطلب</button><button class="btn sm ghost" data-act="edit">تعديل</button><button class="btn sm ghost" data-act="cancel">إلغاء الطلب</button>`
+        :st==="done"?(camp?`<button class="btn sm primary" data-act="openCamp">فتح الحملة</button>`:`<span class="muted-note">حُذفت الحملة المرتبطة</span>`)
+        :`<button class="btn sm ghost" data-act="reopen">إعادة فتح الطلب</button>`}<button class="btn sm ghost danger" data-act="del">حذف</button></div>
+    </article>`;}).join("");
+}
+function rqChips(){
+  $("rqPlats").innerHTML=RQ_PLATS.map(p=>`<button type="button" class="chip" data-v="${esc(p)}" aria-pressed="${state.rq.plats.has(p)}">${pIcon(p)}${esc(p)}</button>`).join("");
+  $("rqCats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-v="${c}" aria-pressed="${state.rq.cats.has(c)}">الفئة ${c}</button>`).join("");}
+function openReqForm(r){
+  state.reqEdit=r?r.id:null;state.rq={plats:new Set(r?r.platforms||[]:[]),cats:new Set(r?r.cats||[]:[])};
+  $("rqStore").value=r?r.store||"":"";$("rqBudget").value=r&&r.budget!=null?fmt(r.budget):"";$("rqDate").value=r?r.date||"":"";
+  $("rqTarget").value=r?r.target||"":"";$("rqNotes").value=r?r.notes||"":"";
+  $("reqTitle").textContent=r?`تعديل طلب «${r.store||""}»`:"طلب حملة جديد";$("rqGo").textContent=r?"حفظ التعديل":"إرسال الطلب";
+  $("rqErr").hidden=true;rqChips();$("reqPanel").hidden=false;$("reqNew").setAttribute("aria-expanded","true");
+  $("reqPanel").scrollIntoView({behavior:"smooth",block:"nearest"});setTimeout(()=>$("rqStore").focus(),50);}
+function closeReqForm(){$("reqPanel").hidden=true;$("reqNew").setAttribute("aria-expanded","false");state.reqEdit=null;}
+function upsertReq(id,body){const k=state.reqs.findIndex(r=>r.id===id),v=Object.assign({id},body);if(k>=0)state.reqs[k]=v;else state.reqs.push(v);}
+$("homeTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.homeTab=b.dataset.h;renderCamps();});
+$("reqNew").addEventListener("click",()=>{if(!$("reqPanel").hidden&&!state.reqEdit){closeReqForm();return;}openReqForm(null);});
+$("rqCancel").addEventListener("click",closeReqForm);
+$("reqPanel").addEventListener("click",e=>{const c=e.target.closest(".chip[data-v]");if(!c)return;
+  const set=c.parentElement.id==="rqPlats"?state.rq.plats:state.rq.cats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
+$("rqBudget").addEventListener("blur",e=>{const n=parseNum(e.target.value);if(n!=null)e.target.value=fmt(n);});
+$("reqForm").addEventListener("submit",async e=>{
+  e.preventDefault();const err=$("rqErr"),store=$("rqStore").value.trim(),braw=$("rqBudget").value.trim(),budget=parseNum(braw);
+  if(!store){err.textContent="اكتب اسم المتجر أو العميل.";err.hidden=false;$("rqStore").focus();return;}
+  if(braw&&(budget==null||budget<=0)){err.textContent="يجب أن تكون الميزانية رقمًا أكبر من صفر، أو اتركها فارغة.";err.hidden=false;$("rqBudget").focus();return;}
+  err.hidden=true;
+  const ex=state.reqEdit&&state.reqs.find(r=>r.id===state.reqEdit),now=Date.now();
+  const body={kind:"request",store,budget:budget??null,date:$("rqDate").value||"",platforms:RQ_PLATS.filter(p=>state.rq.plats.has(p)),cats:CATS.filter(c=>state.rq.cats.has(c)),
+    target:$("rqTarget").value.trim(),notes:$("rqNotes").value.trim(),status:ex?ex.status||"new":"new",campId:ex?ex.campId||null:null,
+    by:ex?ex.by||"":meUser(),createdAt:ex?ex.createdAt||now:now,updatedAt:now};
+  const go=$("rqGo"),label=go.textContent;go.disabled=true;go.textContent="جارٍ الحفظ…";
+  try{const id=await campStore.save(ex?ex.id:null,body);if(state.db)upsertReq(id,body);
+    closeReqForm();state.rf="new";renderCamps();toast(ex?"حُفظ تعديل الطلب":`أُرسل طلب «${store}»`);}
+  catch(x){toast(saveErr(x));}
+  finally{go.disabled=false;go.textContent=label;}
+});
+$("reqChips").addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;state.rf=c.dataset.r;renderReqs();});
+async function setReq(r,patch){const {id:_omit,...rest}=r,body=Object.assign({},rest,patch,{updatedAt:Date.now()});
+  await campStore.save(r.id,body);if(state.db)upsertReq(r.id,body);}
+async function makeFromReq(r,btn){
+  if(state.cart.length&&isDirty()&&!armed(btn,"إنشاء حملة من الطلب","توجد حملة مفتوحة بتعديلات غير محفوظة، اضغط مجددًا"))return;
+  btn.disabled=true;
+  try{
+    const now=Date.now(),req={id:r.id,store:r.store||"",budget:r.budget??null,date:r.date||"",platforms:r.platforms||[],cats:r.cats||[],target:r.target||"",notes:r.notes||"",by:r.by||""};
+    const body={name:`حملة ${req.store}`.trim(),client:req.store,budget:req.budget,status:"draft",items:[],total:0,cost:0,count:0,request:req,createdAt:now,updatedAt:now};
+    const id=await campStore.save(null,body);
+    await setReq(r,{status:"done",campId:id});
+    Object.assign(state.f,{platform:req.platforms.length===1?req.platforms[0]:"all",cat:req.cats.length===1?req.cats[0]:"all"});
+    openCampaign(Object.assign({id},body),{quiet:true});
+    toast(`أُنشئت «${body.name}» من الطلب. اختر المؤثرين ثم اضغط «حفظ الحملة».`);
+  }catch(x){toast(saveErr(x));btn.disabled=false;}
+}
+$("reqList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const r=state.reqs.find(x=>x.id===b.closest(".req").dataset.id);if(!r)return;const act=b.dataset.act;
+  if(act==="make")return makeFromReq(r,b);
+  if(act==="edit")return openReqForm(r);
+  if(act==="openCamp"){const c=state.camps.find(x=>x.id===r.campId);if(!c)return;
+    if(c.id!==state.open.id&&state.cart.length&&isDirty()&&!armed(b,"فتح الحملة","توجد حملة أخرى بتعديلات غير محفوظة، اضغط مجددًا"))return;openCampaign(c);return;}
+  try{
+    if(act==="cancel"){if(!armed(b,"إلغاء الطلب","اضغط مجددًا للإلغاء"))return;await setReq(r,{status:"cancel"});toast("أُلغي الطلب");}
+    else if(act==="reopen"){await setReq(r,{status:"new"});toast("أُعيد فتح الطلب");}
+    else if(act==="del"){if(!armed(b,"حذف","هل أنت متأكد؟ اضغط مجددًا"))return;await campStore.remove(r.id);
+      if(state.db)state.reqs=state.reqs.filter(x=>x.id!==r.id);toast("حُذف الطلب");}
+    renderCamps();
+  }catch(x){toast(saveErr(x));}
 });
 
 renderAll();
@@ -1914,6 +2209,7 @@ const show=(el,msg)=>{el.textContent=msg||"";el.hidden=!msg;};
 if(!window.supabase){show($("gErr"),"تعذّر تحميل خدمة الدخول. تأكد من الإنترنت ثم حدّث الصفحة.");$("gGo").disabled=true;return;}
 const sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"inf-auth"}});
 let setup=false,me=null,connected=false;
+window.__infMe=()=>me;
 
 // ---------- team database: the page's collection/doc store backed by the Supabase "docs" table ----------
 function teamDb(){
