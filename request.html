@@ -65,6 +65,15 @@ textarea.inp{resize:vertical;min-height:76px}
 .done p{margin:0;color:var(--muted)}
 .sum{width:100%;max-width:420px;margin:6px auto 0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:start;font-size:14px;background:var(--bg);border-radius:14px;padding:14px 16px}
 .sum dt{color:var(--muted)} .sum dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.split{display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:auto 118px minmax(0,1fr);gap:10px;align-items:center;font-weight:500}
+.srow .pin{display:flex;align-items:center;gap:6px}
+.srow .pin .inp{width:78px;text-align:center}
+.srow .amt{color:var(--muted);font-variant-numeric:tabular-nums}
+.cat{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:9px;font-weight:700;font-family:var(--f-display);font-size:14px}
+.cat-a{background:#7342EA;color:#fff} .cat-b{background:#EEE8FD;color:#4B23B5} .cat-c{background:var(--sunken);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
+.tot{font-size:13px;color:var(--muted);font-weight:500}
+.tot.bad{color:var(--danger);font-weight:600}
 .foot{margin-top:16px;text-align:center;font-size:13px;color:var(--muted)}
 .foot a{color:var(--accent);font-weight:600;text-decoration:none}
 @media (max-width:560px){form{grid-template-columns:1fr}.card{padding:20px 16px;border-radius:18px}h1{font-size:21px}}
@@ -83,7 +92,7 @@ textarea.inp{resize:vertical;min-height:76px}
         <label class="fld"><span>الميزانية (ر.س)<span class="star" aria-hidden="true">*</span></span><input class="inp num" id="budget" inputmode="numeric" placeholder="50,000" autocomplete="off" required aria-required="true"></label>
         <label class="fld"><span>موعد الحملة <span class="opt">(اختياري)</span></span><input class="inp" id="date" type="date"></label>
         <div class="fld wide"><span>المنصات</span><div class="chips" id="plats" role="group" aria-label="المنصات"></div></div>
-        <div class="fld wide"><span>الفئة المطلوبة</span><div class="chips" id="cats" role="group" aria-label="الفئة المطلوبة"></div></div>
+        <div class="fld wide"><span>توزيع الميزانية على الفئات <span class="opt">(اختياري)</span></span><div class="split" id="split"></div><span class="tot" id="tot" aria-live="polite"></span></div>
         <label class="fld wide"><span>المستهدفون</span><input class="inp" id="target" placeholder="مثال: نساء من 20 إلى 35 سنة في الرياض وجدة" autocomplete="off"></label>
         <label class="fld wide"><span>ملاحظات <span class="opt">(اختياري)</span></span><textarea class="inp" id="notes" rows="3"></textarea></label>
         <label class="hp" aria-hidden="true">اترك هذا الحقل فارغًا<input id="website" tabindex="-1" autocomplete="off"></label>
@@ -112,13 +121,21 @@ const arDigits=s=>String(s??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".ind
 const parseNum=v=>{const s=arDigits(v).replace(/[,،٬\s]/g,"").replace(/ر\.?س|sar/gi,"");if(!s)return null;const n=Number(s);return isFinite(n)?n:null;};
 const PLATS=[["سناب شات", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2.6c-3.1 0-5.4 2.4-5.4 5.6v2.2c-.5.1-1.1-.1-1.5-.2-.6-.1-.9.5-.5.9.5.5 1.4.8 2 1-.4 1.3-1.6 2.9-3.4 3.4-.4.1-.4.6 0 .8.7.3 1.6.4 2 .6.2.4.2 1 .6 1.1.6.1 1.4-.2 2.3.1 1 .4 1.9 1.6 3.9 1.6s2.9-1.2 3.9-1.6c.9-.3 1.7 0 2.3-.1.4-.1.4-.7.6-1.1.4-.2 1.3-.3 2-.6.4-.2.4-.7 0-.8-1.8-.5-3-2.1-3.4-3.4.6-.2 1.5-.5 2-1 .4-.4.1-1-.5-.9-.4.1-1 .3-1.5.2V8.2c0-3.2-2.3-5.6-5.4-5.6z\"/></svg>"], ["تيك توك", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M14.4 3h2.7c.2 1.9 1.6 3.4 3.4 3.6v2.7c-1.3 0-2.5-.4-3.5-1.1v6.3c0 3-2.4 5.3-5.4 5.3S6.3 17.5 6.3 14.6s2.4-5.3 5.3-5.3c.3 0 .6 0 .9.1v2.8c-.3-.1-.6-.2-.9-.2-1.4 0-2.6 1.2-2.6 2.6s1.2 2.6 2.6 2.6 2.8-1.1 2.8-2.7V3z\"/></svg>"], ["إنستجرام", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"3.9\"/><circle cx=\"17.2\" cy=\"6.8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"], ["يوتيوب", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill-rule=\"evenodd\" d=\"M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2 27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8zM10 15V9l5.2 3L10 15z\"/></svg>"], ["إكس", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M4 4h4.6l3.9 5.3L17.2 4H20l-6.2 7.1L20.5 20h-4.6l-4.2-5.7L6.6 20H3.8l6.6-7.6L4 4z\"/></svg>"]];
 const CATS=["A","B","C"];
-const sel={plats:new Set(),cats:new Set()};
+const sel={plats:new Set()};
 function chips(){
   $("plats").innerHTML=PLATS.map(([p,ic])=>`<button type="button" class="chip" data-v="${esc(p)}" aria-pressed="${sel.plats.has(p)}">${ic}${esc(p)}</button>`).join("");
-  $("cats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-v="${c}" aria-pressed="${sel.cats.has(c)}">الفئة ${c}</button>`).join("");}
-chips();
+}
+function splitRows(){$("split").innerHTML=CATS.map(c=>`<label class="srow"><span class="cat cat-${c.toLowerCase()}">${c}</span><span class="pin"><input class="inp num" data-c="${c}" inputmode="decimal" placeholder="0" aria-label="نسبة الفئة ${c} من الميزانية"><span>%</span></span><span class="amt" data-amt="${c}">—</span></label>`).join("");}
+function readSplit(){const o={};let bad=false;document.querySelectorAll("#split input[data-c]").forEach(i=>{const v=parseNum(String(i.value).replace("%",""));if(v==null)return;if(v<0||v>100)bad=true;else if(v>0)o[i.dataset.c]=Math.round(v*10)/10;});return bad?null:o;}
+const splitSum=o=>Math.round(Object.values(o||{}).reduce((a,b)=>a+b,0)*10)/10;
+function updSplit(){const o=readSplit(),budget=parseNum($("budget").value),tot=$("tot");
+  document.querySelectorAll("#split [data-amt]").forEach(x=>{const p=o&&o[x.dataset.amt];x.textContent=p&&budget>0?fmt(budget*p/100)+" ر.س":"—";});
+  const sum=splitSum(o);tot.classList.toggle("bad",!o||sum>100);
+  tot.textContent=!o?"كل نسبة لازم تكون بين 0 و 100.":!sum?"مثال: 30% للفئة A و30% للفئة B. ويمكن تركها فارغة.":sum>100?`مجموع النسب ${sum}%، أكبر من 100%.`:sum<100?`الموزّع ${sum}% · غير الموزّع ${Math.round((100-sum)*10)/10}%`:"الموزّع 100% من الميزانية";}
+chips();splitRows();updSplit();
+$("split").addEventListener("input",updSplit);$("budget").addEventListener("input",updSplit);
 document.addEventListener("click",e=>{const c=e.target.closest(".chip[data-v]");if(!c)return;
-  const set=c.parentElement.id==="plats"?sel.plats:sel.cats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
+  if(c.parentElement.id!=="plats")return;const set=sel.plats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
 $("budget").addEventListener("blur",e=>{const n=parseNum(e.target.value);if(n!=null&&n>0)e.target.value=fmt(n);});
 try{const n=localStorage.getItem("req-name");if(n)$("by").value=n;}catch(e){}
 const sb=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"req-form"}}):null;
@@ -130,9 +147,11 @@ $("f").addEventListener("submit",async e=>{
   if(!by)return fail("اكتب اسمك.",$("by"));
   if(!store)return fail("اكتب اسم المتجر أو العميل.",$("store"));
   if(budget==null||budget<=0)return fail(braw?"يجب أن تكون الميزانية رقمًا أكبر من صفر.":"اكتب ميزانية الحملة.",$("budget"));
+  const split=readSplit();
+  if(!split||splitSum(split)>100)return fail(!split?"كل نسبة في توزيع الميزانية لازم تكون بين 0 و 100.":"مجموع نسب توزيع الميزانية أكبر من 100%.",$("split").querySelector("input"));
   const now=Date.now();
   const data={kind:"request",via:"form",store:store.slice(0,120),budget,date:$("date").value||"",
-    platforms:PLATS.map(p=>p[0]).filter(p=>sel.plats.has(p)),cats:CATS.filter(c=>sel.cats.has(c)),
+    platforms:PLATS.map(p=>p[0]).filter(p=>sel.plats.has(p)),cats:CATS.filter(c=>split[c]),split:Object.keys(split).length?split:null,
     target:$("target").value.trim().slice(0,300),notes:$("notes").value.trim().slice(0,1000),
     status:"new",campId:null,by:by.slice(0,60),createdAt:now,updatedAt:now};
   const go=$("go");go.disabled=true;go.textContent="جارٍ الإرسال…";
@@ -145,14 +164,14 @@ $("f").addEventListener("submit",async e=>{
     const rows=[["مقدّم الطلب",by],["المتجر أو العميل",store],["الميزانية",fmt(budget)+" ر.س"]];
     if(data.date)rows.push(["موعد الحملة",data.date]);
     if(data.platforms.length)rows.push(["المنصات",data.platforms.join("، ")]);
-    if(data.cats.length)rows.push(["الفئة",data.cats.join("، ")]);
+    if(data.split)rows.push(["توزيع الميزانية",CATS.filter(c=>split[c]).map(c=>`الفئة ${c}: ${split[c]}% = ${fmt(budget*split[c]/100)} ر.س`).join("، ")]);
     $("sum").innerHTML=rows.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
     $("formView").hidden=true;$("doneView").hidden=false;window.scrollTo(0,0);
   }catch(x){console.error(x);
     fail(/fetch|network/i.test(String(x&&x.message))?"تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.":"تعذّر إرسال الطلب. حاول مجددًا بعد قليل، أو تواصل مع فريق OutMark.");}
   finally{go.disabled=false;go.textContent="إرسال الطلب";}
 });
-$("again").addEventListener("click",()=>{["store","budget","date","target","notes"].forEach(id=>$(id).value="");sel.plats.clear();sel.cats.clear();chips();
+$("again").addEventListener("click",()=>{["store","budget","date","target","notes"].forEach(id=>$(id).value="");sel.plats.clear();chips();splitRows();updSplit();
   $("doneView").hidden=true;$("formView").hidden=false;$("store").focus();});
 })();
 </script>

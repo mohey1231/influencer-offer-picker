@@ -521,6 +521,14 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .rk dd{margin:0;overflow-wrap:anywhere}
 .rk .pt{display:inline-flex;align-items:center;gap:5px;margin-inline-end:10px}
 .rq-new{background:var(--gold-soft);color:var(--gold)}
+.split{display:grid;gap:8px}
+.srow{display:grid;grid-template-columns:auto 120px minmax(0,1fr);gap:10px;align-items:center;font-weight:500}
+.srow .pin{display:flex;align-items:center;gap:6px}
+.srow .pin .inp{width:80px;text-align:center}
+.srow .amt{color:var(--muted);font-variant-numeric:tabular-nums}
+.split-tot{font-size:13px;color:var(--muted);font-weight:500}
+.split-tot.bad{color:var(--danger);font-weight:600}
+.grp-h .tgt{color:var(--muted)} .grp-h .tgt.over{color:var(--danger);font-weight:600}
 .req .via{font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-soft);border-radius:999px;padding:0 8px}
 .rform .star{color:var(--danger);margin-inline-start:2px}
 .req .rbud{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--accent-soft);border-radius:12px;padding:10px 14px}
@@ -687,7 +695,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <label class="fld"><span>الميزانية (ر.س)<span class="star" aria-hidden="true">*</span></span><input class="inp num" id="rqBudget" required aria-required="true" inputmode="numeric" placeholder="50,000" autocomplete="off"></label>
           <label class="fld">موعد الحملة<input class="inp" id="rqDate" type="date"></label>
           <div class="fld wide"><span>المنصات</span><div class="chips" id="rqPlats" role="group" aria-label="المنصات"></div></div>
-          <div class="fld wide"><span>الفئة المطلوبة</span><div class="chips" id="rqCats" role="group" aria-label="الفئة المطلوبة"></div></div>
+          <div class="fld wide"><span>توزيع الميزانية على الفئات <span class="opt" style="font-weight:500;color:var(--muted)">(اختياري)</span></span>
+            <div class="split" id="rqSplit"></div><span class="split-tot" id="rqSplitTot" aria-live="polite"></span></div>
           <label class="fld wide">المستهدفون<input class="inp" id="rqTarget" placeholder="مثال: نساء من 20 إلى 35 سنة في الرياض وجدة" autocomplete="off"></label>
           <label class="fld wide">ملاحظات (اختياري)<textarea class="inp" id="rqNotes" rows="2"></textarea></label>
           <div class="frow wide"><button class="btn primary" type="submit" id="rqGo">إرسال الطلب</button><button class="btn ghost" type="button" id="rqCancel">إلغاء</button></div>
@@ -1169,7 +1178,8 @@ function renderPickbar(){
   const st=state.open.status||"draft";
   $("pbMeta").innerHTML=`<span class="status st-${esc(st)}">${esc(STATUS[st])}</span>${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
     (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
-    (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"");
+    (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"")+
+    (state.open.req&&state.open.req.split&&Object.keys(state.open.req.split).length?`<span>توزيع الميزانية: ${esc(splitText(state.open.req.split,state.budget))}</span>`:"");
 }
 
 // ---------- render: cart ----------
@@ -1198,7 +1208,8 @@ function renderCart(){
     $("cartBody").innerHTML=`<div class="cart-empty">لم يُضف أي مؤثر بعد.<br>اضغط <b>+</b> بجانب أي مؤثر لإضافته، وسيُحسب الإجمالي تلقائيًا.</div>`;
   }else{
     $("cartBody").innerHTML=[...g].map(([p,arr])=>{const st=totals(arr);
-      return `<div class="grp"><div class="grp-h"><span class="catn">${catBadge(p)}${esc(catName(p))}</span><span class="sub">إجمالي <b class="num">${fmt(st.sell)}</b></span></div>`+
+      const sp=state.open.req&&state.open.req.split,tgt=sp&&sp[p]&&state.budget>0?state.budget*sp[p]/100:null;
+      return `<div class="grp"><div class="grp-h"><span class="catn">${catBadge(p)}${esc(catName(p))}</span><span class="sub">إجمالي <b class="num">${fmt(st.sell)}</b>${tgt!=null?` <span class="tgt${st.sell>tgt?" over":""}" title="نصيب الفئة ${esc(p)} من الميزانية (${sp[p]}%)">من <span class="num">${fmt(tgt)}</span></span>`:""}</span></div>`+
       arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}<span class="num">${sellHtml(i)}</span></span><button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button></div>`).join("")+`</div>`;}).join("");
   }
   const pct=t.cost?Math.round(t.profit/t.cost*100):0;
@@ -2122,7 +2133,7 @@ function renderReqs(){
   el.innerHTML=list.map(r=>{const st=REQ[r.status]?r.status:"new",camp=r.campId&&state.camps.find(c=>c.id===r.campId);
     const rows=[["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
       ["المنصات",(r.platforms||[]).length?r.platforms.map(p=>`<span class="pt">${pico(p)}${esc(p)}</span>`).join(""):DASH],
-      ["الفئة",(r.cats||[]).length?r.cats.map(catBadge).join(" "):DASH],["المستهدفون",r.target?esc(r.target):DASH]];
+      r.split&&Object.keys(r.split).length?["توزيع الميزانية",esc(splitText(r.split,r.budget))]:["الفئة",(r.cats||[]).length?r.cats.map(catBadge).join(" "):DASH],["المستهدفون",r.target?esc(r.target):DASH]];
     if(r.notes)rows.push(["ملاحظات",esc(r.notes)]);
     return `<article class="camp req" data-id="${esc(r.id)}">
       <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><h3>${esc(r.store||"بدون اسم")}</h3><span class="status rq-${st}">${REQ[st]}</span></div>
@@ -2137,9 +2148,18 @@ function renderReqs(){
 }
 function rqChips(){
   $("rqPlats").innerHTML=RQ_PLATS.map(p=>`<button type="button" class="chip" data-v="${esc(p)}" aria-pressed="${state.rq.plats.has(p)}">${pIcon(p)}${esc(p)}</button>`).join("");
-  $("rqCats").innerHTML=CATS.map(c=>`<button type="button" class="chip" data-v="${c}" aria-pressed="${state.rq.cats.has(c)}">الفئة ${c}</button>`).join("");}
+  splitRows($("rqSplit"),state.rq.split);updSplit($("rqSplit"),$("rqSplitTot"),parseNum($("rqBudget").value));}
+// budget split per category: {A:30,B:30,...} percentages; optional
+function splitRows(box,val){box.innerHTML=CATS.map(c=>`<label class="srow">${catBadge(c)}<span class="pin"><input class="inp num" data-c="${c}" inputmode="decimal" placeholder="0" value="${val&&val[c]!=null?val[c]:""}" aria-label="نسبة الفئة ${c} من الميزانية"><span>%</span></span><span class="amt num" data-amt="${c}">—</span></label>`).join("");}
+function readSplit(box){const o={};let bad=false;box.querySelectorAll("input[data-c]").forEach(i=>{const v=parseNum(i.value);if(v==null)return;if(v<0||v>100)bad=true;else if(v>0)o[i.dataset.c]=Math.round(v*10)/10;});return bad?null:o;}
+const splitSum=o=>Math.round(Object.values(o||{}).reduce((a,b)=>a+b,0)*10)/10;
+function updSplit(box,tot,budget){const o=readSplit(box);
+  box.querySelectorAll("[data-amt]").forEach(x=>{const p=o&&o[x.dataset.amt];x.textContent=p&&budget>0?fmt(budget*p/100)+" ر.س":"—";});
+  const sum=splitSum(o);tot.classList.toggle("bad",!o||sum>100);
+  tot.textContent=!o?"كل نسبة لازم تكون بين 0 و 100.":!sum?"مثال: 30% للفئة A و30% للفئة B. ويمكن تركها فارغة.":sum>100?`مجموع النسب ${sum}%، أكبر من 100%.`:sum<100?`الموزّع ${sum}% · غير الموزّع ${Math.round((100-sum)*10)/10}%`:"الموزّع 100% من الميزانية";}
+const splitText=(sp,budget)=>CATS.filter(c=>sp&&sp[c]).map(c=>`الفئة ${c}: ${sp[c]}%`+(budget>0?` = ${fmt(budget*sp[c]/100)} ر.س`:"")).join("، ");
 function openReqForm(r){
-  state.reqEdit=r?r.id:null;state.rq={plats:new Set(r?r.platforms||[]:[]),cats:new Set(r?r.cats||[]:[])};
+  state.reqEdit=r?r.id:null;state.rq={plats:new Set(r?r.platforms||[]:[]),split:r&&r.split?Object.assign({},r.split):null};
   $("rqStore").value=r?r.store||"":"";$("rqBudget").value=r&&r.budget!=null?fmt(r.budget):"";$("rqDate").value=r?r.date||"":"";
   $("rqTarget").value=r?r.target||"":"";$("rqNotes").value=r?r.notes||"":"";
   $("reqTitle").textContent=r?`تعديل طلب «${r.store||""}»`:"طلب حملة جديد";$("rqGo").textContent=r?"حفظ التعديل":"إرسال الطلب";
@@ -2154,15 +2174,19 @@ $("reqLink").addEventListener("click",()=>{const url=new URL("request.html",loca
   const ok=()=>toast("نُسخ رابط فورم طلب الحملة، أرسله لفريق الحملات"),no=()=>toast("انسخ الرابط: "+url);
   try{navigator.clipboard.writeText(url).then(ok,no);}catch(e){no();}});
 $("reqPanel").addEventListener("click",e=>{const c=e.target.closest(".chip[data-v]");if(!c)return;
-  const set=c.parentElement.id==="rqPlats"?state.rq.plats:state.rq.cats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
+  if(c.parentElement.id!=="rqPlats")return;const set=state.rq.plats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
+$("rqSplit").addEventListener("input",()=>updSplit($("rqSplit"),$("rqSplitTot"),parseNum($("rqBudget").value)));
+$("rqBudget").addEventListener("input",()=>updSplit($("rqSplit"),$("rqSplitTot"),parseNum($("rqBudget").value)));
 $("rqBudget").addEventListener("blur",e=>{const n=parseNum(e.target.value);if(n!=null)e.target.value=fmt(n);});
 $("reqForm").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("rqErr"),store=$("rqStore").value.trim(),braw=$("rqBudget").value.trim(),budget=parseNum(braw);
   if(!store){err.textContent="اكتب اسم المتجر أو العميل.";err.hidden=false;$("rqStore").focus();return;}
   if(budget==null||budget<=0){err.textContent=braw?"يجب أن تكون الميزانية رقمًا أكبر من صفر.":"اكتب ميزانية الحملة.";err.hidden=false;$("rqBudget").focus();return;}
+  const split=readSplit($("rqSplit"));
+  if(!split||splitSum(split)>100){err.textContent=!split?"كل نسبة في توزيع الميزانية لازم تكون بين 0 و 100.":"مجموع نسب توزيع الميزانية أكبر من 100%.";err.hidden=false;$("rqSplit").querySelector("input").focus();return;}
   err.hidden=true;
   const ex=state.reqEdit&&state.reqs.find(r=>r.id===state.reqEdit),now=Date.now();
-  const body={kind:"request",store,budget:budget??null,date:$("rqDate").value||"",platforms:RQ_PLATS.filter(p=>state.rq.plats.has(p)),cats:CATS.filter(c=>state.rq.cats.has(c)),
+  const body={kind:"request",store,budget:budget??null,date:$("rqDate").value||"",platforms:RQ_PLATS.filter(p=>state.rq.plats.has(p)),cats:CATS.filter(c=>split[c]),split:Object.keys(split).length?split:null,
     target:$("rqTarget").value.trim(),notes:$("rqNotes").value.trim(),status:ex?ex.status||"new":"new",campId:ex?ex.campId||null:null,
     by:ex?ex.by||"":meUser(),createdAt:ex?ex.createdAt||now:now,updatedAt:now};
   const go=$("rqGo"),label=go.textContent;go.disabled=true;go.textContent="جارٍ الحفظ…";
@@ -2178,7 +2202,7 @@ async function makeFromReq(r,btn){
   if(state.cart.length&&isDirty()&&!armed(btn,"إنشاء حملة من الطلب","توجد حملة مفتوحة بتعديلات غير محفوظة، اضغط مجددًا"))return;
   btn.disabled=true;
   try{
-    const now=Date.now(),req={id:r.id,store:r.store||"",budget:r.budget??null,date:r.date||"",platforms:r.platforms||[],cats:r.cats||[],target:r.target||"",notes:r.notes||"",by:r.by||""};
+    const now=Date.now(),req={id:r.id,store:r.store||"",budget:r.budget??null,date:r.date||"",platforms:r.platforms||[],cats:r.cats||[],split:r.split||null,target:r.target||"",notes:r.notes||"",by:r.by||""};
     const body={name:`حملة ${req.store}`.trim(),client:req.store,budget:req.budget,status:"draft",items:[],total:0,cost:0,count:0,request:req,createdAt:now,updatedAt:now};
     const id=await campStore.save(null,body);
     await setReq(r,{status:"done",campId:id});
