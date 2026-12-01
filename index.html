@@ -521,6 +521,12 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .rk dd{margin:0;overflow-wrap:anywhere}
 .rk .pt{display:inline-flex;align-items:center;gap:5px;margin-inline-end:10px}
 .rq-new{background:var(--gold-soft);color:var(--gold)}
+.rform .star{color:var(--danger);margin-inline-start:2px}
+.req .rbud{display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--accent-soft);border-radius:12px;padding:10px 14px}
+.req .rbud .k{font-size:13px;font-weight:600;color:var(--accent)}
+.req .rbud .big{font-family:var(--f-display);font-size:24px;font-weight:800;color:var(--ink)}
+.req .rbud .big small{font-size:13px;font-weight:500;color:var(--muted)}
+.req .rbud.none{background:var(--danger-soft)} .req .rbud.none .k,.req .rbud.none .big{color:var(--danger);font-size:15px}
 .rq-done{background:var(--accent-soft);color:var(--accent)}
 .rq-cancel{background:var(--sunken);color:var(--muted)}
 .camp .from{font-size:13px;color:var(--muted)}
@@ -672,8 +678,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <section class="panel" id="reqPanel" hidden>
         <h2 id="reqTitle">طلب حملة جديد</h2>
         <form class="rform" id="reqForm" novalidate>
-          <label class="fld">المتجر أو العميل<input class="inp" id="rqStore" placeholder="اسم المتجر" autocomplete="off"></label>
-          <label class="fld">الميزانية (ر.س)<input class="inp num" id="rqBudget" inputmode="numeric" placeholder="50,000" autocomplete="off"></label>
+          <label class="fld"><span>المتجر أو العميل<span class="star" aria-hidden="true">*</span></span><input class="inp" id="rqStore" required aria-required="true" placeholder="اسم المتجر" autocomplete="off"></label>
+          <label class="fld"><span>الميزانية (ر.س)<span class="star" aria-hidden="true">*</span></span><input class="inp num" id="rqBudget" required aria-required="true" inputmode="numeric" placeholder="50,000" autocomplete="off"></label>
           <label class="fld">موعد الحملة<input class="inp" id="rqDate" type="date"></label>
           <div class="fld wide"><span>المنصات</span><div class="chips" id="rqPlats" role="group" aria-label="المنصات"></div></div>
           <div class="fld wide"><span>الفئة المطلوبة</span><div class="chips" id="rqCats" role="group" aria-label="الفئة المطلوبة"></div></div>
@@ -2109,12 +2115,14 @@ function renderReqs(){
   const el=$("reqList");
   if(!list.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${!all.length?"لا توجد طلبات حملات بعد.<br>اضغط «طلب حملة جديد» لإرسال أول طلب.":"لا توجد طلبات بهذه الحالة."}</div>`;return;}
   el.innerHTML=list.map(r=>{const st=REQ[r.status]?r.status:"new",camp=r.campId&&state.camps.find(c=>c.id===r.campId);
-    const rows=[["الميزانية",r.budget!=null?`<span class="num">${fmt(r.budget)}</span> ر.س`:DASH],["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
+    const rows=[["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
       ["المنصات",(r.platforms||[]).length?r.platforms.map(p=>`<span class="pt">${pico(p)}${esc(p)}</span>`).join(""):DASH],
       ["الفئة",(r.cats||[]).length?r.cats.map(catBadge).join(" "):DASH],["المستهدفون",r.target?esc(r.target):DASH]];
     if(r.notes)rows.push(["ملاحظات",esc(r.notes)]);
     return `<article class="camp req" data-id="${esc(r.id)}">
       <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"><h3>${esc(r.store||"بدون اسم")}</h3><span class="status rq-${st}">${REQ[st]}</span></div>
+      ${r.budget!=null&&r.budget>0?`<div class="rbud"><span class="k">الميزانية</span><span class="big num">${fmt(r.budget)} <small>ر.س</small></span></div>`
+        :`<div class="rbud none"><span class="k">الميزانية</span><span class="big">لم تُحدَّد</span></div>`}
       <dl class="rk">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>
       <div class="meta">${r.by?`<span>طلب من ${esc(r.by)}</span>`:""}<span class="num">${dateStr(r.createdAt)}</span></div>
       <div class="acts">${st==="new"?`<button class="btn sm primary" data-act="make">إنشاء حملة من الطلب</button><button class="btn sm ghost" data-act="edit">تعديل</button><button class="btn sm ghost" data-act="cancel">إلغاء الطلب</button>`
@@ -2143,7 +2151,7 @@ $("rqBudget").addEventListener("blur",e=>{const n=parseNum(e.target.value);if(n!
 $("reqForm").addEventListener("submit",async e=>{
   e.preventDefault();const err=$("rqErr"),store=$("rqStore").value.trim(),braw=$("rqBudget").value.trim(),budget=parseNum(braw);
   if(!store){err.textContent="اكتب اسم المتجر أو العميل.";err.hidden=false;$("rqStore").focus();return;}
-  if(braw&&(budget==null||budget<=0)){err.textContent="يجب أن تكون الميزانية رقمًا أكبر من صفر، أو اتركها فارغة.";err.hidden=false;$("rqBudget").focus();return;}
+  if(budget==null||budget<=0){err.textContent=braw?"يجب أن تكون الميزانية رقمًا أكبر من صفر.":"اكتب ميزانية الحملة.";err.hidden=false;$("rqBudget").focus();return;}
   err.hidden=true;
   const ex=state.reqEdit&&state.reqs.find(r=>r.id===state.reqEdit),now=Date.now();
   const body={kind:"request",store,budget:budget??null,date:$("rqDate").value||"",platforms:RQ_PLATS.filter(p=>state.rq.plats.has(p)),cats:CATS.filter(c=>state.rq.cats.has(c)),
