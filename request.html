@@ -74,6 +74,14 @@ textarea.inp{resize:vertical;min-height:76px}
 .cat-a{background:#7342EA;color:#fff} .cat-b{background:#EEE8FD;color:#4B23B5} .cat-c{background:var(--sunken);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line)}
 .tot{font-size:13px;color:var(--muted);font-weight:500}
 .tot.bad{color:var(--danger);font-weight:600}
+.pchips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pchip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--accent-soft);overflow:hidden}
+.pchip span{padding:6px 4px 6px 12px;font-size:14px;font-weight:600;color:var(--accent)}
+.pchip button{border:0;background:transparent;cursor:pointer;padding:6px 10px 6px 8px;color:var(--muted);font-size:15px;line-height:1}
+.pchip button:hover{color:var(--danger)}
+.padd{display:flex;gap:8px;flex:1 1 220px;min-width:0}
+.padd .inp{flex:1 1 auto}
+.btn.sm{padding:9px 16px;font-size:14px;box-shadow:none}
 .foot{margin-top:16px;text-align:center;font-size:13px;color:var(--muted)}
 .foot a{color:var(--accent);font-weight:600;text-decoration:none}
 @media (max-width:560px){form{grid-template-columns:1fr}.card{padding:20px 16px;border-radius:18px}h1{font-size:21px}}
@@ -91,6 +99,9 @@ textarea.inp{resize:vertical;min-height:76px}
         <label class="fld"><span>المتجر أو العميل<span class="star" aria-hidden="true">*</span></span><input class="inp" id="store" autocomplete="organization" required aria-required="true"></label>
         <label class="fld"><span>الميزانية (ر.س)<span class="star" aria-hidden="true">*</span></span><input class="inp num" id="budget" inputmode="numeric" placeholder="50,000" autocomplete="off" required aria-required="true"></label>
         <label class="fld"><span>موعد الحملة <span class="opt">(اختياري)</span></span><input class="inp" id="date" type="date"></label>
+        <label class="fld wide"><span>اسم الحملة <span class="opt">(اختياري)</span></span><input class="inp" id="camp" placeholder="مثال: الحملة الشتوية" autocomplete="off"></label>
+        <div class="fld wide"><span>المنتجات <span class="opt">(اختياري)</span></span>
+          <div class="pchips" id="prods"><div class="padd"><input class="inp" id="prodIn" placeholder="اكتب اسم المنتج واضغط «إضافة»" maxlength="40" autocomplete="off" aria-label="اسم منتج"><button type="button" class="btn sm" id="prodAdd">إضافة</button></div></div></div>
         <div class="fld wide"><span>المنصات</span><div class="chips" id="plats" role="group" aria-label="المنصات"></div></div>
         <div class="fld wide"><span>توزيع الميزانية على الفئات <span class="opt">(اختياري)</span></span><div class="split" id="split"></div><span class="tot" id="tot" aria-live="polite"></span></div>
         <label class="fld wide"><span>المستهدفون</span><input class="inp" id="target" placeholder="مثال: نساء من 20 إلى 35 سنة في الرياض وجدة" autocomplete="off"></label>
@@ -121,7 +132,10 @@ const arDigits=s=>String(s??"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".ind
 const parseNum=v=>{const s=arDigits(v).replace(/[,،٬\s]/g,"").replace(/ر\.?س|sar/gi,"");if(!s)return null;const n=Number(s);return isFinite(n)?n:null;};
 const PLATS=[["سناب شات", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M12 2.6c-3.1 0-5.4 2.4-5.4 5.6v2.2c-.5.1-1.1-.1-1.5-.2-.6-.1-.9.5-.5.9.5.5 1.4.8 2 1-.4 1.3-1.6 2.9-3.4 3.4-.4.1-.4.6 0 .8.7.3 1.6.4 2 .6.2.4.2 1 .6 1.1.6.1 1.4-.2 2.3.1 1 .4 1.9 1.6 3.9 1.6s2.9-1.2 3.9-1.6c.9-.3 1.7 0 2.3-.1.4-.1.4-.7.6-1.1.4-.2 1.3-.3 2-.6.4-.2.4-.7 0-.8-1.8-.5-3-2.1-3.4-3.4.6-.2 1.5-.5 2-1 .4-.4.1-1-.5-.9-.4.1-1 .3-1.5.2V8.2c0-3.2-2.3-5.6-5.4-5.6z\"/></svg>"], ["تيك توك", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M14.4 3h2.7c.2 1.9 1.6 3.4 3.4 3.6v2.7c-1.3 0-2.5-.4-3.5-1.1v6.3c0 3-2.4 5.3-5.4 5.3S6.3 17.5 6.3 14.6s2.4-5.3 5.3-5.3c.3 0 .6 0 .9.1v2.8c-.3-.1-.6-.2-.9-.2-1.4 0-2.6 1.2-2.6 2.6s1.2 2.6 2.6 2.6 2.8-1.1 2.8-2.7V3z\"/></svg>"], ["إنستجرام", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\"><rect x=\"3.5\" y=\"3.5\" width=\"17\" height=\"17\" rx=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"3.9\"/><circle cx=\"17.2\" cy=\"6.8\" r=\"1\" fill=\"currentColor\" stroke=\"none\"/></svg>"], ["يوتيوب", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path fill-rule=\"evenodd\" d=\"M21.6 7.2a2.6 2.6 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.6 2.6 0 0 0 2.4 7.2 27 27 0 0 0 2 12a27 27 0 0 0 .4 4.8 2.6 2.6 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.6 2.6 0 0 0 1.8-1.8A27 27 0 0 0 22 12a27 27 0 0 0-.4-4.8zM10 15V9l5.2 3L10 15z\"/></svg>"], ["إكس", "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><path d=\"M4 4h4.6l3.9 5.3L17.2 4H20l-6.2 7.1L20.5 20h-4.6l-4.2-5.7L6.6 20H3.8l6.6-7.6L4 4z\"/></svg>"]];
 const CATS=["A","B","C"];
-const sel={plats:new Set()};
+const sel={plats:new Set(),prods:[]};
+function prodChips(){const box=$("prods"),add=box.querySelector(".padd");box.querySelectorAll(".pchip").forEach(x=>x.remove());
+  sel.prods.forEach(p=>add.insertAdjacentHTML("beforebegin",`<span class="pchip"><span>${esc(p)}</span><button type="button" data-rp="${esc(p)}" aria-label="حذف المنتج ${esc(p)}">×</button></span>`));}
+function prodAdd(){const p=$("prodIn").value.trim().slice(0,40);if(!p)return;if(!sel.prods.includes(p)&&sel.prods.length<20)sel.prods.push(p);$("prodIn").value="";prodChips();}
 function chips(){
   $("plats").innerHTML=PLATS.map(([p,ic])=>`<button type="button" class="chip" data-v="${esc(p)}" aria-pressed="${sel.plats.has(p)}">${ic}${esc(p)}</button>`).join("");
 }
@@ -133,6 +147,9 @@ function updSplit(){const o=readSplit(),budget=parseNum($("budget").value),tot=$
   const sum=splitSum(o);tot.classList.toggle("bad",!o||sum>100);
   tot.textContent=!o?"كل نسبة لازم تكون بين 0 و 100.":!sum?"مثال: 30% للفئة A و30% للفئة B. ويمكن تركها فارغة.":sum>100?`مجموع النسب ${sum}%، أكبر من 100%.`:sum<100?`الموزّع ${sum}% · غير الموزّع ${Math.round((100-sum)*10)/10}%`:"الموزّع 100% من الميزانية";}
 chips();splitRows();updSplit();
+$("prodAdd").addEventListener("click",()=>{prodAdd();$("prodIn").focus();});
+$("prodIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();prodAdd();}});
+$("prods").addEventListener("click",e=>{const x=e.target.closest("[data-rp]");if(!x)return;sel.prods=sel.prods.filter(p=>p!==x.dataset.rp);prodChips();});
 $("split").addEventListener("input",updSplit);$("budget").addEventListener("input",updSplit);
 document.addEventListener("click",e=>{const c=e.target.closest(".chip[data-v]");if(!c)return;
   if(c.parentElement.id!=="plats")return;const set=sel.plats,v=c.dataset.v;set.has(v)?set.delete(v):set.add(v);c.setAttribute("aria-pressed",set.has(v));});
@@ -147,11 +164,12 @@ $("f").addEventListener("submit",async e=>{
   if(!by)return fail("اكتب اسمك.",$("by"));
   if(!store)return fail("اكتب اسم المتجر أو العميل.",$("store"));
   if(budget==null||budget<=0)return fail(braw?"يجب أن تكون الميزانية رقمًا أكبر من صفر.":"اكتب ميزانية الحملة.",$("budget"));
-  const split=readSplit();
+  prodAdd();const split=readSplit();
   if(!split||splitSum(split)>100)return fail(!split?"كل نسبة في توزيع الميزانية لازم تكون بين 0 و 100.":"مجموع نسب توزيع الميزانية أكبر من 100%.",$("split").querySelector("input"));
   const now=Date.now();
   const data={kind:"request",via:"form",store:store.slice(0,120),budget,date:$("date").value||"",
     platforms:PLATS.map(p=>p[0]).filter(p=>sel.plats.has(p)),cats:CATS.filter(c=>split[c]),split:Object.keys(split).length?split:null,
+    campName:$("camp").value.trim().slice(0,80),products:sel.prods.slice(0,20),
     target:$("target").value.trim().slice(0,300),notes:$("notes").value.trim().slice(0,1000),
     status:"new",campId:null,by:by.slice(0,60),createdAt:now,updatedAt:now};
   const go=$("go");go.disabled=true;go.textContent="جارٍ الإرسال…";
@@ -162,6 +180,8 @@ $("f").addEventListener("submit",async e=>{
       if(error)throw error;}
     try{localStorage.setItem("req-name",by);}catch(x){}
     const rows=[["مقدّم الطلب",by],["المتجر أو العميل",store],["الميزانية",fmt(budget)+" ر.س"]];
+    if(data.campName)rows.splice(1,0,["اسم الحملة",data.campName]);
+    if(data.products.length)rows.push(["المنتجات",data.products.join("، ")]);
     if(data.date)rows.push(["موعد الحملة",data.date]);
     if(data.platforms.length)rows.push(["المنصات",data.platforms.join("، ")]);
     if(data.split)rows.push(["توزيع الميزانية",CATS.filter(c=>split[c]).map(c=>`الفئة ${c}: ${split[c]}% = ${fmt(budget*split[c]/100)} ر.س`).join("، ")]);
@@ -171,7 +191,7 @@ $("f").addEventListener("submit",async e=>{
     fail(/fetch|network/i.test(String(x&&x.message))?"تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.":"تعذّر إرسال الطلب. حاول مجددًا بعد قليل، أو تواصل مع فريق OutMark.");}
   finally{go.disabled=false;go.textContent="إرسال الطلب";}
 });
-$("again").addEventListener("click",()=>{["store","budget","date","target","notes"].forEach(id=>$(id).value="");sel.plats.clear();chips();splitRows();updSplit();
+$("again").addEventListener("click",()=>{["store","budget","date","target","notes","camp","prodIn"].forEach(id=>$(id).value="");sel.plats.clear();sel.prods=[];prodChips();chips();splitRows();updSplit();
   $("doneView").hidden=true;$("formView").hidden=false;$("store").focus();});
 })();
 </script>
