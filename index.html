@@ -1373,7 +1373,19 @@ function histHtml(mem){
 function openProfile(id){state.profile=id;state.editing=false;renderProfile();setTimeout(()=>{const b=$("drawer").querySelector("[data-act=close]");b&&b.focus();},0);}
 function closeProfile(){state.profile=null;state.editing=false;renderProfile();}
 
+// a campaign keeps its own prices, but accounts, links and followers always come from the current influencer list,
+// so a link added to the list after someone was picked still reaches the campaign and its PDFs
+function freshenCart(){
+  if(!state.cart.length||!state.lib.length||state.libSource==="sample")return 0;
+  const byId=new Map(state.lib.map(i=>[i.id,i])),byName=new Map(state.lib.map(i=>[i.name,i]));let n=0;
+  for(const c of state.cart){const l=byId.get(c.id)||byName.get(c.name);if(!l)continue;
+    const acc=accountsOf(l).map(a=>({...a})),link=l.link||"",fol=l.followers||c.followers||"";
+    if(JSON.stringify(acc)===JSON.stringify(c.accounts||[])&&link===(c.link||"")&&fol===(c.followers||""))continue;
+    c.accounts=acc;c.link=link;c.platform=l.platform||c.platform;c.followers=fol;n++;}
+  return n;
+}
 function renderAll(){
+  if(freshenCart())saveDraft();
   document.body.classList.toggle("client-mode",!state.internal);
   $("internal").checked=state.internal;
   $("sampleNotice").hidden=state.libSource!=="sample";
