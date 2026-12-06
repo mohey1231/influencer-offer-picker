@@ -489,7 +489,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .trk-save{font-size:13px;color:var(--muted)}
 .trk-save.ok{color:var(--accent)} .trk-save.err{color:var(--danger);font-weight:600}
 .strip .s.bad .v{color:var(--danger)}
-.ttab{min-width:1120px}
+.ttab{min-width:1280px}
 .tchk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--muted);user-select:none}
 .tchk input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
 .tchk input:checked+span{color:var(--ink);font-weight:600}
@@ -497,6 +497,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .ttab input[type=date]{width:148px}
 .ttab .dday{display:block;font-size:12px;color:var(--muted);margin-top:3px}
 .ttab .alink{width:230px;direction:ltr;text-align:left}
+.ttab .aprod{width:150px}
 .ttab .opn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);color:var(--muted);margin-inline-start:6px;vertical-align:middle}
 .ttab .opn:hover{border-color:var(--accent);color:var(--accent)}
 .tst{font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;white-space:nowrap;background:var(--sunken);color:var(--muted)}
@@ -2299,7 +2300,7 @@ function renderTrack(){
   $("pickTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===state.pickTab));
   trackTabCount();$("viewLib").hidden=tv;$("viewTrack").hidden=!tv;
   if(!tv)return;
-  const el=$("viewTrack"),items=expItems(),pc=showProdCol();
+  const el=$("viewTrack"),items=expItems();
   if(!state.cart.length){el.innerHTML=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;return;}
   const n=trkCounts(items),nx=nextAd(items),f=TF.find(x=>x[0]===state.tf)||TF[0];
   const stats=[["المؤثرون",fmt(items.length)],["تم التنسيق",fmt(items.length-n.none)],["تم الإعلان",fmt(n.posted)],
@@ -2310,10 +2311,10 @@ function renderTrack(){
   el.innerHTML=pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
       <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">تقرير المتابعة PDF</button></div></div>
-    <div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th>${pc?"<th>المنتج</th>":""}<th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
+    <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
-        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td>${pc?`<td>${prodSelect(i,true)}</td>`:""}
+        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
         <td><span class="pt">${platsOf(i).map(pico).join("")}</span></td>
         <td>${i.prices?esc(TYPES[i.type||firstType(i)]):DASH}</td>
         <td class="c-num">${sellHtml(i)}</td>
@@ -2346,7 +2347,8 @@ $("viewTrack").addEventListener("change",e=>{const inp=e.target.closest("[data-f
   else if(f==="posted"){it.posted=inp.checked;if(it.posted){it.coord=true;it.postedOn=it.postedOn||today();if(!it.adDate)it.adDate=today();}else it.postedOn="";}
   else if(f==="adDate")it.adDate=inp.value||"";
   else if(f==="adLink")it.adLink=inp.value.trim();
-  else if(f==="product")it.product=inp.value;
+  else if(f==="product"){const v=inp.value.trim().slice(0,40);it.product=v;
+    if(v&&!prodsOf().includes(v)){state.open.products=[...prodsOf(),v];renderProds();renderPf();}}
   saveDraft();renderTrack();queueTrackSave();if(f==="product")renderCart();
   if(f==="coord"&&it.coord){const d=$("viewTrack").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-f=adDate]`);if(d)d.focus();}
   if(f==="posted"&&it.posted){const d=$("viewTrack").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-f=adLink]`);if(d)d.focus();}});
