@@ -807,6 +807,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <div class="frow">
             <button class="btn ghost" id="clearFilters">مسح الفلاتر</button>
             <button class="btn ghost" id="addInf">إضافة مؤثر</button>
+            <button class="btn ghost" id="expLib" title="كل مؤثري القائمة ببياناتهم في ملف Excel">تصدير الكل Excel</button>
             <button class="btn ghost" id="delMode" aria-pressed="false">تحديد وتصنيف</button>
             <button class="btn" id="addAll">أضف كل النتائج</button>
           </div>
@@ -818,6 +819,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <span class="sp"></span>
           <button class="btn sm" id="delAllRes">تحديد كل النتائج</button>
           <button class="btn sm ghost" id="delNone">إلغاء التحديد</button>
+          <button class="btn sm" id="delExp" disabled>تصدير المحدد Excel</button>
           <button class="btn sm danger-solid" id="delGo" disabled>حذف المحدد</button>
           <button class="btn sm ghost" id="delDone">إنهاء</button>
         </div>
@@ -1634,13 +1636,14 @@ async function removeFromLib(ids){
 function renderDelBar(){
   const on=state.delMode;$("delBar").hidden=!on;
   $("delMode").setAttribute("aria-pressed",on);$("delMode").textContent=on?"إنهاء التحديد":"تحديد وتصنيف";
-  $("delMode").hidden=!state.lib.length;
+  $("delMode").hidden=!state.lib.length;$("expLib").hidden=!state.lib.length;
   $("addAll").hidden=on;
   if(!on)return;
   const n=state.delSel.size,go=$("delGo");
   $("delN").textContent=fmt(n);
   if(!go.dataset.armed)go.textContent=n?`حذف المحدد (${fmt(n)})`:"حذف المحدد";
   go.disabled=!n;
+  $("delExp").textContent=n?`تصدير المحدد Excel (${fmt(n)})`:"تصدير المحدد Excel";$("delExp").disabled=!n;
   const res=filtered().filter(i=>!state.delSel.has(i.id)).length;
   $("delAllRes").textContent=res?`تحديد كل النتائج (${fmt(res)})`:"كل النتائج محددة";$("delAllRes").disabled=!res;
   $("delNone").disabled=!n;
@@ -2156,6 +2159,60 @@ async function exportPdf(kind,btn){ // kind: "client" | "internal" | "track"
     try{doc.save(filename);}catch(e){toast("الحفظ غير متاح هنا.");}
   }finally{btn.textContent=label;btn.disabled=!state.cart.length;}
 }
+// ---------- the influencer list itself as Excel: every influencer field, nothing from campaigns ----------
+// headers match the import, so the file can be imported back; OutMark prices only while the internal view is on
+function libSheetRows(list){
+  const internal=state.internal;
+  const cols=[["اسم المؤثرة",26],["الفئة",8],["الجنس",8],["التصنيفات",18],
+    ["السعر الرسمي منزلي",16,"hs"],["السعر لأوت مارك منزلي",18,"hc"],["السعر الرسمي تغطية",16,"cs"],["السعر لأوت مارك تغطية",18,"cc"],
+    ["المنصة",14],["طريقة الوصول",16],["رقم التواصل",15],["رابط الحساب",44],["عدد المتابعين",13],["الملاحظات",40],["المنطقة",14]]
+    .filter(c=>internal||(c[2]!=="hc"&&c[2]!=="cc"));
+  const price=(i,t,w)=>{if(isDeal(i))return t==="home"&&w==="sell"?DEAL_TXT:null;
+    if(i.prices){const v=i.prices[t]&&i.prices[t][w];return v!=null?v:null;}
+    return t==="home"?(w==="sell"?(i.sellSrc==="sheet"?i.sell:null):(i.costSrc==="sheet"?i.cost:null)):null;}
+  const rows=list.map(i=>{const acc=accountsOf(i),links=acc.map(a=>cleanLink(a.link)).filter(Boolean);
+    const plats=platsOf(i).filter(p=>p&&p!=="غير محدد");
+    const v={"اسم المؤثرة":i.name,"الفئة":i.category||"","الجنس":i.gender||"","التصنيفات":(i.tags||[]).join("، "),
+      "السعر الرسمي منزلي":price(i,"home","sell"),"السعر لأوت مارك منزلي":price(i,"home","cost"),
+      "السعر الرسمي تغطية":price(i,"cover","sell"),"السعر لأوت مارك تغطية":price(i,"cover","cost"),
+      "المنصة":plats.join("، "),"طريقة الوصول":i.access||"","رقم التواصل":String(i.phone||"").trim(),
+      "رابط الحساب":links.join("\n"),"عدد المتابعين":i.followers||"","الملاحظات":i.notes||"",
+      "المنطقة":i.region&&i.region!=="غير محدد"?i.region:""};
+    return {v,link:links[0]||""};});
+  return {cols,rows};
+}
+function libWorkbook(list){
+  const {cols,rows}=libSheetRows(list),aoa=[cols.map(c=>c[0])];
+  for(const r of rows)aoa.push(cols.map(c=>{const x=r.v[c[0]];return x==null?"":x;}));
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  const ci=h=>cols.findIndex(c=>c[0]===h);
+  rows.forEach((r,k)=>{const R=k+1;
+    if(r.link){const nc=ws[XLSX.utils.encode_cell({r:R,c:ci("اسم المؤثرة")})];if(nc)nc.l={Target:r.link};
+      const lc=ws[XLSX.utils.encode_cell({r:R,c:ci("رابط الحساب")})];if(lc&&r.v["رابط الحساب"].indexOf("\n")<0)lc.l={Target:r.link};}
+    cols.forEach((c,j)=>{if(!c[2])return;const cell=ws[XLSX.utils.encode_cell({r:R,c:j})];if(cell&&typeof cell.v==="number")cell.z="#,##0";});
+    const pc=ws[XLSX.utils.encode_cell({r:R,c:ci("رقم التواصل")})];if(pc){pc.t="s";pc.v=String(pc.v);}});
+  ws["!cols"]=cols.map(c=>({wch:c[1]}));
+  ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:cols.length-1}})};
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"المؤثرين");
+  wb.Workbook={Views:[{RTL:true}]};
+  return wb;
+}
+async function exportLibXlsx(list,label,btn){
+  if(!list.length){toast("لا يوجد مؤثرون للتصدير");return;}
+  if(!window.XLSX){toast("تعذّر تحميل مكتبة Excel. حدّث الصفحة وحاول مجددًا.");return;}
+  const txt=btn.textContent;btn.disabled=true;btn.textContent="جارٍ تجهيز ملف Excel…";
+  try{
+    const wb=libWorkbook(list),filename=`مؤثرين - ${label} - ${today()}.xlsx`;
+    const dl=await getDownloads();
+    if(dl){try{await dl.save({filename,data:XLSX.write(wb,{bookType:"xlsx",type:"array"})});toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}
+      catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
+      return;}
+    try{XLSX.writeFile(wb,filename);toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
+  }finally{btn.textContent=txt;btn.disabled=false;renderDelBar();}
+}
+$("expLib").addEventListener("click",e=>exportLibXlsx(state.lib.slice(),"الكل",e.currentTarget));
+$("delExp").addEventListener("click",e=>{const ids=state.delSel;
+  exportLibXlsx(state.lib.filter(i=>ids.has(i.id)),`محدد ${fmt(ids.size)}`,e.currentTarget);});
 $("expClient").addEventListener("click",e=>exportPdf("client",e.currentTarget));
 $("expInternal").addEventListener("click",e=>exportPdf("internal",e.currentTarget));
 $("expTrack").addEventListener("click",e=>exportPdf("track",e.currentTarget));
