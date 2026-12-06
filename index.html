@@ -2201,17 +2201,59 @@ function libWorkbook(list){
   wb.Workbook={Views:[{RTL:true}]};
   return wb;
 }
+// the styled file (ExcelJS, loaded only when exporting): the team sheet's look — light-blue bold headers, borders, centred cells
+let excelJs;function loadExcelJs(){
+  if(window.ExcelJS)return Promise.resolve(window.ExcelJS);
+  return excelJs=excelJs||new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
+    sc.onload=()=>window.ExcelJS?ok(window.ExcelJS):no(new Error("ExcelJS"));sc.onerror=()=>{excelJs=null;no(new Error("ExcelJS"));};document.head.appendChild(sc);});}
+const XL={head:"FFCFE2F3",sell:"FFD9EAD3",cost:"FFFCE5CD",zebra:"FFF5F9FD",line:"FFC9D3E0",ink:"FF1F2937",link:"FF1155CC",
+  cat:{A:"FFEDE7FB",B:"FFE3F0FB",C:"FFF1F3F5"}};
+async function libWorkbookStyled(list){
+  const ExcelJS=await loadExcelJs(),{cols,rows}=libSheetRows(list);
+  const wb=new ExcelJS.Workbook();wb.creator="OutMark";
+  const ws=wb.addWorksheet("المؤثرين",{views:[{rightToLeft:true,state:"frozen",ySplit:1,xSplit:1}]});
+  ws.columns=cols.map(c=>({key:c[0],width:c[1]+2}));
+  const thin={style:"thin",color:{argb:XL.line}},border={top:thin,left:thin,bottom:thin,right:thin};
+  const hr=ws.addRow(cols.map(c=>c[0]));hr.height=34;
+  hr.eachCell((cell,j)=>{const k=cols[j-1][2];
+    cell.font={name:"Arial",size:12,bold:true,color:{argb:XL.ink}};
+    cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:k==="hs"||k==="cs"?XL.sell:k==="hc"||k==="cc"?XL.cost:XL.head}};
+    cell.alignment={horizontal:"center",vertical:"middle",wrapText:true,readingOrder:"rtl"};cell.border=border;});
+  rows.forEach((r,k)=>{
+    const row=ws.addRow(cols.map(c=>{const x=r.v[c[0]];return x==null?"":x;}));
+    const lines=Math.max(1,String(r.v["رابط الحساب"]||"").split("\n").length);row.height=Math.max(24,17*lines+6);
+    row.eachCell({includeEmpty:true},(cell,j)=>{const c=cols[j-1],h=c[0],price=!!c[2];
+      cell.border=border;cell.font={name:"Arial",size:11,color:{argb:XL.ink}};
+      if(k%2)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:XL.zebra}};
+      let al={horizontal:"center",vertical:"middle",readingOrder:"rtl"};
+      if(price&&typeof cell.value==="number")cell.numFmt="#,##0";
+      if(h==="اسم المؤثرة"){al.horizontal="right";cell.font={name:"Arial",size:11,bold:true,color:{argb:XL.ink}};
+        if(r.link)cell.value={text:String(r.v[h]),hyperlink:r.link};}
+      else if(h==="الفئة"&&XL.cat[cell.value]){cell.font={name:"Arial",size:11,bold:true,color:{argb:XL.ink}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:XL.cat[cell.value]}};}
+      else if(h==="رابط الحساب"){al={horizontal:"left",vertical:"middle",wrapText:true,readingOrder:"ltr"};cell.font={name:"Arial",size:10,color:{argb:XL.link},underline:true};
+        if(r.link&&lines===1)cell.value={text:r.link,hyperlink:r.link};}
+      else if(h==="رقم التواصل"){cell.value=String(cell.value||"");al.readingOrder="ltr";}
+      else if(h==="الملاحظات"||h==="التصنيفات"){al.horizontal="right";al.wrapText=true;}
+      cell.alignment=al;});});
+  ws.autoFilter={from:{row:1,column:1},to:{row:1,column:cols.length}};
+  return wb.xlsx.writeBuffer();
+}
 async function exportLibXlsx(list,label,btn){
   if(!list.length){toast("لا يوجد مؤثرون للتصدير");return;}
-  if(!window.XLSX){toast("تعذّر تحميل مكتبة Excel. حدّث الصفحة وحاول مجددًا.");return;}
   const html=btn.innerHTML;btn.disabled=true;btn.textContent="جارٍ تجهيز ملف Excel…";
   try{
-    const wb=libWorkbook(list),filename=`مؤثرين - ${label} - ${today()}.xlsx`;
+    const filename=`مؤثرين - ${label} - ${today()}.xlsx`;let data;
+    try{data=await libWorkbookStyled(list);}
+    catch(e){console.error(e); // no styling library: the plain file still has every column
+      if(!window.XLSX){toast("تعذّر تحميل مكتبة Excel. حدّث الصفحة وحاول مجددًا.");return;}
+      data=XLSX.write(libWorkbook(list),{bookType:"xlsx",type:"array"});}
     const dl=await getDownloads();
-    if(dl){try{await dl.save({filename,data:XLSX.write(wb,{bookType:"xlsx",type:"array"})});toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}
+    if(dl){try{await dl.save({filename,data});toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}
       catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
       return;}
-    try{XLSX.writeFile(wb,filename);toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
+    try{const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+      toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
   }finally{btn.innerHTML=html;btn.disabled=false;renderDelBar();}
 }
 $("expLib").addEventListener("click",e=>exportLibXlsx(state.lib.slice(),"الكل",e.currentTarget));
