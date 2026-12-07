@@ -143,7 +143,11 @@ button.ty{cursor:pointer;color:var(--accent);border-color:var(--accent);font-wei
 .info div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px}
 .info dt{color:var(--muted);font-size:13px}
 .info dd{margin:0;overflow-wrap:anywhere}
+/* the edit form sits between the drawer and its parts: make it the flex column, so its body (not the page) scrolls on iPad/phones */
+.edform{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .edform .dr-body{display:grid;gap:14px}
+.drawer .dr-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+html:has(.drawer:not([hidden])),html:has(.drawer:not([hidden])) body{overflow:hidden}
 .edform .fld{font-size:13px}
 .edform .fld .inp,.edform .fld .sel{color:var(--ink);width:100%;font-weight:400}
 .ed2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -414,7 +418,7 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
   .brand h1{font-size:20px}
   .brand p{display:none}
   .price .inp{width:80px}
-  .drawer{width:100%;top:auto;max-height:90vh;border-radius:18px 18px 0 0;padding-left:env(safe-area-inset-left,0px)}
+  .drawer{width:100%;top:auto;max-height:90vh;max-height:90dvh;border-radius:18px 18px 0 0;padding-left:env(safe-area-inset-left,0px)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -2035,11 +2039,24 @@ function pdfColumns(internal,items){
   cols.forEach(c=>{c.px=tw*c.w/sum;c.x1=x;c.x0=x-c.px;x=c.x0;});
   return cols;
 }
+// each influencer belongs to one platform section: the platform of their first account (Snapchat, then TikTok, then the rest)
+const SEC_ORDER=["سناب شات","تيك توك","إنستجرام","يوتيوب","إكس"],NOACC="بدون حساب";
+const mainPlat=i=>{const a=accountsOf(i)[0];return a&&a.platform&&a.platform!=="غير محدد"?a.platform:NOACC;};
+function platSections(items){const m=new Map();
+  for(const i of items){const p=mainPlat(i);if(!m.has(p))m.set(p,[]);m.get(p).push(i);}
+  const rank=p=>{const k=SEC_ORDER.indexOf(p);return k<0?(p===NOACC?99:50):k;};
+  return [...m].sort((a,b)=>rank(a[0])-rank(b[0]));}
 function pdfRows(internal){
-  const items=expItems(),g=groups(items),rows=[],all=state.pf==="all";
-  for(const [p,arr] of g)for(const i of arr){const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)}));
-    rows.push({t:"item",name:i.name,prod:i.product||"—",cat:p,type:i.prices?TYPES[i.type||firstType(i)]:"",region:i.region,followers:fmtFollowers(i.followers),accs,
-      h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),sell:isDeal(i)?DEAL_TXT:i.sell,cost:isDeal(i)?"—":i.cost,profit:isDeal(i)?"—":(i.sell||0)-(i.cost||0)});}
+  const items=expItems(),g=groups(items),rows=[],all=state.pf==="all",secs=platSections(items),split=secs.length>1;
+  const itemRow=(i,p,plat)=>{const own=accountsOf(i),inSec=split&&plat!==NOACC?own.filter(a=>a.platform===plat):[]; // a section shows only its platform's links
+    const accs=(inSec.length?inSec:own).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)}));
+    return {t:"item",name:i.name,prod:i.product||"—",cat:p,type:i.prices?TYPES[i.type||firstType(i)]:"",region:i.region,followers:fmtFollowers(i.followers),accs,
+      h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),sell:isDeal(i)?DEAL_TXT:i.sell,cost:isDeal(i)?"—":i.cost,profit:isDeal(i)?"—":(i.sell||0)-(i.cost||0)};};
+  // the client asked for Snapchat and TikTok influencers apart: one titled section per platform, with its own subtotal
+  for(const [plat,list] of secs){
+    if(split)rows.push({t:"sec",name:plat===NOACC?"مؤثرون بدون حساب":`مؤثرو ${plat}`,key:pk(plat),count:list.length,h:40});
+    for(const [p,arr] of groups(list))for(const i of arr)rows.push(itemRow(i,p,plat));
+    if(split){const s=totals(list);rows.push({t:"sub",name:`إجمالي ${plat===NOACC?"بدون حساب":plat}`,sell:s.sell,cost:s.cost,profit:s.profit});}}
   if(g.size>1)for(const [p,arr] of g){const s=totals(arr);rows.push({t:"sub",name:`إجمالي ${catName(p)}`,sell:s.sell,cost:s.cost,profit:s.profit});}
   const t=totals(items);rows.push({t:"total",name:"الإجمالي الكلي",sell:t.sell,cost:t.cost,profit:t.profit});
   if(all&&state.budget!=null){const rem=state.budget-t.sell;
@@ -2066,7 +2083,8 @@ async function buildPdf(spec){
   const {jsPDF}=window.jspdf,cols=spec.cols,rows=spec.rows,logo=await pdfLogo();
   const first=196,later=84,bottom=PDF.H-62;
   const pages=[];let cur=[],y=first+PDF.headH;
-  for(const r of rows){if(y+r.h>bottom&&cur.length){pages.push(cur);cur=[];y=later+PDF.headH;}cur.push(r);y+=r.h;}
+  rows.forEach((r,k)=>{const need=r.t==="sec"&&rows[k+1]?r.h+rows[k+1].h:r.h; // a section title never sits alone at a page's foot
+    if(y+need>bottom&&cur.length){pages.push(cur);cur=[];y=later+PDF.headH;}cur.push(r);y+=r.h;});
   pages.push(cur);
   const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
   const mm=PDF.W/297,F=PDF.font,images=[];
@@ -2097,8 +2115,18 @@ async function buildPdf(spec){
       if(col.a==="start"){c.textAlign="right";c.fillText(col.l,col.x1-14,top+PDF.headH/2);}
       else{c.textAlign="center";c.fillText(col.l,(col.x0+col.x1)/2,top+PDF.headH/2);}});
     let ry=top+PDF.headH;
+    let zi=0;
     pageRows.forEach((r,ri)=>{
-      const h=r.h,zebra=r.t==="item"&&(ri%2===1),fill=r.t==="total"?PDF.brand:r.t==="sub"||r.t==="over"?PDF.brandSoft:zebra?PDF.zebra:"#fff";
+      if(r.t==="sec"){ // platform section title: one band across the table, platform dot + name + count
+        const x0=cols[cols.length-1].x0+1,x1=cols[0].x1-1,mid=ry+r.h/2;
+        c.fillStyle="#fff";c.fillRect(x0,ry,x1-x0,r.h);c.fillStyle=PDF.brand;c.fillRect(x0,ry+r.h-2,x1-x0,2);
+        let x=x1-14;c.fillStyle=PDOT[r.key]||PDOT.x;c.beginPath();c.arc(x-6,mid,6,0,Math.PI*2);c.fill();
+        if(r.key==="snap"){c.strokeStyle="#C9A800";c.lineWidth=1;c.stroke();}
+        x-=20;c.fillStyle=PDF.ink;c.font=`700 17px ${F}`;c.textAlign="right";c.fillText(r.name,x,mid);
+        x-=c.measureText(r.name).width+12;c.fillStyle=PDF.muted;c.font=`500 14px ${F}`;c.fillText(`${r.count} مؤثر`,x,mid);
+        ry+=r.h;zi=0;return;}
+      if(r.t==="item")zi++;
+      const h=r.h,zebra=r.t==="item"&&(zi%2===0),fill=r.t==="total"?PDF.brand:r.t==="sub"||r.t==="over"?PDF.brandSoft:zebra?PDF.zebra:"#fff";
       const color=r.t==="total"?"#fff":r.t==="over"?"#C2335F":PDF.ink,bold=r.t!=="item";
       cols.forEach((col,ci)=>{
         c.fillStyle=fill;c.fillRect(col.x0+1,ry,col.px-2,h);
@@ -2153,9 +2181,11 @@ async function exportPdf(kind,btn){ // kind: "client" | "internal" | "track"
   const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ تجهيز ملف PDF…";
   try{
     if(!expItems().length){toast("لا يوجد مؤثرون لهذا المنتج");return;}
+    const tf=TF.find(x=>x[0]===state.tf)||TF[0];
+    if(kind==="track"&&!expItems().filter(tf[2]).length){toast("لا يوجد مؤثرون بهذه الحالة");return;}
     let doc;try{doc=await buildPdf(kind==="track"?trackSpec():offerSpec(kind==="internal"));}catch(e){console.error(e);toast("تعذّر تحميل مكتبة PDF. حدّث الصفحة وحاول مجددًا.");return;}
     const safe=(state.open.name||"مسودة").replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,60)||"مسودة";
-    const pfx=state.pf!=="all"?" - "+pfLabel().replace(/[\\/:*?"<>|]+/g," ").slice(0,40):"";
+    const pfx=(state.pf!=="all"?" - "+pfLabel().replace(/[\\/:*?"<>|]+/g," ").slice(0,40):"")+(kind==="track"&&tf[0]!=="all"?" - "+tf[1]:"");
     const filename=`${kind==="track"?"متابعة إعلانات":kind==="internal"?"داخلي مؤثرين":"عرض مؤثرين"} - ${safe}${pfx} - ${today()}.pdf`;
     const dl=await getDownloads();
     if(dl){try{await dl.save({filename,data:doc.output("arraybuffer")});toast("حُفظ ملف PDF");}
@@ -2304,13 +2334,13 @@ function renderTrack(){
   if(!state.cart.length){el.innerHTML=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;return;}
   const n=trkCounts(items),nx=nextAd(items),f=TF.find(x=>x[0]===state.tf)||TF[0];
   const stats=[["المؤثرون",fmt(items.length)],["تم التنسيق",fmt(items.length-n.none)],["تم الإعلان",fmt(n.posted)],
-    ["إعلانات اليوم",fmt(n.today)],["متأخر",fmt(n.late),n.late?" bad":""],["الإعلان القادم",nx?dayStr(nx):"—"]];
+    ["مبلغ المُعلنين (ر.س)",fmt(spentOf(items))],["إعلانات اليوم",fmt(n.today)],["متأخر",fmt(n.late),n.late?" bad":""],["الإعلان القادم",nx?dayStr(nx):"—"]];
   const rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i));
   const pchips=(state.open.products||[]).length?`<div class="chips trk-prod" id="trkProd" role="group" aria-label="المنتج">${pfOptions().map(([v,l,n])=>`<button class="chip" data-pf="${esc(v)}" aria-pressed="${state.pf===v}">${esc(l)} <span class="c num">${fmt(n)}</span></button>`).join("")}</div>`:"";
   const ss=state.trkSave||{cls:"",msg:""};
   el.innerHTML=pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
-      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">تقرير المتابعة PDF</button></div></div>
+      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
     <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
@@ -2357,23 +2387,31 @@ $("viewTrack").addEventListener("click",e=>{
   const pch=e.target.closest("#trkProd .chip");if(pch){state.pf=pch.dataset.pf;renderTrack();renderPf();return;}
   if(e.target.closest("[data-act=trkPdf]")){exportPdf("track",e.target.closest("[data-act=trkPdf]"));return;}
   const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
+// money spent so far = the ad value of every influencer whose ad is out (product deals count as 0)
+const spentOf=items=>items.reduce((s,i)=>s+(i.posted&&!isDeal(i)?(+i.sell||0):0),0);
 function trackSpec(){
-  const items=expItems().slice(),n=trkCounts(items),name=state.open.name.trim(),pc=showProdCol();
+  const f=TF.find(x=>x[0]===state.tf)||TF[0],all=expItems(); // the report follows the status chip picked on screen
+  const items=all.filter(f[2]),n=trkCounts(items),name=state.open.name.trim(),pc=showProdCol();
   const rank=i=>i.coord&&i.adDate?0:i.coord?1:2;
   items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
-  const cols=layoutCols([{k:"no",l:"#",w:.48,a:"center"},{k:"name",l:"اسم المؤثر",w:1.45,a:"start",b:true}].concat(pc?[{k:"prod",l:"المنتج",w:.9,a:"center"}]:[],[{k:"accs",l:"الحساب",w:pc?1.6:1.95,a:"start"},
-    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.45,a:"center"},
-    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.75,a:"start"},{k:"st",l:"الحالة",w:.85,a:"center"}]));
+  const cols=layoutCols([{k:"no",l:"#",w:.56,a:"center"},{k:"name",l:"اسم المؤثر",w:1.6,a:"start",b:true}].concat(pc?[{k:"prod",l:"المنتج",w:.9,a:"center"}]:[],[{k:"accs",l:"الحساب",w:pc?1.45:1.8,a:"start"},
+    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.3,a:"center"},
+    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.45,a:"start"},{k:"st",l:"الحالة",w:1,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.95,a:"end",n:true}]));
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
   const rows=items.map((i,k)=>{const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)})),st=trkOf(i),l=cleanLink(i.adLink);
     return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
       coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate),c:SC[st]===PDF.muted?null:SC[st]}:"—",
-      posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:shortUrl(l),url:l}:"—",st:{t:TRK[st],c:SC[st]}};});
+      posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:shortUrl(l),url:l}:"—",st:{t:TRK[st],c:SC[st]},
+      sell:isDeal(i)?DEAL_TXT:(i.sell!=null?i.sell:"—")};});
+  const spent=spentOf(items),open=items.filter(i=>!i.posted),rest=totals(open.filter(i=>!isDeal(i))).sell;
+  rows.push({t:"total",name:"المصروف حتى الآن",sell:spent,h:PDF.rowH});
+  if(open.length)rows.push({t:"sub",name:`لم يُعلَن بعد (${open.length})`,sell:rest,h:PDF.rowH});
   const meta=[`${items.length} مؤثر`];if(state.open.client&&state.open.client.trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
+  if(f[0]!=="all")meta.unshift(`الحالة: ${f[1]}`);
   if(state.pf!=="all")meta.unshift(`المنتج: ${pfLabel()}`);
   const sum=[`تم الإعلان ${n.posted} من ${items.length}`];if(n.today)sum.push(`اليوم ${n.today}`);if(n.sched+n.coord)sum.push(`مجدول ${n.sched+n.coord}`);
   if(n.late)sum.push(`متأخر ${n.late}`);if(n.none)sum.push(`لم يُنسّق ${n.none}`);
-  return {cols,rows,title:`متابعة الإعلانات${name?" — "+name:""}${state.pf!=="all"?" — "+pfLabel():""}`,tag:"تقرير متابعة من OutMark",meta,summary:sum.join("   ·   ")};
+  return {cols,rows,title:`متابعة الإعلانات${name?" — "+name:""}${state.pf!=="all"?" — "+pfLabel():""}${f[0]!=="all"?" — "+f[1]:""}`,tag:"تقرير متابعة من OutMark",meta,summary:sum.join("   ·   ")};
 }
 
 // ---------- products: a seasonal campaign can hold several products; each influencer belongs to one ----------
