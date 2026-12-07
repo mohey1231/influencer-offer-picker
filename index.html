@@ -2395,8 +2395,9 @@ function trackSpec(){
   const rank=i=>i.coord&&i.adDate?0:i.coord?1:2;
   items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
   const cols=layoutCols([{k:"no",l:"#",w:.56,a:"center"},{k:"name",l:"اسم المؤثر",w:1.6,a:"start",b:true}].concat(pc?[{k:"prod",l:"المنتج",w:.9,a:"center"}]:[],[{k:"accs",l:"الحساب",w:pc?1.45:1.8,a:"start"},
-    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.3,a:"center"},
-    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.45,a:"start"},{k:"st",l:"الحالة",w:1,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.95,a:"end",n:true}]));
+    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.6,a:"center"},
+    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.45,a:"start"},{k:"st",l:"الحالة",w:1,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.95,a:"end",n:true}]
+    .filter(c=>f[0]!=="posted"||(c.k!=="posted"&&c.k!=="st")))); // a posted-only report drops the two columns that would all read «تم الإعلان»
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
   const rows=items.map((i,k)=>{const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)})),st=trkOf(i),l=cleanLink(i.adLink);
     return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
