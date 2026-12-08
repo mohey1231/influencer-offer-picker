@@ -131,6 +131,15 @@ svg.ic{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.125e
 .pl small{color:var(--muted);font-size:11px;font-weight:500;margin-inline-end:6px}
 .acm{font-size:12px;color:var(--info);background:var(--info-soft);border-radius:999px;padding:0 8px;white-space:nowrap}
 .cprice{display:inline-flex;gap:6px;align-items:center}
+.pv{background:none;border:1px dashed transparent;border-radius:8px;padding:1px 6px;font:inherit;color:inherit;cursor:pointer}
+.pv:hover{border-color:var(--line);background:var(--bg)}
+.pv.ovr{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent);background:color-mix(in srgb,var(--accent) 8%,transparent);font-weight:700}
+.ci .ovrnote{grid-column:1/-1;justify-self:start;font-size:12px;color:var(--accent);margin-top:-2px}
+.ci .ovrnote s{color:var(--muted)}
+.ci .pedit{grid-column:1/-1;display:grid;gap:8px;padding:10px;margin:4px 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ci .pedit .fld{font-size:12px}
+.ci .pedit p{margin:0;font-size:12px}
+.ci .pedit .frow{display:flex;gap:6px;flex-wrap:wrap}
 .ty{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px;background:transparent;white-space:nowrap;line-height:20px}
 button.ty{cursor:pointer;color:var(--accent);border-color:var(--accent);font-weight:600}
 .ptab{width:100%;border-collapse:collapse;font-size:14px}
@@ -1044,7 +1053,14 @@ const typesOf=i=>i&&i.prices?Object.keys(TYPES).filter(t=>hasType(i,t)):[];
 const firstType=i=>{const p=i&&i.prices;if(!p)return"home";return p.home.sell!=null?"home":p.cover.sell!=null?"cover":p.cover.cost!=null&&p.home.cost==null?"cover":"home";};
 function applyType(it,t){const p=(it.prices&&it.prices[t])||{};it.type=t;
   it.sell=p.sell??p.cost??null;it.sellSrc=p.sell!=null?"sheet":"missing";
-  it.cost=p.cost??p.sell??null;it.costSrc=p.cost!=null?"sheet":"missing";}
+  it.cost=p.cost??p.sell??null;it.costSrc=p.cost!=null?"sheet":"missing";applyOvr(it);}
+// a price agreed for one campaign only (e.g. a discount for this client): lives on the campaign item as «ovr», the list keeps its own price
+function applyOvr(it){const o=it&&it.ovr;if(!o||isDeal(it))return;if(it.prices&&o.type&&o.type!==it.type)return;
+  if(o.sell!=null){it.sell=o.sell;it.sellSrc="sheet";}if(o.cost!=null){it.cost=o.cost;it.costSrc="sheet";}}
+function basePrice(it){ // what the list says for this item and ad type, ignoring the campaign price
+  if(it.prices){const p=it.prices[it.type||firstType(it)]||{};return {sell:p.sell??p.cost??null,cost:p.cost??p.sell??null};}
+  const l=state.lib.find(x=>x.id===it.id);if(l)return {sell:l.sell??null,cost:l.cost??null};
+  return (it.ovr&&it.ovr.base)||{sell:it.sell,cost:it.cost};}
 // a price cell in the list: one line per ad type («منزلي 40,000» / «تغطية 35,000»)
 function priceCell(i,k){
   if(isDeal(i))return k==="sell"?`<span class="deal">${DEAL_TXT}</span>`:"—";
@@ -1138,7 +1154,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 })();
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
-const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status]);
+const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status]);
 const isDirty=()=>state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
@@ -1356,7 +1372,7 @@ function renderCart(){
     $("cartBody").innerHTML=[...g].map(([p,arr])=>{const st=totals(arr);
       const sp=state.open.req&&state.open.req.split,tgt=sp&&sp[p]&&state.budget>0?state.budget*sp[p]/100:null;
       return `<div class="grp"><div class="grp-h"><span class="catn">${catBadge(p)}${esc(catName(p))}</span><span class="sub">إجمالي <b class="num">${fmt(st.sell)}</b>${tgt!=null?` <span class="tgt${st.sell>tgt?" over":""}" title="نصيب الفئة ${esc(p)} من الميزانية (${sp[p]}%)">من <span class="num">${fmt(tgt)}</span></span>`:""}</span></div>`+
-      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}<span class="num">${sellHtml(i)}</span></span>${apprBadge(i.id)}<button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}</div>`).join("")+`</div>`;}).join("");
+      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}${isDeal(i)?`<span class="num">${sellHtml(i)}</span>`:`<button class="pv num${ovrOn(i)?" ovr":""}" data-act="price" title="تعديل السعر في هذه الحملة فقط">${sellHtml(i)}</button>`}</span>${apprBadge(i.id)}<button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}${ovrNote(i)}${state.priceEdit===i.id?priceEditor(i):""}</div>`).join("")+`</div>`;}).join("");
   }
   const pct=t.cost?Math.round(t.profit/t.cost*100):0;
   $("totals").innerHTML=`<div><span>إجمالي العرض للعميل</span><span class="big num">${fmt(t.sell)} <small style="font-size:13px;font-weight:500">ر.س</small></span></div>
@@ -1368,6 +1384,29 @@ function renderCart(){
   $("saveCamp").disabled=!items.length||(state.open.id&&!dirty);
   $("saveCamp").textContent=state.open.id?(dirty?"حفظ التعديلات":"الحملة محفوظة"):"حفظ الحملة";
 }
+
+// campaign-only price: a note under the row, and the small editor
+const ovrOn=i=>!!(i.ovr&&!isDeal(i)&&(!i.prices||!i.ovr.type||i.ovr.type===i.type));
+function ovrNote(i){if(!ovrOn(i))return"";const b=basePrice(i),bits=[];
+  if(i.ovr.sell!=null&&b.sell!=null&&b.sell!==i.sell)bits.push(`الأساسي <s class="num">${fmt(b.sell)}</s>`);
+  if(i.ovr.cost!=null&&b.cost!=null&&b.cost!==i.cost)bits.push(`<span class="internal">تكلفة أساسية <s class="num">${fmt(b.cost)}</s> · تكلفة الحملة <span class="num">${fmt(i.cost)}</span></span>`);
+  return `<span class="ovrnote">سعر خاص بهذه الحملة${bits.length?" · "+bits.join(" · "):""}</span>`;}
+function priceEditor(i){const b=basePrice(i),o=ovrOn(i)?i.ovr:{};
+  return `<div class="pedit"><label class="fld">سعر العميل في هذه الحملة<input class="inp num" data-pf="sell" inputmode="numeric" placeholder="${b.sell!=null?fmt(b.sell):""}" value="${o.sell!=null?fmt(o.sell):""}"></label>
+    <label class="fld internal">سعر أوت مارك في هذه الحملة<input class="inp num" data-pf="cost" inputmode="numeric" placeholder="${b.cost!=null?fmt(b.cost):""}" value="${o.cost!=null?fmt(o.cost):""}"></label>
+    <p class="muted">يتغيّر السعر في هذه الحملة فقط، ويبقى سعره في قائمة المؤثرين كما هو. اترك الخانة فارغة للسعر الأساسي (${b.sell!=null?fmt(b.sell):"غير مسجل"}).</p>
+    <div class="frow"><button class="btn sm primary" data-act="psave">تطبيق</button><button class="btn sm ghost" data-act="pcancel">إلغاء</button>${ovrOn(i)?`<button class="btn sm ghost" data-act="preset">رجوع للسعر الأساسي</button>`:""}</div></div>`;}
+function setCampPrice(it,sell,cost){
+  if(sell==null&&cost==null){delete it.ovr;}
+  else{const b=basePrice(Object.assign({},it,{ovr:null}));it.ovr={type:it.prices?(it.type||firstType(it)):null,sell,cost,base:b};}
+  if(it.prices)applyType(it,it.type||firstType(it));
+  else{const b=(it.ovr&&it.ovr.base)||basePrice(it);it.sell=b.sell;it.cost=b.cost;applyOvr(it);}}
+function savePriceEdit(ci){const it=state.cart.find(x=>x.id===ci.dataset.id);if(!it)return;
+  const v=k=>{const el=ci.querySelector(`[data-pf=${k}]`);return el?parseNum(el.value):null;};
+  let sell=v("sell"),cost=state.internal?v("cost"):(ovrOn(it)?it.ovr.cost:null);const b=basePrice(Object.assign({},it,{ovr:null}));
+  if(sell!=null&&sell===b.sell)sell=null;if(cost!=null&&cost===b.cost)cost=null;
+  setCampPrice(it,sell,cost);state.priceEdit=null;saveDraft();renderCart();renderCamps();
+  toast(it.ovr?`سعر «${it.name}» في هذه الحملة ${fmt(it.sell)} ر.س · قائمة المؤثرين لم تتغيّر`:`«${it.name}» رجع للسعر الأساسي ${fmt(it.sell)} ر.س`);}
 
 // ---------- render: profile drawer ----------
 function findItem(id){return state.lib.find(i=>i.id===id)||state.cart.find(i=>i.id===id)||(()=>{for(const c of state.camps)for(const it of c.items||[])if(it.id===id)return it;return null;})();}
@@ -1516,7 +1555,7 @@ function priceFrom(c,l){ // copy l's prices onto campaign item c, keeping the ad
   const before=priceKey(c);
   if(isDeal(l))Object.assign(c,{deal:"product",prices:null,type:null,sell:l.sell,cost:l.cost});
   else if(l.prices){c.deal="";c.prices=JSON.parse(JSON.stringify(l.prices));applyType(c,c.type&&hasType(c,c.type)?c.type:firstType(c));}
-  else Object.assign(c,{deal:"",prices:null,sell:l.sell,cost:l.cost});
+  else{Object.assign(c,{deal:"",prices:null,sell:l.sell,cost:l.cost});applyOvr(c);}
   return priceKey(c)!==before;}
 const priceDiffers=(c,l)=>priceFrom(JSON.parse(JSON.stringify(c)),l);
 async function syncCampPrices(ids,sts){
@@ -1578,8 +1617,16 @@ $("list").addEventListener("click",e=>{
 $("cartBody").addEventListener("click",e=>{const ci=e.target.closest(".ci");if(!ci)return;
   if(e.target.closest("[data-act=type]")){const it=state.cart.find(x=>x.id===ci.dataset.id),ts=typesOf(it);
     if(ts.length>1){applyType(it,ts[(ts.indexOf(it.type)+1)%ts.length]);saveDraft();renderCart();renderList();renderCamps();}return;}
+  if(e.target.closest("[data-act=price]")){state.priceEdit=state.priceEdit===ci.dataset.id?null:ci.dataset.id;renderCart();
+    const f=$("cartBody").querySelector(`.ci[data-id="${CSS.escape(ci.dataset.id)}"] [data-pf=sell]`);if(f){f.focus();f.select();}return;}
+  if(e.target.closest("[data-act=psave]")){savePriceEdit(ci);return;}
+  if(e.target.closest("[data-act=pcancel]")){state.priceEdit=null;renderCart();return;}
+  if(e.target.closest("[data-act=preset]")){const it=state.cart.find(x=>x.id===ci.dataset.id);if(it){setCampPrice(it,null,null);state.priceEdit=null;saveDraft();renderCart();renderCamps();toast(`«${it.name}» رجع للسعر الأساسي ${fmt(it.sell)} ر.س`);}return;}
+  if(e.target.closest(".pedit"))return;
   if(e.target.closest("[data-act=remove]"))toggle(ci.dataset.id);
   else if(e.target.closest("[data-act=profile]"))openProfile(ci.dataset.id);});
+$("cartBody").addEventListener("keydown",e=>{const f=e.target.closest("[data-pf]");if(!f)return;
+  if(e.key==="Enter"){e.preventDefault();savePriceEdit(f.closest(".ci"));}else if(e.key==="Escape"){state.priceEdit=null;renderCart();}});
 $("addAll").addEventListener("click",()=>{const s=inCartSet();let n=0;for(const i of filtered())if(!s.has(i.id)){state.cart.push(snapItem(i));n++;}
   saveDraft();renderList();renderCart();toast(`أُضيف ${fmt(n)} مؤثر إلى الحملة`);});
 $("clearCart").addEventListener("click",e=>{if(!armed(e.currentTarget,"تفريغ","اضغط مجددًا"))return;
