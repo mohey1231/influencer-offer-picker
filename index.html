@@ -199,8 +199,36 @@ html:has(.drawer:not([hidden])),html:has(.drawer:not([hidden])) body{overflow:hi
 /* list */
 .list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
 /* the influencer table: same columns as the team sheet; scrolls sideways, «+» and the name stay pinned on the right */
-.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+/* iPad Safari blanked the pinned columns while the page scrolled: no legacy touch-scrolling layer on the scroller,
+   and the pinned cells get their own compositing layer so they are painted with the rows, not after the scroll stops */
+.tscroll{overflow-x:auto;overscroll-behavior-x:contain}
+.itab .c-add,.itab .c-name{-webkit-transform:translateZ(0);transform:translateZ(0);-webkit-backface-visibility:hidden;backface-visibility:hidden}
 .itab{border-collapse:separate;border-spacing:0;width:100%;min-width:1480px;font-size:14px}
+.itab.noadd .c-name{right:0}
+/* «قائمة المؤثرين»: the same table, outside any campaign (no cart, no add buttons, no budget filter) */
+.libmode .main{grid-template-columns:minmax(0,1fr)}
+.libmode #cart,.libmode #cartBar,.libmode #pickTabs,.libmode #addAll,.libmode label.switch:has(#fit){display:none!important}
+.libstrip{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.libstrip .s{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;display:grid;gap:1px;min-width:92px;cursor:pointer;font:inherit;color:inherit;text-align:right}
+.libstrip .s[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.libstrip .k{font-size:12px;color:var(--muted)}
+.libstrip .v{font-family:var(--f-display);font-weight:700;font-size:18px}
+/* client approval: the link the client opens, and their answer inside the campaign */
+.appr-btn{border-color:var(--accent);color:var(--accent);font-weight:700}
+.apb{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:normal;line-height:1.5}
+.apb.ok{background:#E3F5EA;color:#17733F}.apb.no{background:var(--danger-soft,#FBE6EC);color:var(--danger,#C2335F)}.apb.wait{background:var(--sunken);color:var(--muted)}
+.apb{white-space:nowrap}
+.apwhy{display:block;font-size:12px;line-height:1.5;color:var(--danger,#C2335F);margin-top:3px;max-width:260px}
+.ci .apb,.ci .apwhy{grid-column:1/-1;justify-self:start;margin-top:-2px}
+.itab .c-name .apb{margin-top:4px}
+.apprbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:8px;background:var(--bg);font-size:13px}
+.apprbox .h{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.apprbox b.t{font-size:14px}
+.apprbox .nums{display:flex;flex-wrap:wrap;gap:6px 12px;color:var(--muted)}
+.apprbox .nums .ok{color:#17733F;font-weight:700}.apprbox .nums .no{color:var(--danger,#C2335F);font-weight:700}
+.apprbox .note{color:var(--muted);white-space:pre-wrap}
+.apprbox .frow{gap:6px}
+.camp .apm{font-size:13px;color:var(--muted)}.camp .apm b{color:#17733F}.camp .apm .no{color:var(--danger,#C2335F);font-weight:600}
 .itab th,.itab td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;vertical-align:middle;background:var(--surface);white-space:nowrap}
 .itab thead th{border-top:0;background:var(--sunken);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.2px;position:sticky;top:0;z-index:2;white-space:normal;line-height:1.35;min-width:74px}
 .itab .c-add{position:sticky;right:0;z-index:1;width:52px;min-width:52px;padding-inline:10px 4px}
@@ -627,6 +655,10 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <input type="checkbox" id="internal" checked> عرض التكلفة والربح
       </label>
       <span class="who-me" id="meName"></span>
+      <button class="btn" id="openLib" title="كل المؤثرين بأسعارهم وبياناتهم، للبحث والفلترة والتعديل من غير فتح حملة">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+        قائمة المؤثرين
+      </button>
       <button class="btn" id="openUsers" aria-expanded="false" aria-controls="usersPanel" hidden>
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.8c1.7.8 2.7 2.5 3 5.2"/></svg>
         المستخدمون
@@ -720,6 +752,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     <div class="tabs" role="tablist" id="homeTabs" aria-label="أقسام الصفحة">
       <button class="tab" role="tab" data-h="camps" aria-selected="true">الحملات <span class="c num" id="htCamps">0</span></button>
       <button class="tab" role="tab" data-h="reqs" aria-selected="false">طلبات الحملات <span class="c num" id="htReqs">0</span></button>
+      <button class="tab" role="tab" data-h="lib" aria-selected="false">قائمة المؤثرين <span class="c num" id="htLib">0</span></button>
     </div>
 
     <div class="home-sec" id="campsSec">
@@ -782,6 +815,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       </div>
 
       <div id="viewLib">
+        <div class="libstrip" id="libStrip" hidden></div>
         <div class="filters">
           <div class="frow">
             <div class="search">
@@ -860,6 +894,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           </label>
         </div>
         <div class="prods" id="prods"></div>
+        <div class="apprbox" id="apprBox" hidden></div>
         <div class="meter" id="meter" hidden>
           <div class="bar"><span id="barFill"></span></div>
           <div class="mt"><span>المصروف <b class="num" id="mUsed"></b></span><span class="rem">المتبقي <b class="num" id="mRem"></b></span></div>
@@ -875,6 +910,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn internal" id="expInternal">PDF داخلي</button>
           <button class="btn" id="expTrack">تقرير المتابعة PDF</button>
           <button class="btn" id="copyTable">نسخ كجدول</button>
+          <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
       </div>
@@ -1037,7 +1073,7 @@ function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth
 const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null,req:null,products:[]});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
-  pickTab:"lib",tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
+  pickTab:"lib",tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
   f:{q:"",platform:"all",region:"all",cat:"all",gender:"all",tags:[],min:null,max:null,sort:"price-desc",fit:true}}; // fit: hide anyone priced above what is left of the budget
 
 // classifications: gender + content tags; the team can add more tags
@@ -1115,9 +1151,10 @@ function regionColor(){const regs=[...new Set(state.lib.map(i=>i.region))].sort(
 function membership(){const m=new Map();
   for(const c of state.camps)for(const it of (c.items||[])){if(!m.has(it.id))m.set(it.id,[]);m.get(it.id).push({camp:c,item:it});}
   return m;}
+const libMode=()=>state.view==="lib";
 function filtered(){
   const f=state.f,q=f.q.trim(),inCart=inCartSet();
-  const rem=state.budget!=null?state.budget-totals(state.cart).sell:null;
+  const rem=!libMode()&&state.budget!=null?state.budget-totals(state.cart).sell:null;
   const a=state.lib.filter(i=>{
     if(q&&!i.name.includes(q)&&!(i.phone||"").includes(q))return false;
     if(f.platform!=="all"&&!platsOf(i).includes(f.platform))return false;
@@ -1175,9 +1212,21 @@ const COLS=[
   {k:"hs",l:"السعر الرسمي منزلي",n:1},{k:"hc",l:"السعر لأوت مارك منزلي",n:1,int:1},
   {k:"cs",l:"السعر الرسمي تغطية",n:1},{k:"cc",l:"السعر لأوت مارك تغطية",n:1,int:1},
   {k:"plat",l:"المنصة"},{k:"acc",l:"طريقة الوصول"},{k:"ph",l:"رقم التواصل"},{k:"link",l:"رابط الحساب"},{k:"notes",l:"الملاحظات"},{k:"reg",l:"المنطقة"}];
+// «قائمة المؤثرين» summary: how many in total, per platform and per category; a tap filters by it
+function renderLibStrip(){
+  const el=$("libStrip"),lm=libMode();el.hidden=!lm;
+  if(!$("expLib").disabled){const r=filtered().length,part=lm&&r!==state.lib.length;$("expLib").textContent=part?`تصدير النتائج Excel (${fmt(r)})`:"تصدير الكل Excel";}
+  if(!lm)return;
+  const L=state.lib,pc=p=>L.filter(i=>platsOf(i).includes(p)).length,f=state.f;
+  const plats=[...new Set(L.flatMap(platsOf))].filter(p=>p&&p!=="غير محدد").sort((a,b)=>pc(b)-pc(a));
+  const cell=(k,v,attr,on)=>`<button class="s" ${attr} aria-pressed="${!!on}"><span class="k">${k}</span><span class="v num">${fmt(v)}</span></button>`;
+  el.innerHTML=cell("كل المؤثرين",L.length,'data-ls="all"',f.platform==="all"&&f.cat==="all")+
+    plats.map(p=>cell(`مؤثرو ${esc(p)}`,pc(p),`data-ls="p" data-v="${esc(p)}"`,f.platform===p)).join("")+
+    CATS.map(c=>cell(`الفئة ${c}`,L.filter(i=>i.category===c).length,`data-ls="c" data-v="${c}"`,f.cat===c)).join("");}
 function renderList(){
-  const rows=filtered(),inCart=inCartSet(),rc=regionColor(),mem=membership();
-  const rem=state.budget!=null?state.budget-totals(state.cart).sell:null;
+  const lm=libMode(),rows=filtered(),inCart=lm?new Set():inCartSet(),rc=regionColor(),mem=membership();
+  const rem=!lm&&state.budget!=null?state.budget-totals(state.cart).sell:null,addCol=!lm||state.delMode;
+  renderLibStrip();
   const notIn=rows.filter(i=>!inCart.has(i.id)).length;
   const byBudget=state.f.fit&&rem!=null;
   $("count").innerHTML=`<b class="num">${fmt(rows.length)}</b> مؤثر من <span class="num">${fmt(state.lib.length)}</span>`+
@@ -1187,7 +1236,7 @@ function renderList(){
   if(!rows.length){$("list").innerHTML=`<div class="empty">${!state.lib.length?"قائمة المؤثرين فارغة. استورد ملف المؤثرين أو رابط Google Sheets من زر «استيراد ملف Excel».":byBudget&&rem<=0?"اكتملت ميزانية الحملة. لعرض باقي المؤثرين أوقف «ضمن الميزانية المتبقية فقط».":
     byBudget?"لا يوجد مؤثرون سعرهم ضمن المتبقي من الميزانية بهذه الفلاتر. وسّع الفلاتر أو أوقف «ضمن الميزانية المتبقية فقط».":"لا يوجد مؤثرون مطابقون لهذه الفلاتر. وسّع نطاق السعر أو امسح الفلاتر."}</div>`;return;}
   const vis=rows.slice(0,state.shown);
-  const head=`<thead><tr><th class="c-add" aria-label="إضافة"></th><th class="c-name">اسم المؤثرة</th>${COLS.map(c=>`<th class="${c.n?"c-num":""}${c.int?" internal":""}">${c.l}</th>`).join("")}<th class="c-ed" aria-label="تعديل"></th></tr></thead>`;
+  const head=`<thead><tr>${addCol?`<th class="c-add" aria-label="إضافة"></th>`:""}<th class="c-name">اسم المؤثرة</th>${COLS.map(c=>`<th class="${c.n?"c-num":""}${c.int?" internal":""}">${c.l}</th>`).join("")}<th class="c-ed" aria-label="تعديل"></th></tr></thead>`;
   const body=vis.map(i=>{
     const sel=inCart.has(i.id),over=!sel&&rem!=null&&i.sell>rem,picked=state.delMode&&state.delSel.has(i.id);
     const badge=campBadge(mem.get(i.id)),fol=fmtFollowers(i.followers);
@@ -1200,13 +1249,13 @@ function renderList(){
       reg:`<span class="reg"><i style="background:${rc.get(i.region)}"></i>${esc(i.region)}</span>`};
     const overCell=i.type==="cover"?"cs":"hs";
     return `<tr class="irow${sel?" sel":""}${picked?" picked":""}" data-id="${esc(i.id)}">
-      <td class="c-add">${state.delMode?`<button class="add pick" data-act="pick" aria-pressed="${state.delSel.has(i.id)}" aria-label="تحديد ${esc(i.name)} للحذف">${state.delSel.has(i.id)?UI.ok:""}</button>`
-        :`<button class="add" data-act="toggle" aria-pressed="${sel}" aria-label="${sel?"إزالة":"إضافة"} ${esc(i.name)}">${sel?UI.ok:UI.plus}</button>`}</td>
+      ${!addCol?"":`<td class="c-add">${state.delMode?`<button class="add pick" data-act="pick" aria-pressed="${state.delSel.has(i.id)}" aria-label="تحديد ${esc(i.name)} للحذف">${state.delSel.has(i.id)?UI.ok:""}</button>`
+        :`<button class="add" data-act="toggle" aria-pressed="${sel}" aria-label="${sel?"إزالة":"إضافة"} ${esc(i.name)}">${sel?UI.ok:UI.plus}</button>`}</td>`}
       <td class="c-name"><button class="nameBtn" data-act="profile" title="عرض ملف ${esc(i.name)}">${esc(i.name)}</button>${badge||fol?`<span class="sub">${fol?`<span class="num">${esc(fol)}</span> متابع`:""}${badge}</span>`:""}</td>
       ${COLS.map(c=>`<td class="${c.n?"c-num":""}${c.int?" internal":""}${over&&c.k===overCell?" over":""}"${over&&c.k===overCell?' title="أعلى من المتبقي في الميزانية"':""}>${cell[c.k]}</td>`).join("")}
       <td class="c-ed"><button class="edBtn" data-act="edit" title="تعديل بيانات ${esc(i.name)}" aria-label="تعديل بيانات ${esc(i.name)}">${UI.edit}</button></td>
     </tr>`;}).join("");
-  $("list").innerHTML=`<div class="tscroll"><table class="itab">${head}<tbody>${body}</tbody></table></div>`+
+  $("list").innerHTML=`<div class="tscroll"><table class="itab${addCol?"":" noadd"}">${head}<tbody>${body}</tbody></table></div>`+
     (rows.length>vis.length?`<div class="more"><button class="btn" id="showMore">اعرض ${fmt(Math.min(PAGE,rows.length-vis.length))} إضافيًا</button></div>`:"");
 }
 
@@ -1214,7 +1263,7 @@ function renderList(){
 function renderCamps(){
   const all=state.camps;
   $("tcCamps").textContent=fmt(all.length);
-  $("htCamps").textContent=fmt(all.length);
+  $("htCamps").textContent=fmt(all.length);$("htLib").textContent=fmt(state.lib.length);
   const nNew=state.reqs.filter(r=>(r.status||"new")==="new").length,ht=$("htReqs");ht.textContent=fmt(nNew);ht.classList.toggle("hot",nNew>0);
   $("homeTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.h===state.homeTab));
   $("campsSec").hidden=state.homeTab!=="camps";$("reqsSec").hidden=state.homeTab!=="reqs";$("newPanel").hidden=state.homeTab!=="camps";
@@ -1258,6 +1307,7 @@ function renderCamps(){
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
       ${c.request&&c.request.date?`<div class="from">من طلب حملة · موعد الحملة ${esc(dayStr(c.request.date,true))}</div>`:""}
       ${trkMini(items)}
+      ${apprMini(c)}
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
@@ -1267,6 +1317,9 @@ function renderCamps(){
     </article>`;}).join("");
 }
 function renderPickbar(){
+  $("backHome").lastChild.textContent=libMode()?"الرئيسية":"كل الحملات";
+  if(libMode()){$("pbName").textContent="قائمة المؤثرين";
+    $("pbMeta").innerHTML=`<span>كل مؤثري الفريق بأسعارهم وبياناتهم. ابحث وفلتر، واضغط على أي اسم لعرض ملفه أو ✎ لتعديله.</span>`;return;}
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
   const st=state.open.status||"draft";
   $("pbMeta").innerHTML=`<span class="status st-${esc(st)}">${esc(STATUS[st])}</span>${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
@@ -1286,7 +1339,7 @@ function renderCart(){
   if(document.activeElement!==$("cClient"))$("cClient").value=state.open.client||"";
   if(document.activeElement!==$("budget"))$("budget").value=state.budget!=null?fmt(state.budget):"";
   $("status").value=state.open.status||"draft";
-  renderPickbar();
+  renderPickbar();renderAppr();
   const ss=$("saveState"),dirty=isDirty();
   ss.className="savestate"+(state.open.id&&!dirty?" saved":dirty&&items.length?" dirty":"");
   ss.innerHTML=state.open.id?(dirty?"<i></i>تعديلات غير محفوظة":"<i></i>محفوظة"):(items.length?"<i></i>جديدة، غير محفوظة":"");
@@ -1303,7 +1356,7 @@ function renderCart(){
     $("cartBody").innerHTML=[...g].map(([p,arr])=>{const st=totals(arr);
       const sp=state.open.req&&state.open.req.split,tgt=sp&&sp[p]&&state.budget>0?state.budget*sp[p]/100:null;
       return `<div class="grp"><div class="grp-h"><span class="catn">${catBadge(p)}${esc(catName(p))}</span><span class="sub">إجمالي <b class="num">${fmt(st.sell)}</b>${tgt!=null?` <span class="tgt${st.sell>tgt?" over":""}" title="نصيب الفئة ${esc(p)} من الميزانية (${sp[p]}%)">من <span class="num">${fmt(tgt)}</span></span>`:""}</span></div>`+
-      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}<span class="num">${sellHtml(i)}</span></span><button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}</div>`).join("")+`</div>`;}).join("");
+      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}<span class="num">${sellHtml(i)}</span></span>${apprBadge(i.id)}<button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}</div>`).join("")+`</div>`;}).join("");
   }
   const pct=t.cost?Math.round(t.profit/t.cost*100):0;
   $("totals").innerHTML=`<div><span>إجمالي العرض للعميل</span><span class="big num">${fmt(t.sell)} <small style="font-size:13px;font-weight:500">ر.س</small></span></div>
@@ -1343,7 +1396,7 @@ function renderProfile(){
         ${fol?`<div class="stat"><div class="k">عدد المتابعين</div><div class="v num">${esc(fol)}</div></div>`:""}
       </div>`}
       <div class="dr-acts">
-        <button class="btn ${inCart?"":"primary"}" data-act="toggle">${inCart?UI.ok+" مضاف إلى الحملة الحالية":UI.plus+" أضف إلى الحملة"}</button>
+        ${libMode()?"":`<button class="btn ${inCart?"":"primary"}" data-act="toggle">${inCart?UI.ok+" مضاف إلى الحملة الحالية":UI.plus+" أضف إلى الحملة"}</button>`}
         ${state.lib.some(x=>x.id===id)?`<button class="btn" data-act="edit">تعديل البيانات</button>`:""}
         ${acc.length===1?`<a class="btn" href="${esc(cleanLink(acc[0].link))}" target="_blank" rel="noopener noreferrer">${pIcon(acc[0].platform)} فتح الحساب ${UI.ext}</a>`:acc.length?"":`<span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">لا يوجد رابط للحساب</span>`}
       </div>
@@ -1393,17 +1446,110 @@ function freshenCart(){
     const acc=accountsOf(l).map(a=>({...a})),link=l.link||"",fol=l.followers||c.followers||"";
     if(JSON.stringify(acc)===JSON.stringify(c.accounts||[])&&link===(c.link||"")&&fol===(c.followers||""))continue;
     c.accounts=acc;c.link=link;c.platform=l.platform||c.platform;c.followers=fol;n++;}
+  // prices too, while the campaign is still open (draft / sent): a price fixed in the list reaches the campaign without re-adding the person
+  if(LIVE_ST.includes(state.open.status||"draft")){const clean=!!state.open.id&&sig()===state.open.savedSig;let p=0;
+    for(const c of state.cart){const l=byId.get(c.id)||byName.get(c.name);if(l&&priceFrom(c,l))p++;}
+    if(p){n+=p;if(clean)state.open.savedSig=sig();}} // the saved campaign was updated by whoever changed the price
   return n;
 }
+// ---------- client approval: a link with the offer; the client marks each influencer approved / not approved ----------
+// The offer travels inside the link (#…, compressed), so the client page needs no login and reads nothing from the database.
+// Their answer comes back as a doc {kind:"approval"} carrying the campaign's key, so only answers to the current link count.
+const b64u={enc:b=>{let s="";const a=new Uint8Array(b);for(let k=0;k<a.length;k+=8192)s+=String.fromCharCode.apply(null,a.subarray(k,k+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}};
+async function packLink(obj){const raw=new TextEncoder().encode(JSON.stringify(obj));
+  if(window.CompressionStream){try{const cs=new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"));return "z"+b64u.enc(await new Response(cs).arrayBuffer());}catch(e){}}
+  return "j"+b64u.enc(raw.buffer);}
+const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36).padStart(2,"0")).join("").slice(0,14);
+// the latest answer for a campaign (only answers to its current link)
+function apprOf(c){if(!c||!c.apprKey)return null;
+  return (state.apprs||[]).filter(a=>a.campId===c.id&&a.key===c.apprKey).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0]||null;}
+const curAppr=()=>apprOf(state.camps.find(c=>c.id===state.open.id));
+function apprBadge(id){const a=curAppr();if(!a)return"";const d=(a.decisions||{})[id];
+  if(!d)return a.ids&&a.ids.includes(id)?`<span class="apb wait">بلا رد من العميل</span>`:`<span class="apb wait">لم يكن في رابط الاعتماد</span>`;
+  return d.ok?`<span class="apb ok">✓ معتمد</span>`:`<span class="apb no">✗ غير معتمد</span>${d.why?`<span class="apwhy">السبب: ${esc(d.why)}</span>`:""}`;}
+function apprCounts(a,items){let ok=0,no=0,okSum=0;for(const i of items){const d=(a.decisions||{})[i.id];if(!d)continue;if(d.ok){ok++;okSum+=isDeal(i)?0:(+i.sell||0);}else no++;}
+  return {ok,no,okSum,rest:items.length-ok-no};}
+function apprMini(c){const a=apprOf(c);
+  if(!a)return c.apprKey?`<div class="apm">أُرسل رابط الاعتماد للعميل، بانتظار رده</div>`:"";
+  const n=apprCounts(a,c.items||[]);
+  return `<div class="apm">رد العميل: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
+function renderAppr(){
+  const el=$("apprBox"),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c);
+  if(!c||!c.apprKey){el.hidden=true;return;}el.hidden=false;
+  if(!a){el.innerHTML=`<div class="h"><b class="t">اعتماد العميل</b><span class="apb wait">بانتظار رد العميل</span></div><div class="note">أُنشئ رابط الاعتماد ${c.apprAt?esc(dayStr(new Date(c.apprAt).toISOString().slice(0,10),true)):""}. يظهر رده هنا أول ما يرسله.</div>`;return;}
+  const n=apprCounts(a,state.cart),when=a.createdAt?new Date(a.createdAt):null;
+  el.innerHTML=`<div class="h"><b class="t">رد العميل</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
+    <div class="nums"><span class="ok">${fmt(n.ok)} معتمد</span><span class="no">${fmt(n.no)} غير معتمد</span>${n.rest?`<span>${fmt(n.rest)} بلا رد</span>`:""}<span>قيمة المعتمد <b class="num">${fmt(n.okSum)}</b> ر.س</span></div>
+    ${a.notes?`<div class="note">ملاحظة العميل: ${esc(a.notes)}</div>`:""}
+    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>`;}
+$("apprBox").addEventListener("click",e=>{const b=e.target.closest("[data-ap]");if(!b)return;const a=curAppr();if(!a)return;
+  if(b.dataset.ap==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
+    const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
+    state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
+  else if(b.dataset.ap==="approve"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});
+$("apprLink").addEventListener("click",async e=>{const btn=e.currentTarget;
+  const c=state.camps.find(x=>x.id===state.open.id);
+  if(!c){toast("احفظ الحملة أولًا، ثم أنشئ رابط الاعتماد.");return;}
+  if(isDirty()){toast("في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى العميل آخر نسخة.");return;}
+  const items=expItems();if(!items.length){toast("لا يوجد مؤثرون في الحملة");return;}
+  const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ تجهيز الرابط…";
+  try{
+    if(!c.apprKey){const {id,...rest}=c,body=Object.assign({},rest,{apprKey:newKey(),apprAt:Date.now()});await campStore.save(id,body);Object.assign(c,body);}
+    const t=totals(items),sec=platSections(items);
+    const it=sec.flatMap(([plat,list])=>list.map(i=>[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
+      accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""]));
+    const data={v:1,c:c.id,k:c.apprKey,n:c.name||"",cl:c.client||"",b:state.pf==="all"?(c.budget??null):null,p:state.pf!=="all"?pfLabel():"",d:today(),t:t.sell,it};
+    const url=new URL("approve.html",location.href).href+"#"+await packLink(data);
+    const done=()=>toast("نُسخ رابط الاعتماد. أرسله للعميل، ويظهر رده هنا في الحملة.");
+    if(navigator.share&&/iPad|iPhone|Android/i.test(navigator.userAgent+(navigator.maxTouchPoints>1?" iPad":""))){
+      try{await navigator.share({title:`اعتماد ${c.name||"العرض"}`,text:`عرض المؤثرين: ${c.name||""}. حدّد المعتمد وغير المعتمد من الرابط:`,url});renderAll();return;}catch(x){if(x&&x.name==="AbortError"){renderAll();return;}}}
+    try{await navigator.clipboard.writeText(url);done();}catch(x){prompt("انسخ رابط الاعتماد وأرسله للعميل:",url);}
+    renderAll();
+  }catch(x){console.error(x);toast(saveErr(x));}
+  finally{btn.disabled=false;btn.textContent=label;}});
+
+// ---------- one price for everyone: editing an influencer's price updates the campaigns they are in ----------
+// open campaigns (draft / sent) follow the list; approved and executed ones keep the price agreed with the client unless asked
+const LIVE_ST=["draft","sent"];
+const priceKey=c=>JSON.stringify([c.prices||null,c.sell??null,c.cost??null,c.deal||""]);
+function priceFrom(c,l){ // copy l's prices onto campaign item c, keeping the ad type picked for it; true when the price changed
+  const before=priceKey(c);
+  if(isDeal(l))Object.assign(c,{deal:"product",prices:null,type:null,sell:l.sell,cost:l.cost});
+  else if(l.prices){c.deal="";c.prices=JSON.parse(JSON.stringify(l.prices));applyType(c,c.type&&hasType(c,c.type)?c.type:firstType(c));}
+  else Object.assign(c,{deal:"",prices:null,sell:l.sell,cost:l.cost});
+  return priceKey(c)!==before;}
+const priceDiffers=(c,l)=>priceFrom(JSON.parse(JSON.stringify(c)),l);
+async function syncCampPrices(ids,sts){
+  const want=ids?new Set(ids):null,byId=new Map(state.lib.map(i=>[i.id,i]));let n=0,fail=0;const held=[];
+  for(const c of state.camps.slice()){
+    const items=c.items||[],hit=items.filter(it=>(!want||want.has(it.id))&&byId.has(it.id)&&priceDiffers(it,byId.get(it.id)));
+    if(!hit.length)continue;
+    if(!sts.includes(c.status||"draft")){held.push(c);continue;}
+    const next=items.map(it=>{if(!hit.includes(it))return it;const x=JSON.parse(JSON.stringify(it));priceFrom(x,byId.get(it.id));return x;});
+    const t=totals(next),{id,...rest}=c,body=Object.assign({},rest,{items:next,total:t.sell,cost:t.cost,updatedAt:Date.now()});
+    try{await campStore.save(id,body);Object.assign(c,body);n++;}catch(e){fail++;continue;}
+    if(state.open.id===id){const clean=sig()===state.open.savedSig;
+      for(const it of state.cart)if(hit.some(h=>h.id===it.id))priceFrom(it,byId.get(it.id));
+      if(clean)state.open.savedSig=sig();saveDraft();}}
+  return {n,held,fail};}
+// after a price change: say where it went, and offer the approved campaigns separately
+async function afterPriceChange(ids,lead){
+  const r=await syncCampPrices(ids,LIVE_ST);renderAll();
+  const parts=[lead];if(r.n)parts.push(`حُدِّث السعر في ${fmt(r.n)} ${r.n===1?"حملة":"حملات"}`);if(r.fail)parts.push(`تعذّر تحديث ${fmt(r.fail)}`);
+  if(r.held.length){parts.push(`${fmt(r.held.length)} ${r.held.length===1?"حملة معتمدة بقيت":"حملات معتمدة بقيت"} على السعر المتفق عليه`);
+    toast(parts.join(" · "),{label:"حدّثها أيضًا",run:async()=>{const k=await syncCampPrices(ids,Object.keys(STATUS));renderAll();
+      toast(k.n?`حُدِّث السعر في ${fmt(k.n)} ${k.n===1?"حملة معتمدة":"حملات معتمدة"}`:"لم يتغيّر شيء");}});}
+  else toast(parts.join(" · "));}
 function renderAll(){
   if(freshenCart())saveDraft();
   document.body.classList.toggle("client-mode",!state.internal);
   $("internal").checked=state.internal;
   $("sampleNotice").hidden=state.libSource!=="sample";
   $("resetSample").hidden=state.libSource!=="local";
-  const home=state.view==="home";
-  $("homeView").hidden=!home;$("pickView").hidden=home;$("cartBar").hidden=home;
-  if(home)$("cart").classList.remove("open");
+  const home=state.view==="home",lm=libMode();
+  document.body.classList.toggle("libmode",lm);
+  $("homeView").hidden=!home;$("pickView").hidden=home;$("cartBar").hidden=home||lm;
+  if(home||lm)$("cart").classList.remove("open");
   renderFilters();renderList();renderDelBar();renderCamps();renderCart();renderTrack();renderProfile();
 }
 
@@ -1445,9 +1591,17 @@ $("status").addEventListener("change",e=>{state.open.status=e.target.value;saveD
 $("cClient").addEventListener("input",e=>{state.open.client=e.target.value;saveDraft();renderCart();});
 
 // ---------- navigation: campaigns home <-> picker ----------
-function goHome(){state.view="home";closeProfile();renderAll();window.scrollTo(0,0);}
+function goHome(){state.view="home";closeProfile();if(state.delMode)setDelMode(false);renderAll();window.scrollTo(0,0);}
+function openLibView(){state.view="lib";state.shown=PAGE;closeProfile();renderAll();window.scrollTo(0,0);}
+$("openLib").addEventListener("click",openLibView);
+$("libStrip").addEventListener("click",e=>{const b=e.target.closest("[data-ls]");if(!b)return;const k=b.dataset.ls;
+  if(k==="all"){state.f.platform="all";state.f.cat="all";}
+  else if(k==="p")state.f.platform=state.f.platform===b.dataset.v?"all":b.dataset.v;
+  else state.f.cat=state.f.cat===b.dataset.v?"all":b.dataset.v;
+  state.shown=PAGE;renderFilters();renderList();renderDelBar();});
 function closeCampaign(){state.cart=[];state.budget=null;state.open=blankOpen();saveDraft();}
 $("backHome").addEventListener("click",e=>{
+  if(libMode()){goHome();return;} // the list view never touches the open campaign
   if(isDirty()&&!armed(e.currentTarget,"كل الحملات","توجد تعديلات غير محفوظة، اضغط مجددًا للرجوع دون حفظ"))return;
   closeCampaign();goHome();});
 $("draftBanner").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b)return;
@@ -1514,7 +1668,7 @@ $("closeCart").addEventListener("click",()=>$("cart").classList.remove("open"));
 
 // ---------- campaigns store: the team database once signed in (Supabase), this browser otherwise ----------
 const LOCAL_CAMPS="inf-camps";
-function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request");state.reqs=all.filter(d=>d.kind==="request");}
+function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request"&&d.kind!=="approval");state.reqs=all.filter(d=>d.kind==="request");state.apprs=all.filter(d=>d.kind==="approval");}
 function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
 const campStore={
   async save(id,body){
@@ -1647,6 +1801,7 @@ function renderDelBar(){
   $("delMode").setAttribute("aria-pressed",on);$("delMode").textContent=on?"إنهاء التحديد":"تحديد وتصنيف";
   $("delMode").hidden=!state.lib.length;$("expLib").hidden=!state.lib.length;$("expLibTop").hidden=!state.lib.length;
   $("addAll").hidden=on;
+  if(!$("expLib").disabled){const r=filtered().length,part=libMode()&&r!==state.lib.length;$("expLib").textContent=part?`تصدير النتائج Excel (${fmt(r)})`:"تصدير الكل Excel";}
   if(!on)return;
   const n=state.delSel.size,go=$("delGo");
   $("delN").textContent=fmt(n);
@@ -1727,7 +1882,7 @@ function renderEditor(d,id){
       <fieldset class="edset"><legend>الأسعار (ر.س)</legend>
         <div class="ptab-ed"><span></span><span class="lbl">السعر الرسمي</span><span class="lbl">سعر أوت مارك</span>
         ${Object.keys(TYPES).map(t=>`<span class="lbl">${TYPES[t]}</span><input class="inp num" name="${t}Sell" inputmode="numeric" aria-label="السعر الرسمي ${TYPES[t]}" value="${v(p[t]&&p[t].sell)}"><input class="inp num" name="${t}Cost" inputmode="numeric" aria-label="سعر أوت مارك ${TYPES[t]}" value="${v(p[t]&&p[t].cost)}">`).join("")}</div>
-        <p class="muted-note" style="font-size:12px">اترك الخانة فارغة إذا لم يكن السعر معروفًا.</p></fieldset>
+        <p class="muted-note" style="font-size:12px">اترك الخانة فارغة إذا لم يكن السعر معروفًا. السعر الجديد يُحدَّث تلقائيًا في كل حملة مسودة أو مرسلة للعميل فيها هذا المؤثر، وتبقى الحملات المعتمدة على السعر المتفق عليه إلا إذا اخترت تحديثها.</p></fieldset>
       <label class="fld">عدد المتابعين<input class="inp" name="followers" value="${v(i&&i.followers)}"></label>
       <label class="fld">الملاحظات<textarea class="inp" name="notes" rows="3">${v(i&&i.notes)}</textarea></label>
       <p class="err" id="edErr" hidden></p>
@@ -1762,7 +1917,8 @@ async function saveEditor(f){
   f.querySelector("[type=submit]").disabled=true;
   state.editing=false;state.profile=it.id;renderAll();
   const shared=await saveLib();renderAll();
-  toast((isNew?`أُضيف ${name} إلى القائمة`:`حُفظت بيانات ${name}`)+(shared?" للفريق":state.db?" · تعذّر الحفظ للفريق، حُفظ على هذا المتصفح":""));
+  const lead=(isNew?`أُضيف ${name} إلى القائمة`:`حُفظت بيانات ${name}`)+(shared?" للفريق":state.db?" · تعذّر الحفظ للفريق، حُفظ على هذا المتصفح":"");
+  if(!isNew&&priceKey(old)!==priceKey(it))await afterPriceChange([it.id],lead);else toast(lead);
 }
 $("addInf").addEventListener("click",()=>{state.profile="__new";state.editing=true;renderProfile();});
 $("drawer").addEventListener("submit",e=>{if(e.target.id==="edForm"){e.preventDefault();saveEditor(e.target);}});
@@ -1892,7 +2048,9 @@ async function confirmImport(btn){
   renderAll();
   const parts=[];if(pl.added.length)parts.push(`أُضيف ${fmt(pl.added.length)} مؤثر`);if(pl.updated.length)parts.push(`حُدِّث ${fmt(pl.updated.length)}`);
   if(mode==="replace"&&pl.removed.length)parts.push(`حُذف ${fmt(pl.removed.length)}`);
-  toast((parts.join(" · ")||"حُفظت القائمة")+` · الإجمالي ${fmt(pl.result.length)}`+(shared?" · حُفظ للفريق":state.db?" · تعذّر الحفظ للفريق، حُفظ على هذا المتصفح":""));
+  const lead=(parts.join(" · ")||"حُفظت القائمة")+` · الإجمالي ${fmt(pl.result.length)}`+(shared?" · حُفظ للفريق":state.db?" · تعذّر الحفظ للفريق، حُفظ على هذا المتصفح":"");
+  const repriced=pl.updated.map(u=>u.item.id);
+  if(repriced.length)await afterPriceChange(repriced,lead);else toast(lead);
 }
 function mapHeader(texts){
   const c={accCols:[],hdr:texts.slice()};
@@ -2287,7 +2445,8 @@ async function exportLibXlsx(list,label,btn){
       toast(`حُفظ ملف Excel · ${fmt(list.length)} مؤثر`);}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
   }finally{btn.innerHTML=html;btn.disabled=false;renderDelBar();}
 }
-$("expLib").addEventListener("click",e=>exportLibXlsx(state.lib.slice(),"الكل",e.currentTarget));
+$("expLib").addEventListener("click",e=>{const r=filtered(),all=r.length===state.lib.length;
+  exportLibXlsx(libMode()&&!all?r:state.lib.slice(),libMode()&&!all?`نتائج ${fmt(r.length)}`:"الكل",e.currentTarget);});
 $("expLibTop").addEventListener("click",e=>exportLibXlsx(state.lib.slice(),"الكل",e.currentTarget));
 $("delExp").addEventListener("click",e=>{const ids=state.delSel;
   exportLibXlsx(state.lib.filter(i=>ids.has(i.id)),`محدد ${fmt(ids.size)}`,e.currentTarget);});
@@ -2344,7 +2503,7 @@ function renderTrack(){
     <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
-        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
+        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button>${apprBadge(i.id)}</td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
         <td><span class="pt">${platsOf(i).map(pico).join("")}</span></td>
         <td>${i.prices?esc(TYPES[i.type||firstType(i)]):DASH}</td>
         <td class="c-num">${sellHtml(i)}</td>
@@ -2507,7 +2666,7 @@ function openReqForm(r){
   $("reqPanel").scrollIntoView({behavior:"smooth",block:"nearest"});setTimeout(()=>$("rqStore").focus(),50);}
 function closeReqForm(){$("reqPanel").hidden=true;$("reqNew").setAttribute("aria-expanded","false");state.reqEdit=null;}
 function upsertReq(id,body){const k=state.reqs.findIndex(r=>r.id===id),v=Object.assign({id},body);if(k>=0)state.reqs[k]=v;else state.reqs.push(v);}
-$("homeTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.homeTab=b.dataset.h;renderCamps();});
+$("homeTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;if(b.dataset.h==="lib"){openLibView();return;}state.homeTab=b.dataset.h;renderCamps();});
 $("reqNew").addEventListener("click",()=>{if(!$("reqPanel").hidden&&!state.reqEdit){closeReqForm();return;}openReqForm(null);});
 $("rqCancel").addEventListener("click",closeReqForm);
 function rqProdChips(){const box=$("rqProds"),add=box.querySelector(".padd");box.querySelectorAll(".pchip").forEach(x=>x.remove());
