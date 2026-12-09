@@ -390,6 +390,9 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
 .x:hover{background:var(--danger-soft);color:var(--danger)}
 .cart-empty{color:var(--muted);text-align:center;padding:26px 8px;font-size:14px}
 .cart-foot{border-top:1px solid var(--line);padding:12px 16px 16px;display:grid;gap:10px}
+/* totals + actions (save, approval link, PDFs) sit right under the campaign form, before the picked list,
+   so they are always in reach on an iPad instead of below 50+ names or cut off at the bottom of the panel */
+.cart-head{order:0}.cart-foot{order:1;border-top:0;border-bottom:1px solid var(--line)}.cart-body{order:2;padding-bottom:16px}
 .tot{display:grid;gap:4px;font-size:14px}
 .tot div{display:flex;justify-content:space-between;gap:8px}
 .tot .big{font-family:var(--f-display);font-size:20px;font-weight:700}
