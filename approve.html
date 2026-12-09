@@ -89,6 +89,9 @@ textarea.inp{resize:vertical;min-height:70px}
 .sum{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin:12px 0 18px;color:var(--muted)}
 .sum b{color:var(--ink)}
 .empty{padding:40px 22px;text-align:center;color:var(--muted)}
+.lock{text-align:center;padding:34px 22px;max-width:420px;margin:30px auto 0}.lock .big{font-size:40px;line-height:1}.lock h1{margin-top:10px}
+.lock form{margin-top:16px;justify-items:center}.pinIn{text-align:center;font-size:26px;letter-spacing:8px;max-width:240px;font-family:var(--f-display);font-weight:700}
+.lock .btn{min-width:200px}
 .foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
 @media (max-width:560px){.row{grid-template-columns:minmax(0,1fr)}.price{text-align:right}.wrap{padding-top:16px}h1{font-size:21px}}
 </style>
@@ -112,13 +115,32 @@ const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","ي
 const dayAr=iso=>{const [y,m,d]=String(iso||"").split("-").map(Number);return y&&m&&d?`${d} ${MONTHS[m-1]} ${y}`:"";};
 const handle=u=>{try{const x=new URL(u);let p=decodeURIComponent(x.pathname).replace(/^\/+|\/+$/g,"");p=p.replace(/^add\//,"").replace(/^t\//,"");return (p.startsWith("@")?p:"@"+p.split("/")[0]).slice(0,32)||x.host;}catch(e){return String(u).slice(0,32);}};
 
-async function unpack(h){
-  h=(h||"").replace(/^#/,"");if(h.length<4)throw new Error("empty");
-  const kind=h[0],b=h.slice(1).replace(/-/g,"+").replace(/_/g,"/"),bin=atob(b+"===".slice((b.length+3)%4)),u8=Uint8Array.from(bin,c=>c.charCodeAt(0));
-  let txt;
-  if(kind==="z"){const ds=new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));txt=await new Response(ds).text();}
-  else txt=new TextDecoder().decode(u8);
-  const o=JSON.parse(txt);if(!o||o.v!==1||!o.c||!o.k||!Array.isArray(o.it))throw new Error("bad");return o;}
+// the link is approve.html#<id>; the offer is fetched from the team database only with the right PIN
+const LID=(location.hash||"").replace(/^#/,"").trim();
+const sb=window.supabase?window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"appr-form"}}):null;
+let PIN="";
+const PKEY="appr-pin-"+LID;
+const pinErr=r=>r.err==="pin"?(r.left>0?`الرمز غير صحيح. باقي ${fmt(r.left)} ${r.left===1?"محاولة":"محاولات"}.`:"الرمز غير صحيح."):
+  r.err==="locked"?"أُقفل هذا الرابط بعد محاولات خاطئة كثيرة. اطلب رابطًا جديدًا من فريق OutMark.":
+  r.err==="missing"?"هذا الرابط غير صالح أو أُلغي. اطلب رابطًا جديدًا من فريق OutMark.":"تعذّر فتح العرض. حاول مجددًا.";
+async function openWith(pin){const {data,error}=await sb.rpc("appr_open",{p_id:LID,p_pin:pin});if(error)throw error;return data||{};}
+function pinScreen(msg){$("bar").hidden=true;
+  $("app").innerHTML=`<section class="card lock"><div class="big">🔒</div><h1>اعتماد عرض المؤثرين</h1>
+    <p class="meta" style="justify-content:center">اكتب رمز الدخول الذي أرسله لك فريق OutMark.</p>
+    <form id="pinForm" novalidate autocomplete="off"><input class="inp pinIn" id="pin" inputmode="numeric" maxlength="8" dir="ltr" placeholder="••••••" aria-label="رمز الدخول" autocomplete="one-time-code">
+    <p class="err" id="pinErr" ${msg?"":"hidden"}>${esc(msg||"")}</p><button class="btn" id="pinGo" type="submit">فتح العرض</button></form></section>`;
+  setTimeout(()=>$("pin").focus(),50);}
+document.addEventListener("submit",async e=>{if(e.target.id!=="pinForm")return;e.preventDefault();
+  const v=$("pin").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,""),err=$("pinErr");
+  if(!/^[0-9]{4,8}$/.test(v)){err.textContent="اكتب الرمز (4 إلى 8 أرقام).";err.hidden=false;return;}
+  const go=$("pinGo");go.disabled=true;go.textContent="جارٍ الفتح…";
+  try{const r=await openWith(v);if(r.offer){PIN=v;try{sessionStorage.setItem(PKEY,v);}catch(x){}start(r.offer);return;}
+    err.textContent=pinErr(r);err.hidden=false;if(r.err==="locked"||r.err==="missing"){$("pinForm").querySelectorAll("input,button").forEach(x=>x.disabled=true);return;}}
+  catch(x){console.error(x);err.textContent="تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.";err.hidden=false;}
+  go.disabled=false;go.textContent="فتح العرض";});
+function start(o){if(!o||o.v!==1||!o.c||!o.k||!Array.isArray(o.it)){$("app").innerHTML=`<div class="card empty">تعذّر قراءة العرض. اطلب رابطًا جديدًا من فريق OutMark.</div>`;return;}
+  O=o;document.title=`اعتماد ${O.n||"عرض المؤثرين"} | OutMark`;
+  const l=loadLocal();if(l&&l.sentAt)showDone(l.by);else render();}
 
 let O=null,D={},sentAt=null;
 const KEY=()=>"appr-"+O.c+"-"+O.k;
@@ -193,14 +215,12 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="form")return;e.pr
   const by=$("by").value.trim().slice(0,80);if(!by)return fail("اكتب اسم المعتمد.",$("by"));
   const notes=$("notes").value.trim().slice(0,600);
   const decisions={};for(const [id,d] of Object.entries(D))decisions[id]=d.ok?{ok:true}:{ok:false,why:(d.why||"").trim().slice(0,200)};
-  const data={kind:"approval",via:"link",campId:O.c,key:O.k,campName:String(O.n||"").slice(0,120),by,notes,decisions,ids:O.it.map(x=>x[0]),product:O.p||"",createdAt:Date.now()};
   const go=$("go");go.disabled=true;go.textContent="جارٍ الإرسال…";
   try{
-    const sb=window.supabase&&window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"appr-form"}});
     if(!sb)throw new Error("no client");
-    const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-    const {error}=await sb.from("docs").insert({collection:"campaigns",id,data});
+    const {data:r,error}=await sb.rpc("appr_submit",{p_id:LID,p_pin:PIN,p_by:by,p_notes:notes,p_decisions:decisions});
     if(error)throw error;
+    if(!r||!r.ok){go.disabled=false;go.textContent="إرسال الاعتماد";return fail(pinErr(r||{}));}
     sentAt=Date.now();saveLocal();showDone(by);
   }catch(x){console.error(x);go.disabled=false;go.textContent="إرسال الاعتماد";
     fail("تعذّر إرسال الاعتماد الآن. أرسل الرد عبر واتساب من الزر أدناه، أو حاول مجددًا بعد قليل.");
@@ -219,11 +239,12 @@ function showDone(by){const n=counts();$("bar").hidden=true;
   $("again").onclick=()=>{sentAt=null;saveLocal();render();window.scrollTo(0,0);};}
 
 (async()=>{
-  try{O=await unpack(location.hash);}
-  catch(e){$("app").innerHTML=`<div class="card empty">هذا الرابط غير مكتمل. اطلب من فريق OutMark إرسال رابط الاعتماد مرة أخرى.</div>`;return;}
-  document.title=`اعتماد ${O.n||"عرض المؤثرين"} | OutMark`;
-  const l=loadLocal();
-  if(l&&l.sentAt)showDone(l.by);else render();
+  if(/^[zj]/.test(LID)&&LID.length>20){$("app").innerHTML=`<div class="card empty">هذا رابط اعتماد قديم ولم يعد يعمل. اطلب من فريق OutMark الرابط الجديد مع رمز الدخول.</div>`;return;}
+  if(!/^[a-z0-9]{6,12}$/.test(LID)){$("app").innerHTML=`<div class="card empty">هذا الرابط غير مكتمل. اطلب من فريق OutMark إرسال رابط الاعتماد مرة أخرى.</div>`;return;}
+  if(!sb){$("app").innerHTML=`<div class="card empty">تعذّر تحميل الصفحة. تأكد من الإنترنت ثم حدّث الصفحة.</div>`;return;}
+  let saved="";try{saved=sessionStorage.getItem(PKEY)||"";}catch(e){}
+  if(saved){try{const r=await openWith(saved);if(r.offer){PIN=saved;start(r.offer);return;}}catch(e){}}
+  pinScreen();
 })();
 })();
 </script>
