@@ -356,7 +356,9 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
 .camp-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:36px 16px;text-align:center;color:var(--muted)}
 
 /* cart */
-.cart{position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:calc(100vh - 28px)}
+.cart{position:sticky;top:calc(env(safe-area-inset-top,0px) + 14px);background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+/* the whole panel scrolls as one: the picked influencers get their full height instead of a one-row box squeezed between the form and the buttons (iPad) */
+.cart>*{flex-shrink:0}
 .cart-head{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:grid;gap:10px}
 .ch-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ch-top h2{font-family:var(--f-display);font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
@@ -375,7 +377,7 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
 .meter.over .bar span{background:var(--danger)}
 .meter .mt{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .meter.over .mt .rem{color:var(--danger);font-weight:600}
-.cart-body{overflow:auto;padding:4px 16px;flex:1;min-height:80px}
+.cart-body{padding:4px 16px;flex:1 0 auto;min-height:80px}
 .grp{padding:10px 0;border-bottom:1px dashed var(--line)}
 .grp:last-child{border-bottom:0}
 .grp-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
@@ -1779,6 +1781,8 @@ $("saveCamp").addEventListener("click",async()=>{
   try{
     const body=campBody(),existing=state.camps.find(c=>c.id===state.open.id);
     body.createdAt=existing?.createdAt||Date.now();
+    // keep the client-approval link: saving the campaign must not drop its key, or the client's answer stops showing
+    if(existing&&existing.apprKey){body.apprKey=existing.apprKey;body.apprAt=existing.apprAt||null;}
     const id=await campStore.save(state.open.id,body);
     state.open.id=id;state.open.name=state.open.name.trim()||body.name;state.open.savedSig=sig();saveDraft();
     toast(existing?"حُفظت التعديلات":"حُفظت الحملة");
