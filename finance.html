@@ -263,7 +263,8 @@ const store=(()=>{
       async set(col,id,data){const o=read();(o[col]=o[col]||{})[id]=data;write(o);},
       async del(col,id){const o=read();if(o[col])delete o[col][id];write(o);},
       async infCamps(){try{return JSON.parse(localStorage.getItem("fin-local-infcamps"))||[];}catch(e){return[];}},
-      live(){},async finUsers(){return [{username:"local"}];},async addFin(){throw new Error("غير متاح في الوضع المحلي");},async delFin(){}};
+      live(){},async finUsers(){return [{username:"local"}];},async addFin(){throw new Error("غير متاح في الوضع المحلي");},async delFin(){},
+      async appUsers(){return [{username:"local",role:"admin"}];}};
   }
   return {
     async list(col){const {data,error}=await sb.from("fin_docs").select("id,data").eq("collection",col);if(error)throw error;return data;},
@@ -276,7 +277,8 @@ const store=(()=>{
       sb.channel("fin-docs-live").on("postgres_changes",{event:"*",schema:"public",table:"docs"},p=>{const c=(p.new&&p.new.collection)||(p.old&&p.old.collection);if(!c||c==="campaigns")onDocs();}).subscribe();},
     async finUsers(){const {data,error}=await sb.from("fin_users").select("username,added_at,added_by").order("added_at");if(error)throw error;return data;},
     async addFin(u){const {error}=await sb.from("fin_users").insert({username:u,added_by:S.me&&S.me.username});if(error)throw error;},
-    async delFin(u){const {error}=await sb.from("fin_users").delete().eq("username",u);if(error)throw error;}};
+    async delFin(u){const {error}=await sb.from("fin_users").delete().eq("username",u);if(error)throw error;},
+    async appUsers(){const {data,error}=await sb.from("app_users").select("username,role,added_at").order("added_at");if(error)throw error;return data;}};
 })();
 
 async function loadCol(col){
@@ -673,19 +675,45 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlgRoot").innerH
 
 // ---------- access ----------
 function accessHtml(){
-  return `<div class="card"><h2>صلاحيات الإدارة المالية</h2>
-  <p class="hint">الدخول بنفس حسابات منصة المؤثرين، لكن هذه الصفحة وبياناتها لا يفتحها إلا من في هذه القائمة. الموظفون في منصة المؤثرين لا يرون التكلفة والهامش هنا.</p>
+  const admin=S.me&&S.me.role==="admin"&&!LOCAL;
+  return `${admin?`<div class="card"><h2>إضافة مستخدم</h2>
+  <p class="hint">مستخدم جديد بيدخل بنفس الحساب على منصة المؤثرين وعلى هذه الصفحة. علّم «الإدارة المالية» ليفتح هذه الصفحة أيضًا، واختر «مسؤول» إذا كان سيضيف مستخدمين بنفسه.</p>
+  <form id="uForm" class="chead" novalidate autocomplete="off">
+    <label class="fld">اسم المستخدم<input class="inp" name="u" dir="ltr" autocapitalize="none" spellcheck="false" placeholder="emad" autocomplete="off"></label>
+    <label class="fld">كلمة المرور<input class="inp" name="p" dir="ltr" type="text" autocomplete="new-password" placeholder="8 أحرف أو أكثر"></label>
+    <label class="fld">الصلاحية<select class="sel" name="role"><option value="member">عضو</option><option value="admin">مسؤول (يضيف مستخدمين)</option></select></label>
+    <div class="fld">الإدارة المالية<label class="chk" style="padding:9px 0"><input type="checkbox" name="fin" checked> يفتح صفحة الإدارة المالية</label></div>
+    <div class="fld" style="align-self:end"><button class="btn primary" type="submit" id="uAdd">إضافة مستخدم</button></div>
+  </form>
+  <p class="err" id="uErr" hidden></p><p class="ok" id="uMade" hidden></p></div>`:""}
+  <div class="card"><h2>${admin?"المستخدمون":"صلاحيات الإدارة المالية"}</h2>
+  <p class="hint">الدخول بنفس حسابات منصة المؤثرين، لكن هذه الصفحة وبياناتها لا يفتحها إلا من عليه علامة «الإدارة المالية». الموظفون في منصة المؤثرين لا يرون التكلفة والهامش هنا.</p>
   <div class="ulist" id="finUsers"><p class="muted">جارٍ التحميل…</p></div>
-  <form class="row" id="finAdd" style="margin-top:12px"><input class="inp" name="u" dir="ltr" placeholder="اسم المستخدم كما في منصة المؤثرين" style="min-width:260px"><button class="btn primary" type="submit">إضافة صلاحية</button></form>
+  ${admin?"":`<form class="row" id="finAdd" style="margin-top:12px"><input class="inp" name="u" dir="ltr" placeholder="اسم المستخدم كما في منصة المؤثرين" style="min-width:260px"><button class="btn primary" type="submit">إضافة صلاحية</button></form>`}
   <p class="err" id="finErr" hidden></p></div>`;
 }
 async function loadFinUsers(){
-  const box=$("finUsers");if(!box)return;
-  try{const list=await store.finUsers();S.finUsers=list;
-    box.innerHTML=list.map(u=>`<div class="urow"><b>${esc(u.username)}</b>${S.me&&u.username===S.me.username?'<span class="pill acc">أنت</span>':""}<span class="muted" style="font-size:12px">${u.added_by?"أضافه "+esc(u.added_by):""}</span>
-      <button class="btn sm ghost danger" data-delfin="${esc(u.username)}"${S.me&&u.username===S.me.username?" disabled":""}>إزالة</button></div>`).join("")||`<p class="muted">لا أحد.</p>`;}
+  const box=$("finUsers");if(!box)return;const admin=S.me&&S.me.role==="admin"&&!LOCAL;
+  try{const fin=await store.finUsers();S.finUsers=fin;const finSet=new Set(fin.map(u=>u.username));
+    const list=admin?await store.appUsers():fin.map(u=>({username:u.username}));
+    box.innerHTML=list.map(u=>{const self=S.me&&u.username===S.me.username,has=finSet.has(u.username);
+      return `<div class="urow" data-user="${esc(u.username)}"><b>${esc(u.username)}</b>${self?'<span class="pill acc">أنت</span>':""}
+      ${u.role?`<span class="pill">${u.role==="admin"?"مسؤول":"عضو"}</span>`:""}
+      ${admin?`<button class="btn sm ${has?"":"ghost"}" data-fin="${has?"off":"on"}"${self&&has?" disabled title=\"لا يمكنك إزالة صلاحيتك\"":""}>${has?"✓ الإدارة المالية":"+ الإدارة المالية"}</button>
+        <button class="btn sm ghost" data-upw>تغيير كلمة المرور</button>
+        <button class="btn sm ghost danger" data-udel${self?" disabled":""}>حذف</button>`:
+        `<button class="btn sm ghost danger" data-delfin="${esc(u.username)}"${self?" disabled":""}>إزالة</button>`}</div>`;}).join("")||`<p class="muted">لا أحد.</p>`;}
   catch(e){box.innerHTML=`<p class="err">${esc(saveErr(e))}</p>`;}
 }
+function show(el,msg){if(!el)return;el.textContent=msg||"";el.hidden=!msg;}
+function genPass(){const a="abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789",r=new Uint32Array(10);crypto.getRandomValues(r);return[...r].map(x=>a[x%a.length]).join("");}
+const USER_RE=/^[a-z0-9][a-z0-9._-]{2,29}$/;
+function userErr(e){const m=String(e&&e.message||e||"");
+  if(/duplicate|unique/i.test(m))return"اسم المستخدم هذا موجود بالفعل.";
+  if(/at least|weak|short|PASSWORD_TOO_SHORT/i.test(m))return"كلمة المرور قصيرة أو ضعيفة. استخدم 8 أحرف أو أكثر.";
+  if(/NOT_ADMIN|permission|policy|42501/i.test(m))return"إضافة المستخدمين للمسؤولين فقط.";
+  if(/rate limit|too many/i.test(m))return"محاولات كثيرة. انتظر دقيقة ثم حاول مجددًا.";
+  return"تعذّر: "+m;}
 
 // ---------- Excel export (same layout as the sheet) ----------
 function exportXlsx(){
@@ -750,6 +778,14 @@ V.addEventListener("click",async e=>{
   if(t.closest("[data-delrate]")){const p=c.promo.find(p=>p.id===t.closest("[data-promo]").dataset.promo),id=t.closest("[data-rate]").dataset.rate;p.rates=p.rates.filter(r=>r.id!==id);saveCur(0);render();return;}
   if(t.closest("[data-delpay]")){const d=curMonth(),id=t.closest("tr").dataset.pay;d.pay=d.pay.filter(p=>p.id!==id);queueSave("months",S.month,d,0);render();return;}
   if(t.closest("[data-delexp]")){const d=curMonth(),id=t.closest("tr").dataset.exp;d.exp=d.exp.filter(p=>p.id!==id);queueSave("months",S.month,d,0);render();return;}
+  const uf=t.closest("[data-fin]");if(uf){const user=uf.closest(".urow").dataset.user;
+    try{if(uf.dataset.fin==="on")await store.addFin(user);else{if(!armed(uf,"✓ الإدارة المالية","إزالة الصلاحية؟"))return;await store.delFin(user);}loadFinUsers();}
+    catch(x){toast(userErr(x));}return;}
+  const up=t.closest("[data-upw]");if(up){const row=up.closest(".urow"),open=row.querySelector(".pwf");if(open){open.remove();return;}
+    row.insertAdjacentHTML("beforeend",`<form class="pwf row" style="width:100%"><input class="inp" name="np" dir="ltr" placeholder="كلمة المرور الجديدة" autocomplete="new-password"><button class="btn sm primary" type="submit">حفظ</button></form>`);
+    row.querySelector(".pwf input").focus();return;}
+  const ud=t.closest("[data-udel]");if(ud){if(!armed(ud,"حذف","متأكد؟ اضغط مجددًا"))return;const user=ud.closest(".urow").dataset.user;
+    const {error}=await sb.from("app_users").delete().eq("username",user);if(error)return toast(userErr(error));toast("حُذف المستخدم "+user);loadFinUsers();return;}
   const df=t.closest("[data-delfin]");if(df){if(!armed(df,"إزالة","متأكد؟"))return;try{await store.delFin(df.dataset.delfin);loadFinUsers();}catch(x){toast(saveErr(x));}return;}
 });
 function onEdit(e){
@@ -787,6 +823,27 @@ function onEdit(e){
 V.addEventListener("input",e=>{if(e.target.tagName!=="SELECT"&&e.target.type!=="checkbox")onEdit(e);});
 V.addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date"||t.type==="month"||t.dataset.mf==="cost"||t.dataset.mf==="sell"||t.dataset.mf==="name"||t.dataset.yf||t.dataset.ef==="amount")onEdit(e);});
 V.addEventListener("submit",async e=>{
+  if(e.target.id==="uForm"){e.preventDefault();const f=e.target,er=$("uErr"),ok=$("uMade");show(er);show(ok);
+    const user=String(f.u.value||"").trim().toLowerCase(),pass=f.p.value,role=f.role.value,fin=f.fin.checked;
+    if(!USER_RE.test(user))return show(er,"اسم المستخدم من 3 إلى 30 حرفًا: أحرف إنجليزية صغيرة أو أرقام أو . - _");
+    if(pass.length<8)return show(er,"يجب أن تكون كلمة المرور 8 أحرف أو أكثر.");
+    const b=$("uAdd");b.disabled=true;b.textContent="جارٍ الإضافة…";
+    try{
+      const ins=await sb.from("app_users").insert({username:user,role,added_by:S.me.username});if(ins.error)throw ins.error;
+      // a throwaway client makes the login, so you stay signed in as yourself
+      const maker=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"fin-maker"}});
+      const r=await maker.auth.signUp({email:user+"@"+DOMAIN,password:pass});
+      if(r.error){await sb.from("app_users").delete().eq("username",user);throw r.error;}
+      if(fin)await store.addFin(user);
+      f.u.value="";f.p.value="";f.role.value="member";f.fin.checked=true;
+      show(ok,`أُنشئ المستخدم «${user}»${fin?" وله صلاحية الإدارة المالية":""}. يدخل باسم المستخدم وكلمة المرور على منصة المؤثرين وعلى هذه الصفحة.`);loadFinUsers();
+    }catch(x){show(er,userErr(x));}
+    finally{b.disabled=false;b.textContent="إضافة مستخدم";}
+    return;}
+  if(e.target.matches(".pwf")){e.preventDefault();const f=e.target,user=f.closest(".urow").dataset.user,pw=f.np.value,er=$("finErr");
+    if(pw.length<8){show(er,"يجب أن تكون كلمة المرور 8 أحرف أو أكثر.");return;}
+    const {error}=await sb.rpc("admin_set_password",{target:user,new_password:pw});
+    if(error)return show(er,userErr(error));show(er);f.remove();toast("تغيّرت كلمة مرور "+user);return;}
   if(e.target.id!=="finAdd")return;e.preventDefault();const u=String(e.target.u.value||"").trim().toLowerCase(),er=$("finErr");er.hidden=true;
   if(!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(u)){er.textContent="اكتب اسم المستخدم كما هو في منصة المؤثرين.";er.hidden=false;return;}
   try{await store.addFin(u);e.target.u.value="";loadFinUsers();toast("أُضيفت صلاحية الإدارة المالية لـ "+u);}
@@ -816,7 +873,7 @@ function newCampDialog(){
 document.body.insertAdjacentHTML("beforeend",`<datalist id="ratePresets">${RATE_PRESETS.map(r=>`<option value="${r}">`).join("")}</datalist>`);
 
 // ---------- login (same accounts as the influencer page) ----------
-const show=(el,msg)=>{el.textContent=msg||"";el.hidden=!msg;};
+
 function authErr(e){const m=String(e&&e.message||e||"");
   if(/Invalid login credentials/i.test(m))return"اسم المستخدم أو كلمة المرور غير صحيحة.";
   if(/rate limit|too many/i.test(m))return"محاولات كثيرة. انتظر دقيقة ثم حاول مجددًا.";
