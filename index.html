@@ -242,6 +242,8 @@ html:has(.drawer:not([hidden])),html:has(.drawer:not([hidden])) body{overflow:hi
 .apprbox .lr .u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;min-width:0}
 .apprbox .pin{font-size:18px;letter-spacing:3px}
 .apprbox .pform .muted{margin:0;font-size:12px;color:var(--muted)}
+.apprbox.inappr{border-color:color-mix(in srgb,var(--gold,#B8862B) 55%,var(--line));background:color-mix(in srgb,var(--gold,#B8862B) 6%,var(--bg))}
+#inApprLink{border-color:var(--gold,#B8862B);color:var(--gold,#B8862B)}
 .camp .apm{font-size:13px;color:var(--muted)}.camp .apm b{color:#17733F}.camp .apm .no{color:var(--danger,#C2335F);font-weight:600}
 .itab th,.itab td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;vertical-align:middle;background:var(--surface);white-space:nowrap}
 .itab thead th{border-top:0;background:var(--sunken);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.2px;position:sticky;top:0;z-index:2;white-space:normal;line-height:1.35;min-width:74px}
@@ -934,6 +936,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         </div>
         <div class="prods" id="prods"></div>
         <div class="apprbox" id="apprBox" hidden></div>
+        <div class="apprbox internal inappr" id="inApprBox" hidden></div>
         <div class="meter" id="meter" hidden>
           <div class="bar"><span id="barFill"></span></div>
           <div class="mt"><span>المصروف <b class="num" id="mUsed"></b></span><span class="rem">المتبقي <b class="num" id="mRem"></b></span></div>
@@ -950,6 +953,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn" id="expTrack">تقرير المتابعة PDF</button>
           <button class="btn" id="copyTable">نسخ كجدول</button>
           <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
+          <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والربح، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
       </div>
@@ -1538,89 +1542,106 @@ function freshenCart(){
     if(p){n+=p;if(clean)state.open.savedSig=sig();}} // the saved campaign was updated by whoever changed the price
   return n;
 }
-// ---------- client approval: a link with the offer; the client marks each influencer approved / not approved ----------
+// ---------- approvals: a link the client (or management) opens; they mark each influencer approved / not approved ----------
+// Two scopes per campaign, each with its own link + PIN and its own answer:
+//   client   — prices only (approve.html shows what the client pays)
+//   internal — management: cost, official price, campaign price, profit and margin (only in the internal view)
 // The offer is stored in the team database (table approval_links); the link is short (approve.html#id) and opens only with a PIN.
-// Their answer comes back as a doc {kind:"approval"} carrying the campaign's key, so only answers to the current link count.
+// Answers come back as docs {kind:"approval", scope} carrying the link's key, so only answers to the current link count.
+const AP={
+  client:{box:"apprBox",id:"apprId",pin:"apprPin",key:"apprKey",at:"apprAt",who:"العميل",title:"اعتماد العميل",reply:"رد العميل",wait:"بانتظار رد العميل",form:"رمز الدخول للعميل"},
+  internal:{box:"inApprBox",id:"inApprId",pin:"inApprPin",key:"inApprKey",at:"inApprAt",who:"الإدارة",title:"الاعتماد الداخلي (الإدارة)",reply:"رد الإدارة",wait:"بانتظار رد الإدارة",form:"رمز الدخول للإدارة"}};
+const APPR_KEEP=Object.values(AP).flatMap(f=>[f.key,f.at,f.id,f.pin]);
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36).padStart(2,"0")).join("").slice(0,14);
-// the latest answer for a campaign (only answers to its current link)
-function apprOf(c){if(!c||!c.apprKey)return null;
-  return (state.apprs||[]).filter(a=>a.campId===c.id&&a.key===c.apprKey).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0]||null;}
-const curAppr=()=>apprOf(state.camps.find(c=>c.id===state.open.id));
+const scopeOf=a=>a&&a.scope==="internal"?"internal":"client";
+// the latest answer for a campaign and scope (only answers to its current link)
+function apprOf(c,sc="client"){const f=AP[sc];if(!c||!c[f.key])return null;
+  return (state.apprs||[]).filter(a=>a.campId===c.id&&a.key===c[f.key]&&scopeOf(a)===sc).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0]||null;}
+const curAppr=()=>apprOf(state.camps.find(c=>c.id===state.open.id),"client");
 function apprBadge(id){const a=curAppr();if(!a)return"";const d=(a.decisions||{})[id];
   if(!d)return a.ids&&a.ids.includes(id)?`<span class="apb wait">بلا رد من العميل</span>`:`<span class="apb wait">لم يكن في رابط الاعتماد</span>`;
   return d.ok?`<span class="apb ok">✓ معتمد</span>`:`<span class="apb no">✗ غير معتمد</span>${d.why?`<span class="apwhy">السبب: ${esc(d.why)}</span>`:""}`;}
 function apprCounts(a,items){let ok=0,no=0,okSum=0;for(const i of items){const d=(a.decisions||{})[i.id];if(!d)continue;if(d.ok){ok++;okSum+=isDeal(i)?0:(+i.sell||0);}else no++;}
   return {ok,no,okSum,rest:items.length-ok-no};}
-function apprMini(c){const a=apprOf(c);
-  if(!a)return c.apprKey?`<div class="apm">أُرسل رابط الاعتماد للعميل، بانتظار رده</div>`:"";
+function apprMiniOne(c,sc){const f=AP[sc],a=apprOf(c,sc),cls=sc==="internal"?"apm internal":"apm";
+  if(!a)return c[f.key]?`<div class="${cls}">أُرسل رابط ${sc==="internal"?"الاعتماد الداخلي للإدارة":"الاعتماد للعميل"}، ${f.wait}</div>`:"";
   const n=apprCounts(a,c.items||[]);
-  return `<div class="apm">رد العميل: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
-function apprUrl(c){return c&&c.apprId?new URL("approve.html",location.href).href+"#"+c.apprId:"";}
+  return `<div class="${cls}">${f.reply}: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
+const apprMini=c=>apprMiniOne(c,"client")+apprMiniOne(c,"internal");
+function apprUrl(c,sc="client"){const id=c&&c[AP[sc].id];return id?new URL("approve.html",location.href).href+"#"+id:"";}
 const randPin=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){}
   try{const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand("copy");ta.remove();return ok;}catch(e){return false;}}
-function renderAppr(){
-  const el=$("apprBox"),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c);
-  if(!c||(!c.apprKey&&!state.apprForm)){el.hidden=true;return;}el.hidden=false;
+function renderAppr(){renderApprBox("client");renderApprBox("internal");}
+function renderApprBox(sc){
+  const f=AP[sc],el=$(f.box),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c,sc),open=state.apprForm===sc;
+  if(!c||(!c[f.key]&&!open)){el.hidden=true;return;}el.hidden=false;
   // the link and its PIN (members only), and the form for a new one
-  const link=c.apprId?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c).replace(/^https?:\/\//,""))}</span></div>
-      <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c.apprPin||"")}</b></div>
-      <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${state.apprForm?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
-  const form=state.apprForm?`<div class="pform"><label class="fld">رمز الدخول للعميل (4 إلى 8 أرقام)<input class="inp num" id="apprPin" inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
-      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز للعميل في رسالة منفصلة عن الرابط.${c.apprId?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
+  const link=c[f.id]?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c,sc).replace(/^https?:\/\//,""))}</span></div>
+      <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c[f.pin]||"")}</b></div>
+      <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${open?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
+  const form=open?`<div class="pform"><label class="fld">${f.form} (4 إلى 8 أرقام)<input class="inp num" data-pin inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
+      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة عن الرابط.${sc==="internal"?" الرابط الداخلي فيه التكلفة والربح، فلا ترسله للعميل.":""}${c[f.id]?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
       <div class="frow"><button class="btn sm primary" data-ap="create">إنشاء الرابط ونسخه</button><button class="btn sm ghost" data-ap="cancel">إلغاء</button></div></div>`:"";
-  if(!a){el.innerHTML=`<div class="h"><b class="t">اعتماد العميل</b>${c.apprKey?`<span class="apb wait">بانتظار رد العميل</span>`:""}</div>${link}${form}
-    ${c.apprKey?`<div class="note">أُنشئ رابط الاعتماد ${c.apprAt?esc(dayStr(new Date(c.apprAt).toISOString().slice(0,10),true)):""}. يظهر رده هنا أول ما يرسله.</div>`:""}`;return;}
+  if(!a){el.innerHTML=`<div class="h"><b class="t">${f.title}</b>${c[f.key]?`<span class="apb wait">${f.wait}</span>`:""}</div>${link}${form}
+    ${c[f.key]?`<div class="note">أُنشئ الرابط ${c[f.at]?esc(dayStr(new Date(c[f.at]).toISOString().slice(0,10),true)):""}. يظهر الرد هنا أول ما يُرسل.</div>`:""}`;return;}
   const n=apprCounts(a,state.cart),when=a.createdAt?new Date(a.createdAt):null;
-  el.innerHTML=`<div class="h"><b class="t">رد العميل</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
+  const why=sc==="internal"?state.cart.filter(i=>{const d=(a.decisions||{})[i.id];return d&&!d.ok;}).map(i=>`<div class="note">✗ ${esc(i.name)}${a.decisions[i.id].why?`: ${esc(a.decisions[i.id].why)}`:""}</div>`).join(""):"";
+  el.innerHTML=`<div class="h"><b class="t">${f.reply}</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
     <div class="nums"><span class="ok">${fmt(n.ok)} معتمد</span><span class="no">${fmt(n.no)} غير معتمد</span>${n.rest?`<span>${fmt(n.rest)} بلا رد</span>`:""}<span>قيمة المعتمد <b class="num">${fmt(n.okSum)}</b> ر.س</span></div>
-    ${a.notes?`<div class="note">ملاحظة العميل: ${esc(a.notes)}</div>`:""}
-    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>${link}${form}`;}
-$("apprBox").addEventListener("input",e=>{if(e.target.id==="apprPin"){e.target.value=e.target.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));state.apprPinDraft=e.target.value;}});
-$("apprBox").addEventListener("keydown",e=>{if(e.target.id==="apprPin"&&e.key==="Enter"){e.preventDefault();const b=$("apprBox").querySelector("[data-ap=create]");b&&b.click();}});
-$("apprBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ap]");if(!b)return;const k=b.dataset.ap,c=state.camps.find(x=>x.id===state.open.id);
-  if(k==="copyUrl"){toast(await copyText(apprUrl(c))?"نُسخ رابط الاعتماد":"تعذّر النسخ، انسخ الرابط يدويًا");return;}
-  if(k==="copyPin"){toast(await copyText(c.apprPin||"")?"نُسخ الرمز. أرسله للعميل في رسالة منفصلة":"تعذّر النسخ");return;}
-  if(k==="share"){try{await navigator.share({title:`اعتماد ${c.name||"العرض"}`,text:`عرض المؤثرين: ${c.name||""}. افتح الرابط واكتب الرمز الذي أرسلناه لك:`,url:apprUrl(c)});}catch(x){}return;}
-  if(k==="new"){state.apprForm=true;state.apprPinDraft=randPin();renderAppr();const f=$("apprPin");if(f){f.focus();f.select();}return;}
-  if(k==="cancel"){state.apprForm=false;state.apprPinDraft="";renderAppr();return;}
-  if(k==="create"){await makeApprLink(b);return;}
-  const a=curAppr();if(!a)return;
-  if(k==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
-    const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
-    state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
-  else if(k==="approve"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});
-// the toolbar button: opens the PIN form (or shows the current link) at the top of the panel
-$("apprLink").addEventListener("click",()=>{
-  const c=state.camps.find(x=>x.id===state.open.id);
+    ${why}${a.notes?`<div class="note">ملاحظة ${f.who}: ${esc(a.notes)}</div>`:""}
+    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${sc==="client"&&(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>${link}${form}`;}
+for(const sc of Object.keys(AP)){const box=$(AP[sc].box);
+  box.addEventListener("input",e=>{if(e.target.matches("[data-pin]")){e.target.value=e.target.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));state.apprPinDraft=e.target.value;}});
+  box.addEventListener("keydown",e=>{if(e.target.matches("[data-pin]")&&e.key==="Enter"){e.preventDefault();const b=box.querySelector("[data-ap=create]");b&&b.click();}});
+  box.addEventListener("click",async e=>{const b=e.target.closest("[data-ap]");if(!b)return;const k=b.dataset.ap,c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];
+    if(k==="copyUrl"){toast(await copyText(apprUrl(c,sc))?"نُسخ الرابط":"تعذّر النسخ، انسخ الرابط يدويًا");return;}
+    if(k==="copyPin"){toast(await copyText(c[f.pin]||"")?`نُسخ الرمز. أرسله ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة`:"تعذّر النسخ");return;}
+    if(k==="share"){try{await navigator.share({title:`${sc==="internal"?"اعتماد داخلي":"اعتماد"} ${c.name||"العرض"}`,text:`عرض المؤثرين: ${c.name||""}. افتح الرابط واكتب الرمز الذي أرسلناه لك:`,url:apprUrl(c,sc)});}catch(x){}return;}
+    if(k==="new"){state.apprForm=sc;state.apprPinDraft=randPin();renderAppr();const p=box.querySelector("[data-pin]");if(p){p.focus();p.select();}return;}
+    if(k==="cancel"){state.apprForm="";state.apprPinDraft="";renderAppr();return;}
+    if(k==="create"){await makeApprLink(b,sc);return;}
+    const a=apprOf(c,sc);if(!a)return;
+    if(k==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
+      const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
+      state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
+    else if(k==="approve"&&sc==="client"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});}
+// the toolbar buttons: open the PIN form (or show the current link) at the top of the panel
+function openApprForm(sc){
+  const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];
   if(!c){toast("احفظ الحملة أولًا، ثم أنشئ رابط الاعتماد.");return;}
   if(!expItems().length){toast("لا يوجد مؤثرون في الحملة");return;}
-  if(!c.apprId){state.apprForm=true;state.apprPinDraft=state.apprPinDraft||randPin();}
-  renderAppr();$("apprBox").scrollIntoView({behavior:"smooth",block:"start"});
-  const f=$("apprPin");if(f)setTimeout(()=>{f.focus();f.select();},300);});
+  if(!c[f.id]){state.apprForm=sc;state.apprPinDraft=state.apprPinDraft||randPin();}
+  renderAppr();const box=$(f.box);box.scrollIntoView({behavior:"smooth",block:"start"});
+  const p=box.querySelector("[data-pin]");if(p)setTimeout(()=>{p.focus();p.select();},300);}
+$("apprLink").addEventListener("click",()=>openApprForm("client"));
+$("inApprLink").addEventListener("click",()=>openApprForm("internal"));
 // a short link (approve.html#id): the offer is stored in the team database and opens only with the PIN
 const linkId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
-async function makeApprLink(btn){
-  const c=state.camps.find(x=>x.id===state.open.id);if(!c)return;
-  const pin=(($("apprPin")||{}).value||"").trim();
-  if(!/^[0-9]{4,8}$/.test(pin)){toast("الرمز من 4 إلى 8 أرقام");const f=$("apprPin");f&&f.focus();return;}
-  if(isDirty()){toast("في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى العميل آخر نسخة.");return;}
+async function makeApprLink(btn,sc){
+  const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];if(!c)return;
+  const pin=((($(f.box).querySelector("[data-pin]"))||{}).value||"").trim();
+  if(!/^[0-9]{4,8}$/.test(pin)){toast("الرمز من 4 إلى 8 أرقام");const p=$(f.box).querySelector("[data-pin]");p&&p.focus();return;}
+  if(isDirty()){toast(`في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى ${f.who} آخر نسخة.`);return;}
   const items=expItems();if(!items.length){toast("لا يوجد مؤثرون في الحملة");return;}
   if(!state.db||!state.db.rpc){toast("رابط الاعتماد يحتاج تسجيل الدخول بحساب الفريق.");return;}
   const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ إنشاء الرابط…";
   try{
-    const key=newKey(),id=linkId(),t=totals(items),sec=platSections(items);
-    const it=sec.flatMap(([plat,list])=>list.map(i=>[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
-      accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""]));
+    const key=newKey(),id=linkId(),t=totals(items),sec=platSections(items),inr=sc==="internal";
+    // client: [id,name,cat,region,type,sell,accounts,platform,product]; internal adds [cost, official price from the list]
+    const it=sec.flatMap(([plat,list])=>list.map(i=>{const row=[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
+      accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""];
+      if(inr)row.push(isDeal(i)?null:(i.cost??null),isDeal(i)?null:(basePrice(i).sell??null));return row;}));
     const offer={v:1,c:c.id,k:key,n:c.name||"",cl:c.client||"",b:state.pf==="all"?(c.budget??null):null,p:state.pf!=="all"?pfLabel():"",d:today(),t:t.sell,it};
-    const {error}=await state.db.rpc("appr_create",{p_id:id,p_camp:c.id,p_key:key,p_pin:pin,p_offer:offer});
-    if(error){if(/appr_create|function/i.test(error.message||""))throw {code:"nofn"};throw error;}
-    const {id:_cid,...rest}=c,body=Object.assign({},rest,{apprKey:key,apprAt:Date.now(),apprId:id,apprPin:pin});
+    if(inr)Object.assign(offer,{s:"in",tc:t.cost});
+    const {error}=await state.db.rpc("appr_create",{p_id:id,p_camp:c.id,p_key:key,p_pin:pin,p_offer:offer,p_scope:sc});
+    if(error){if(/appr_create|function|p_scope/i.test(error.message||""))throw {code:"nofn"};throw error;}
+    const {id:_cid,...rest}=c,body=Object.assign({},rest,{[f.key]:key,[f.at]:Date.now(),[f.id]:id,[f.pin]:pin});
     await campStore.save(c.id,body);Object.assign(c,body);
-    state.apprForm=false;state.apprPinDraft="";renderAll();
-    const ok=await copyText(apprUrl(c));
-    toast(ok?`نُسخ الرابط. الرمز ${pin}، أرسله للعميل في رسالة منفصلة.`:`أُنشئ الرابط. اضغط «نسخ الرابط» لنسخه، والرمز ${pin}.`);
-  }catch(x){console.error(x);toast(x&&x.code==="nofn"?"قاعدة البيانات تحتاج تحديث روابط الاعتماد (supabase-approvals-v2.sql).":saveErr(x));}
+    state.apprForm="";state.apprPinDraft="";renderAll();
+    const ok=await copyText(apprUrl(c,sc)),to=inr?"للإدارة":"للعميل";
+    toast(ok?`نُسخ الرابط. الرمز ${pin}، أرسله ${to} في رسالة منفصلة.`:`أُنشئ الرابط. اضغط «نسخ الرابط» لنسخه، والرمز ${pin}.`);
+  }catch(x){console.error(x);toast(x&&x.code==="nofn"?"قاعدة البيانات تحتاج تحديث روابط الاعتماد (supabase-approvals-internal.sql).":saveErr(x));}
   finally{btn.disabled=false;btn.textContent=label;}}
 
 // ---------- one price for everyone: editing an influencer's price updates the campaigns they are in ----------
@@ -1818,8 +1839,8 @@ $("saveCamp").addEventListener("click",async()=>{
   try{
     const body=campBody(),existing=state.camps.find(c=>c.id===state.open.id);
     body.createdAt=existing?.createdAt||Date.now();
-    // keep the client-approval link: saving the campaign must not drop its key, or the client's answer stops showing
-    if(existing&&existing.apprKey){for(const k of ["apprKey","apprAt","apprId","apprPin"])if(existing[k]!=null)body[k]=existing[k];}
+    // keep the approval links (client + internal): saving the campaign must not drop its key, or the client's answer stops showing
+    if(existing){for(const k of APPR_KEEP)if(existing[k]!=null)body[k]=existing[k];}
     const id=await campStore.save(state.open.id,body);
     state.open.id=id;state.open.name=state.open.name.trim()||body.name;state.open.savedSig=sig();saveDraft();
     toast(existing?"حُفظت التعديلات":"حُفظت الحملة");

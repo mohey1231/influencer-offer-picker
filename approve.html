@@ -94,6 +94,13 @@ textarea.inp{resize:vertical;min-height:70px}
 .lock{text-align:center;padding:34px 22px;max-width:420px;margin:30px auto 0}.lock .big{font-size:40px;line-height:1}.lock h1{margin-top:10px}
 .lock form{margin-top:16px;justify-items:center}.pinIn{text-align:center;font-size:26px;letter-spacing:8px;max-width:240px;font-family:var(--f-display);font-weight:700}
 .lock .btn{min-width:200px}
+.fin{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px}
+.fin div{background:var(--sunken);border-radius:10px;padding:6px 8px;display:grid;gap:1px}
+.fin .k{color:var(--muted);font-size:11.5px}
+.fin b{font-family:var(--f-display);font-size:15px}
+.fin .pr b{color:var(--ok)}.fin .neg b{color:var(--danger)}
+.fin s{color:var(--muted);font-weight:400;font-size:12px}
+.intag{display:inline-block;font-size:12px;font-weight:700;color:#7A5200;background:#FBF1DC;border-radius:999px;padding:2px 10px;margin-bottom:6px}
 .foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
 @media (max-width:560px){.wrap{padding-top:16px}h1{font-size:21px}}
 </style>
@@ -136,17 +143,27 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="pinForm")return;e
   const v=$("pin").value.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/\D/g,""),err=$("pinErr");
   if(!/^[0-9]{4,8}$/.test(v)){err.textContent="اكتب الرمز (4 إلى 8 أرقام).";err.hidden=false;return;}
   const go=$("pinGo");go.disabled=true;go.textContent="جارٍ الفتح…";
-  try{const r=await openWith(v);if(r.offer){PIN=v;try{sessionStorage.setItem(PKEY,v);}catch(x){}start(r.offer);return;}
+  try{const r=await openWith(v);if(r.offer){PIN=v;try{sessionStorage.setItem(PKEY,v);}catch(x){}start(r.offer,r.scope);return;}
     err.textContent=pinErr(r);err.hidden=false;if(r.err==="locked"||r.err==="missing"){$("pinForm").querySelectorAll("input,button").forEach(x=>x.disabled=true);return;}}
   catch(x){console.error(x);err.textContent="تعذّر الاتصال. تأكد من الإنترنت ثم حاول مجددًا.";err.hidden=false;}
   go.disabled=false;go.textContent="فتح العرض";});
-function start(o){if(!o||o.v!==1||!o.c||!o.k||!Array.isArray(o.it)){$("app").innerHTML=`<div class="card empty">تعذّر قراءة العرض. اطلب رابطًا جديدًا من فريق OutMark.</div>`;return;}
-  O=o;document.title=`اعتماد ${O.n||"عرض المؤثرين"} | OutMark`;
+function start(o,scope){IN=scope==="internal"||!!(o&&o.s==="in");if(!o||o.v!==1||!o.c||!o.k||!Array.isArray(o.it)){$("app").innerHTML=`<div class="card empty">تعذّر قراءة العرض. اطلب رابطًا جديدًا من فريق OutMark.</div>`;return;}
+  O=o;document.title=`${IN?"اعتماد داخلي":"اعتماد"} ${O.n||"عرض المؤثرين"} | OutMark`;
   const l=loadLocal();if(l&&l.sentAt)showDone(l.by);else render();}
 
-let O=null,D={},sentAt=null;
+let O=null,D={},sentAt=null,IN=false;
 const KEY=()=>"appr-"+O.c+"-"+O.k;
-const items=()=>O.it.map(([id,name,cat,region,type,sell,accs,plat,prod])=>({id,name,cat,region,type,sell,accs:accs||[],plat,prod}));
+const items=()=>O.it.map(([id,name,cat,region,type,sell,accs,plat,prod,cost,base])=>({id,name,cat,region,type,sell,accs:accs||[],plat,prod,cost:cost??null,base:base??null}));
+// internal view: what one influencer costs us, what we charge, and the difference
+const pct=(p,c)=>c>0?Math.round(p/c*100):null;
+function finHtml(i){if(i.sell===-1)return `<div class="fin"><div><span class="k">الاتفاق</span><b>مقابل منتج</b></div></div>`;
+  const s=i.sell,c=i.cost,p=s!=null&&c!=null?s-c:null,m=p!=null?pct(p,c):null,cut=i.base!=null&&s!=null&&i.base!==s;
+  return `<div class="fin"><div><span class="k">التكلفة</span><b>${c!=null?fmt(c):"—"}</b></div>
+    <div><span class="k">السعر الرسمي</span><b>${i.base!=null?fmt(i.base):s!=null?fmt(s):"—"}</b></div>
+    <div><span class="k">السعر النهائي</span><b>${s!=null?fmt(s):"—"}</b>${cut?`<s>${fmt(i.base)}</s>`:""}</div>
+    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">الفرق (الربح)</span><b>${p!=null?fmt(p):"—"}</b></div>
+    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">نسبة الربح</span><b>${m!=null?m+"%":"—"}</b></div></div>`;}
+function finTotals(){let s=0,c=0,b=0;for(const i of items()){if(i.sell===-1)continue;s+=i.sell||0;c+=i.cost||0;b+=(i.base??i.sell)||0;}return {s,c,b,p:s-c,m:pct(s-c,c)};}
 function saveLocal(){try{localStorage.setItem(KEY(),JSON.stringify({D,by:($("by")||{}).value||"",notes:($("notes")||{}).value||"",sentAt}));}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(KEY())||"null");if(x){D=x.D||{};sentAt=x.sentAt||null;return x;}}catch(e){}return null;}
 function counts(){let ok=0,no=0,sum=0;for(const i of items()){const d=D[i.id];if(!d)continue;if(d.ok){ok++;sum+=i.sell>0?i.sell:0;}else no++;}return {ok,no,sum,wait:O.it.length-ok-no};}
@@ -155,11 +172,12 @@ function render(){
   const its=items(),secs=new Map();
   for(const i of its){const k=i.plat||"";if(!secs.has(k))secs.set(k,[]);secs.get(k).push(i);}
   const split=secs.size>1;
+  const ft=IN?finTotals():null;
   $("app").innerHTML=`<section class="card">
-      <h1>${esc(O.n||"عرض المؤثرين")}</h1>
+      ${IN?`<span class="intag">اعتماد داخلي · للإدارة فقط</span>`:""}<h1>${esc(O.n||"عرض المؤثرين")}</h1>
       <div class="meta">${O.cl?`<span>العميل: <b>${esc(O.cl)}</b></span>`:""}${O.p?`<span>المنتج: <b>${esc(O.p)}</b></span>`:""}<span><b>${fmt(its.length)}</b> مؤثر</span>
-        <span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
-      <p class="howto">حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
+        ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الربح) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
+      <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والربح. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
     </section>
     <div class="tools"><span class="meta" id="progress"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" data-all="ok">اعتماد الكل</button><button class="btn sm ghost" type="button" data-all="clear">مسح الاختيارات</button></span></div>
     ${[...secs].map(([plat,list])=>`<section class="sec">${split||plat?`<h2><span class="dot d-${PK[plat]||"x"}"></span>${plat?`مؤثرو ${esc(plat)}`:"مؤثرون آخرون"}<span class="n">${fmt(list.length)} مؤثر</span></h2>`:""}
@@ -168,7 +186,7 @@ function render(){
       <h2>إرسال الاعتماد</h2>
       <form id="form" novalidate autocomplete="on">
         <label class="fld"><span>اسم المعتمد<span class="star">*</span></span><input class="inp" id="by" autocomplete="name" placeholder="الاسم الكامل" required></label>
-        <label class="fld">ملاحظات (اختياري)<textarea class="inp" id="notes" rows="2" placeholder="أي ملاحظة على العرض"></textarea></label>
+        <label class="fld">ملاحظات (اختياري)<textarea class="inp" id="notes" rows="2" placeholder="${IN?"ملاحظات الإدارة على الحملة":"أي ملاحظة على العرض"}"></textarea></label>
         <p class="err" id="err" hidden></p>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="go" type="submit">إرسال الاعتماد</button></div>
         <div id="fallback" hidden></div>
@@ -181,7 +199,7 @@ function rowHtml(i){const d=D[i.id],st=d?(d.ok?"ok":"no"):"";
     <div class="who"><div class="nm">${esc(i.name)}</div>
       <div class="sub">${i.cat?`<span class="cat cat-${esc(i.cat.toLowerCase())}">${esc(i.cat)}</span>`:""}${i.region?`<span>${esc(i.region)}</span>`:""}${i.type?`<span>إعلان ${esc(i.type)}</span>`:""}${i.prod?`<span>المنتج: ${esc(i.prod)}</span>`:""}</div>
       ${i.accs.length?`<div class="accs">${i.accs.map(([p,u])=>`<a class="acc" href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="dot d-${PK[p]||"x"}"></span>${esc(handle(u))}</a>`).join("")}</div>`:""}</div>
-    <div class="price">${i.sell===-1?`<span class="deal">مقابل منتج</span>`:i.sell!=null?`${fmt(i.sell)} <small>ر.س</small>`:`<span class="deal">—</span>`}</div>
+    ${IN?finHtml(i):`<div class="price">${i.sell===-1?`<span class="deal">مقابل منتج</span>`:i.sell!=null?`${fmt(i.sell)} <small>ر.س</small>`:`<span class="deal">—</span>`}</div>`}
     <div class="dec"><span class="seg" role="group" aria-label="قرار ${esc(i.name)}">
       <button type="button" data-d="ok" class="${st==="ok"?"on-ok":""}" aria-pressed="${st==="ok"}">✓ معتمد</button>
       <button type="button" data-d="no" class="${st==="no"?"on-no":""}" aria-pressed="${st==="no"}">✗ غير معتمد</button></span>
@@ -231,7 +249,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="form")return;e.pr
     $("copyTxt").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{$("copyTxt").textContent="نُسخ الرد";},()=>{});};}
 });
 function summaryText(by,notes){const its=items(),ok=its.filter(i=>D[i.id]&&D[i.id].ok),no=its.filter(i=>D[i.id]&&!D[i.id].ok);
-  return [`اعتماد عرض المؤثرين: ${O.n||""}`,`المعتمد: ${by}`,"",`معتمد (${ok.length}):`,...ok.map(i=>"✓ "+i.name),"",`غير معتمد (${no.length}):`,...no.map(i=>`✗ ${i.name}: ${D[i.id].why||""}`)]
+  return [`${IN?"اعتماد داخلي":"اعتماد عرض المؤثرين"}: ${O.n||""}`,`المعتمد: ${by}`,"",`معتمد (${ok.length}):`,...ok.map(i=>"✓ "+i.name),"",`غير معتمد (${no.length}):`,...no.map(i=>`✗ ${i.name}: ${D[i.id].why||""}`)]
     .concat(notes?["","ملاحظات: "+notes]:[]).join("\n");}
 function showDone(by){const n=counts();$("bar").hidden=true;
   $("app").innerHTML=`<section class="card done"><div class="big">✓</div><h1>وصلنا اعتمادك، شكرًا لك${by?" "+esc(by):""}</h1>
@@ -245,7 +263,7 @@ function showDone(by){const n=counts();$("bar").hidden=true;
   if(!/^[a-z0-9]{6,12}$/.test(LID)){$("app").innerHTML=`<div class="card empty">هذا الرابط غير مكتمل. اطلب من فريق OutMark إرسال رابط الاعتماد مرة أخرى.</div>`;return;}
   if(!sb){$("app").innerHTML=`<div class="card empty">تعذّر تحميل الصفحة. تأكد من الإنترنت ثم حدّث الصفحة.</div>`;return;}
   let saved="";try{saved=sessionStorage.getItem(PKEY)||"";}catch(e){}
-  if(saved){try{const r=await openWith(saved);if(r.offer){PIN=saved;start(r.offer);return;}}catch(e){}}
+  if(saved){try{const r=await openWith(saved);if(r.offer){PIN=saved;start(r.offer,r.scope);return;}}catch(e){}}
   pinScreen();
 })();
 })();
