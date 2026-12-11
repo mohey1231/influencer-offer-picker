@@ -687,7 +687,7 @@ function accessHtml(){
   </form>
   <p class="err" id="uErr" hidden></p><p class="ok" id="uMade" hidden></p></div>`:""}
   <div class="card"><h2>${admin?"المستخدمون":"صلاحيات الإدارة المالية"}</h2>
-  <p class="hint">الدخول بنفس حسابات منصة المؤثرين، لكن هذه الصفحة وبياناتها لا يفتحها إلا من عليه علامة «الإدارة المالية». الموظفون في منصة المؤثرين لا يرون التكلفة والهامش هنا.</p>
+  <p class="hint">الدخول بنفس حسابات منصة المؤثرين، لكن هذه الصفحة وبياناتها لا يفتحها إلا من عليه علامة «الإدارة المالية». الموظفون في منصة المؤثرين لا يرون التكلفة والهامش هنا.${admin?" إزالة علامة «الإدارة المالية» تمنع هذه الصفحة فقط، والمستخدم يبقى على منصة المؤثرين. حذف مستخدم نهائيًا يتم من منصة المؤثرين فقط.":""}</p>
   <div class="ulist" id="finUsers"><p class="muted">جارٍ التحميل…</p></div>
   ${admin?"":`<form class="row" id="finAdd" style="margin-top:12px"><input class="inp" name="u" dir="ltr" placeholder="اسم المستخدم كما في منصة المؤثرين" style="min-width:260px"><button class="btn primary" type="submit">إضافة صلاحية</button></form>`}
   <p class="err" id="finErr" hidden></p></div>`;
@@ -700,9 +700,8 @@ async function loadFinUsers(){
       return `<div class="urow" data-user="${esc(u.username)}"><b>${esc(u.username)}</b>${self?'<span class="pill acc">أنت</span>':""}
       ${u.role?`<span class="pill">${u.role==="admin"?"مسؤول":"عضو"}</span>`:""}
       ${admin?`<button class="btn sm ${has?"":"ghost"}" data-fin="${has?"off":"on"}"${self&&has?" disabled title=\"لا يمكنك إزالة صلاحيتك\"":""}>${has?"✓ الإدارة المالية":"+ الإدارة المالية"}</button>
-        <button class="btn sm ghost" data-upw>تغيير كلمة المرور</button>
-        <button class="btn sm ghost danger" data-udel${self?" disabled":""}>حذف</button>`:
-        `<button class="btn sm ghost danger" data-delfin="${esc(u.username)}"${self?" disabled":""}>إزالة</button>`}</div>`;}).join("")||`<p class="muted">لا أحد.</p>`;}
+        <button class="btn sm ghost" data-upw>تغيير كلمة المرور</button>`:
+        `<button class="btn sm ghost danger" data-delfin="${esc(u.username)}"${self?" disabled":""}>إزالة الصلاحية</button>`}</div>`;}).join("")||`<p class="muted">لا أحد.</p>`;}
   catch(e){box.innerHTML=`<p class="err">${esc(saveErr(e))}</p>`;}
 }
 function show(el,msg){if(!el)return;el.textContent=msg||"";el.hidden=!msg;}
@@ -784,8 +783,6 @@ V.addEventListener("click",async e=>{
   const up=t.closest("[data-upw]");if(up){const row=up.closest(".urow"),open=row.querySelector(".pwf");if(open){open.remove();return;}
     row.insertAdjacentHTML("beforeend",`<form class="pwf row" style="width:100%"><input class="inp" name="np" dir="ltr" placeholder="كلمة المرور الجديدة" autocomplete="new-password"><button class="btn sm primary" type="submit">حفظ</button></form>`);
     row.querySelector(".pwf input").focus();return;}
-  const ud=t.closest("[data-udel]");if(ud){if(!armed(ud,"حذف","متأكد؟ اضغط مجددًا"))return;const user=ud.closest(".urow").dataset.user;
-    const {error}=await sb.from("app_users").delete().eq("username",user);if(error)return toast(userErr(error));toast("حُذف المستخدم "+user);loadFinUsers();return;}
   const df=t.closest("[data-delfin]");if(df){if(!armed(df,"إزالة","متأكد؟"))return;try{await store.delFin(df.dataset.delfin);loadFinUsers();}catch(x){toast(saveErr(x));}return;}
 });
 function onEdit(e){
