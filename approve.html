@@ -118,7 +118,7 @@ textarea.inp{resize:vertical;min-height:70px}
 const SUPA_URL="https://jdsgoerxwecqqoqxvmao.supabase.co",SUPA_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impkc2dvZXJ4d2VjcXFvcXh2bWFvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5NTY2MzgsImV4cCI6MjExMDUzMjYzOH0.1Q19zbz028m8hHyXluZsS1Ixl_3LqqGQj7h3TJPhjEU";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt=n=>Number(n||0).toLocaleString("en-US");
+const fmt=n=>Math.round(Number(n||0)).toLocaleString("en-US");
 const PK={"سناب شات":"snap","تيك توك":"tt","إنستجرام":"ig","يوتيوب":"yt"};
 const MONTHS=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 const dayAr=iso=>{const [y,m,d]=String(iso||"").split("-").map(Number);return y&&m&&d?`${d} ${MONTHS[m-1]} ${y}`:"";};
