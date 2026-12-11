@@ -1,12 +1,11 @@
 -- Influencer offer picker: username + password logins, created by an admin from inside the page.
 -- Supabase Auth needs an email, so each username gets an internal address <username>@users.picker.local
--- (never mailed; "Confirm email" is off). Safe to re-run on a fresh project.
+-- (never mailed; "Confirm email" is off). Safe to re-run: it never drops the table or removes a user.
+-- People are removed only through admin_remove_user() (supabase-guard.sql), never by a direct DELETE.
 
-drop trigger if exists drop_login_on_remove on public.app_users;
 drop function if exists public.admin_reset_login(text);
-drop table if exists public.app_users cascade;
 
-create table public.app_users(
+create table if not exists public.app_users(
   username text primary key check (username ~ '^[a-z0-9][a-z0-9._-]{2,29}$'),
   email text generated always as (username || '@users.picker.local') stored unique,
   role text not null default 'member' check (role in ('admin','member')),
@@ -20,11 +19,15 @@ language sql stable security definer set search_path = public as $$
   select exists(select 1 from public.app_users where email = lower(auth.jwt()->>'email') and role = 'admin');
 $$;
 
+drop policy if exists "read own or admin" on public.app_users;
+drop policy if exists "admin insert" on public.app_users;
+drop policy if exists "admin update" on public.app_users;
+drop policy if exists "admin delete" on public.app_users;
 create policy "read own or admin" on public.app_users for select to authenticated using (email = lower(auth.jwt()->>'email') or public.is_admin());
 create policy "admin insert" on public.app_users for insert to authenticated with check (public.is_admin());
 create policy "admin update" on public.app_users for update to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy "admin delete" on public.app_users for delete to authenticated using (public.is_admin() and email <> lower(auth.jwt()->>'email'));
-grant select, insert, update, delete on public.app_users to authenticated;
+grant select, insert, update on public.app_users to authenticated;
+revoke delete on public.app_users from authenticated, anon;
 
 -- only listed usernames can get a login
 create or replace function public.only_listed_signup() returns trigger
@@ -45,6 +48,7 @@ begin
   delete from auth.users where lower(email) = old.email;
   return old;
 end $$;
+drop trigger if exists drop_login_on_remove on public.app_users;
 create trigger drop_login_on_remove after delete on public.app_users for each row execute function public.drop_login_on_remove();
 
 -- admin sets a new password for someone (same bcrypt hashing Supabase Auth uses)
@@ -67,4 +71,5 @@ language sql stable security definer set search_path = public, auth as $$
 $$;
 grant execute on function public.needs_setup() to anon, authenticated;
 
-insert into public.app_users(username, role, added_by) values ('admin', 'admin', 'setup');
+insert into public.app_users(username, role, added_by) values ('admin', 'admin', 'setup') on conflict (username) do nothing;
+-- then run supabase-guard.sql

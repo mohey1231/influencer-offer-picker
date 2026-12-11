@@ -830,7 +830,7 @@ V.addEventListener("submit",async e=>{
       // a throwaway client makes the login, so you stay signed in as yourself
       const maker=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:"fin-maker"}});
       const r=await maker.auth.signUp({email:user+"@"+DOMAIN,password:pass});
-      if(r.error){await sb.from("app_users").delete().eq("username",user);throw r.error;}
+      if(r.error){await sb.rpc("admin_undo_new_user",{target:user});throw r.error;} // removes only the row just made, never someone with a login
       if(fin)await store.addFin(user);
       f.u.value="";f.p.value="";f.role.value="member";f.fin.checked=true;
       show(ok,`أُنشئ المستخدم «${user}»${fin?" وله صلاحية الإدارة المالية":""}. يدخل باسم المستخدم وكلمة المرور على منصة المؤثرين وعلى هذه الصفحة.`);loadFinUsers();
@@ -881,7 +881,7 @@ function start(){if(started)return;started=true;store.live(onRemote,onRemoteDocs
 if(LOCAL){S.me={username:"local"};$("meName").textContent="وضع محلي";$("localBar").hidden=false;$("gate").hidden=true;document.body.classList.remove("locked");$("signOut").hidden=true;start();}
 else if(!window.supabase){show($("gErr"),"تعذّر تحميل خدمة الدخول. تأكد من الإنترنت ثم حدّث الصفحة.");$("gGo").disabled=true;}
 else{
-  sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"inf-auth"}});
+  sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"fin-auth"}}); // own session: signing in/out here never touches the influencer page
   $("gForm").addEventListener("submit",async e=>{e.preventDefault();show($("gErr"));
     const user=String($("gUser").value||"").trim().toLowerCase(),pass=$("gPass").value;
     if(!user||!pass)return show($("gErr"),"اكتب اسم المستخدم وكلمة المرور.");
@@ -895,8 +895,7 @@ else{
     if(error||!u){await sb.auth.signOut();show($("gErr"),"لم يعد هذا المستخدم مسموحًا له بالدخول.");return;}
     let fin=false;try{const r=await sb.rpc("is_fin");fin=r.data===true;if(r.error)throw r.error;}catch(x){
       show($("gErr"),/is_fin|function/i.test(String(x.message||""))?"الإدارة المالية غير مجهّزة بعد في قاعدة البيانات (supabase-finance.sql).":authErr(x));return;}
-    // keep the session: it is shared with the influencer page, signing out here would sign them out there too
-    if(!fin){show($("gErr"),`المستخدم «${u.username}» ليست لديه صلاحية الإدارة المالية. ادخل بحساب آخر أو اطلب الصلاحية.`);return;}
+    if(!fin){await sb.auth.signOut();show($("gErr"),`المستخدم «${u.username}» ليست لديه صلاحية الإدارة المالية. ادخل بحساب آخر أو اطلب الصلاحية.`);return;}
     S.me=u;$("meName").textContent=u.username;document.body.classList.remove("locked");$("gate").hidden=true;$("gPass").value="";start();
   }
   sb.auth.onAuthStateChange((ev,session)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(()=>enter(session),0);});

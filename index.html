@@ -2986,7 +2986,7 @@ $("uForm").addEventListener("submit",async e=>{
     const ins=await sb.from("app_users").insert({username:user,role,added_by:me&&me.username});
     if(ins.error)throw /duplicate|unique/i.test(ins.error.message)?new Error("اسم المستخدم هذا موجود بالفعل."):ins.error;
     const r=await maker().auth.signUp({email:toEmail(user),password:pass});
-    if(r.error){await sb.from("app_users").delete().eq("username",user);throw r.error;}
+    if(r.error){await sb.rpc("admin_undo_new_user",{target:user});throw r.error;}
     $("uMade").innerHTML=`أُنشئ المستخدم. أعطه هذه البيانات: <span>اسم المستخدم <code>${esc(user)}</code></span><span>كلمة المرور <code>${esc(pass)}</code></span>`;$("uMade").hidden=false;
     $("uName").value="";$("uPass").value=genPass();$("uRole").value="member";loadUsers();
   }catch(x){show($("uErr"),/^[؀-ۿ]/.test(x.message||"")?x.message:"تعذّرت الإضافة: "+authErr(x));}
@@ -2998,7 +2998,7 @@ function armed(btn,label,armedLabel){
 $("uList").addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const row=b.closest(".urow"),user=row.dataset.user;
   if(b.dataset.act==="del"){if(!armed(b,"حذف","متأكد؟ اضغط مجددًا"))return;
-    const {error}=await sb.from("app_users").delete().eq("username",user);
+    const {error}=await sb.rpc("admin_remove_user",{target:user}); // the only way to remove a person (supabase-guard.sql)
     if(error)return show($("uErr"),"تعذّر الحذف: "+error.message);show($("uMade"));loadUsers();}
   else if(b.dataset.act==="pw"){
     const open=row.querySelector(".pw");if(open){open.remove();return;}
