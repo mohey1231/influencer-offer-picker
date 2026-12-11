@@ -33,7 +33,10 @@ revoke delete on public.app_users from authenticated, anon;
 create or replace function public.only_listed_signup() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if not exists(select 1 from public.app_users where email = lower(new.email)) then
+  -- finance accounts (<user>@fin.picker.local) are checked against their own list (supabase-finance.sql)
+  if lower(new.email) like '%@fin.picker.local' then
+    if not exists(select 1 from public.fin_accounts where email = lower(new.email)) then raise exception 'USER_NOT_ALLOWED'; end if;
+  elsif not exists(select 1 from public.app_users where email = lower(new.email)) then
     raise exception 'USER_NOT_ALLOWED';
   end if;
   return new;
