@@ -879,15 +879,24 @@ else{
       else{const r=await sb.auth.signInWithPassword({email,password:pass});if(r.error)throw r.error;}
     }catch(x){show($("gErr"),authErr(x));}
     finally{go.disabled=false;go.textContent=label;}});
-  async function enter(session){
+  // a dropped connection never signs anyone out: it tries again by itself. Only a removed account or a refused session does.
+  let enterRun=0,enterT=null,enterAgain=null;
+  const refused=(e,st)=>st===401||st===403||/^PGRST30/.test(e&&e.code||"")||(e&&e.code)==="42501"||/fin_accounts|does not exist/i.test(e&&e.message||"");
+  async function enter(session,tries=0){
+    const run=++enterRun;clearTimeout(enterT);enterAgain=null;
     if(!session){S.me=null;document.body.classList.add("locked");$("gate").hidden=false;checkSetup();return;}
     const email=(session.user.email||"").toLowerCase();
-    const {data:u,error}=await sb.from("fin_accounts").select("username,role").eq("email",email).maybeSingle();
+    const {data:u,error,status}=await sb.from("fin_accounts").select("username,role").eq("email",email).maybeSingle();
+    if(run!==enterRun)return; // a newer sign-in or sign-out took over
+    if(error&&!refused(error,status)){
+      if(!S.me)show($("gErr"),"الاتصال ضعيف أو مقطوع. نحاول إدخالك تلقائيًا…");
+      enterAgain=()=>enter(session,tries+1);enterT=setTimeout(enterAgain,Math.min(2000*(tries+1),15000));return;}
     if(error||!u){await sb.auth.signOut();
       show($("gErr"),error&&/fin_accounts|does not exist/i.test(error.message||"")?"الإدارة المالية غير مجهّزة بعد في قاعدة البيانات (supabase-finance.sql).":"هذا الحساب غير مسموح له بدخول الإدارة المالية.");return;}
     S.me=u;$("meName").textContent=u.username;document.body.classList.remove("locked");$("gate").hidden=true;$("gPass").value="";$("gPass2").value="";show($("gErr"));start();
   }
-  sb.auth.onAuthStateChange((ev,session)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(()=>enter(session),0);});
+  window.addEventListener("online",()=>enterAgain&&enterAgain());
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT"||(ev==="TOKEN_REFRESHED"&&!S.me))setTimeout(()=>enter(session),0);});
   $("signOut").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();});
 }
 window.__fin={S,calc,promoCalc,render,store,ibanOk};
