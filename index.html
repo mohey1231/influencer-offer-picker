@@ -2368,6 +2368,13 @@ function wrapText(c,s,max,n){s=String(s??"").trim();if(c.measureText(s).width<=m
     if(out.length===n-1){cur=cur+" "+ws.slice(k).join(" ");break;}
     out.push(cur);cur=ws[k];}
   out.push(cur);return out.map(x=>fitText(c,x,max));}
+// a code is never cut: it shrinks to fit, and a very long one goes on two lines
+function drawCode(c,v,max,x,y,size,font){c.save();c.direction="ltr";c.textAlign="center";
+  const wide=(t,z)=>{c.font=`500 ${z}px ${font}`;return c.measureText(t).width;};let z=size;
+  while(z>10&&wide(v,z)>max)z-=.5;
+  if(wide(v,z)<=max)c.fillText(v,x,y);
+  else{const h=Math.ceil(v.length/2),a=v.slice(0,h),b=v.slice(h);z=size;while(z>5&&Math.max(wide(a,z),wide(b,z))>max)z-=.5;c.fillText(a,x,y-8,max);c.fillText(b,x,y+8,max);}
+  c.restore();}
 function layoutCols(cols){
   const tw=PDF.W-2*PDF.M,sum=cols.reduce((s,c)=>s+c.w,0);let x=PDF.W-PDF.M;
   cols.forEach(c=>{c.px=tw*c.w/sum;c.x1=x;c.x0=x-c.px;x=c.x0;});
@@ -2514,6 +2521,7 @@ async function buildPdf(spec){
           const s=fitText(c,v,col.px-2*pad),w=c.measureText(s).width,x=col.x1-pad;c.fillText(s,x,mid);
           c.fillRect(x-w,mid+8,w,.8);c.restore();addLink(x-w,mid-9,w,18,vu);return;}
         c.fillStyle=vc||color;c.font=`${(col.b||bold||vc)?600:400} ${FS}px ${F}`;
+        if(col.code&&r.t==="item"){drawCode(c,String(v),col.px-2*pad,(col.x0+col.x1)/2,mid,FS,F);return;}
         if(cp&&col.wrap&&r.t==="item"){const ls=wrapText(c,v,col.px-2*pad,2),x=col.a==="start"?col.x1-pad:(col.x0+col.x1)/2;c.textAlign=col.a==="start"?"right":"center";
           ls.forEach((l,k)=>c.fillText(l,x,mid+(k-(ls.length-1)/2)*18));return;}
         if(col.a==="start"){c.textAlign="right";c.fillText(fitText(c,v,col.px-2*pad),col.x1-pad,mid);}
@@ -2780,13 +2788,13 @@ function trackSpec(){
   items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
   const codes=items.some(i=>i.code),prod=pc||(state.pf==="all"&&items.some(i=>i.product));
   const cols=layoutCols([{k:"no",l:"#",w:.45,a:"center"},{k:"name",l:"اسم المؤثر",w:1.5,a:"start",b:true,wrap:true}].concat(prod?[{k:"prod",l:"المنتج",w:1.45,a:"center",wrap:true}]:[],
-    [{k:"accs",l:"الحساب",w:1.02,a:"start"},{k:"region",l:"المنطقة",w:.95,a:"center",wrap:true}],codes?[{k:"code",l:"كود المؤثر",w:1.05,a:"center",wrap:true}]:[],
+    [{k:"accs",l:"الحساب",w:1.08,a:"start"},{k:"region",l:"المنطقة",w:.95,a:"center",wrap:true}],codes?[{k:"code",l:"كود المؤثر",w:1.05,a:"center",code:true}]:[],
     [{k:"type",l:"نوع الإعلان",w:.74,a:"center"},{k:"coord",l:"تم التنسيق",w:.74,a:"center"},{k:"date",l:"موعد الإعلان",w:1.25,a:"center",wrap:true},
     {k:"posted",l:"تم الإعلان",w:.74,a:"center"},{k:"link",l:"رابط الإعلان",w:1,a:"center"},{k:"st",l:"الحالة",w:.95,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.9,a:"end",n:true}]
     .filter(c=>f[0]!=="posted"||(c.k!=="posted"&&c.k!=="st")))); // a posted-only report drops the two columns that would all read «تم الإعلان»
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
   const rows=items.map((i,k)=>{const accs=platLinks(i),st=trkOf(i),l=cleanLink(i.adLink);
-    return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",region:regionOf(i)||"—",code:i.code?LTR(i.code):"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
+    return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",region:regionOf(i)||"—",code:i.code||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
       coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate).replace(/(\d) /g,"$1\u00a0"),c:SC[st]===PDF.muted?null:SC[st]}:"—",
       posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:"فتح الإعلان",url:l,word:true}:"—",st:{t:TRK[st],c:SC[st]},
       sell:isDeal(i)?DEAL_TXT:(i.sell!=null?i.sell:"—")};});
