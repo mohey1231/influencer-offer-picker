@@ -849,7 +849,7 @@ document.body.insertAdjacentHTML("beforeend",`<datalist id="ratePresets">${RATE_
 // ---------- login: finance accounts only (<username>@fin.picker.local), own session "fin-auth" ----------
 function authErr(e){const m=String(e&&e.message||e||"");
   if(/Invalid login credentials/i.test(m))return"اسم المستخدم أو كلمة المرور غير صحيحة.";
-  if(/USER_NOT_ALLOWED/.test(m))return"اسم المستخدم هذا غير مضاف في الإدارة المالية.";
+  if(/USER_NOT_ALLOWED|Database error saving new user/i.test(m))return"اسم المستخدم هذا غير مضاف في الإدارة المالية.";
   if(/rate limit|too many/i.test(m))return"محاولات كثيرة. انتظر دقيقة ثم حاول مجددًا.";
   if(/fetch|network/i.test(m))return"تعذّر الاتصال بخدمة الدخول. تأكد من الإنترنت.";
   return"حدث خطأ: "+m;}
@@ -863,12 +863,12 @@ else{
   async function checkSetup(){
     try{const {data}=await sb.rpc("fin_needs_setup");setup=data===true;}catch(e){setup=false;}
     $("gTitle").textContent=setup?"إعداد حساب المسؤول":"الإدارة المالية للحملات";
-    $("gSub").textContent=setup?"للمرة الأولى فقط: اسم المستخدم admin، اختر له كلمة مرور.":"ادخل باسم المستخدم وكلمة المرور الخاصين بالإدارة المالية.";
+    $("gSub").textContent=setup?"للمرة الأولى فقط: اسم المستخدم admin ثابت، اختر له كلمة مرور. بعد الدخول أضف باقي المستخدمين من «الصلاحيات».":"ادخل باسم المستخدم وكلمة المرور الخاصين بالإدارة المالية.";
     $("gPass2Wrap").hidden=!setup;$("gPass").autocomplete=setup?"new-password":"current-password";
     $("gGo").textContent=setup?"حفظ كلمة المرور والدخول":"دخول";
-    if(setup&&!$("gUser").value)$("gUser").value="admin";}
+    if(setup)$("gUser").value="admin";$("gUser").readOnly=setup;}
   $("gForm").addEventListener("submit",async e=>{e.preventDefault();show($("gErr"));
-    const user=String($("gUser").value||"").trim().toLowerCase(),pass=$("gPass").value,email=user+"@"+DOMAIN;
+    const user=setup?"admin":String($("gUser").value||"").trim().toLowerCase(),pass=$("gPass").value,email=user+"@"+DOMAIN;   // setup is always for admin, even if the browser autofills another name
     if(!user||!pass)return show($("gErr"),"اكتب اسم المستخدم وكلمة المرور.");
     if(setup&&pass.length<8)return show($("gErr"),"يجب أن تكون كلمة المرور 8 أحرف أو أكثر.");
     if(setup&&pass!==$("gPass2").value)return show($("gErr"),"كلمتا المرور غير متطابقتين.");
