@@ -538,6 +538,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .gate-card .ok{color:var(--accent);font-size:13px;margin:0}
 .who-me{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ulist{display:grid;gap:8px}
+.urow .rsel{font-size:13px;padding:5px 10px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
 .urow .em{direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .urow .role{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--sunken);color:var(--muted)}
@@ -551,6 +552,14 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .made{background:var(--accent-soft);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .made code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-weight:700;background:var(--surface);padding:1px 8px;border-radius:6px}
 @media (max-width:680px){.uform{grid-template-columns:1fr}.urow{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}}
+/* viewer («عضو»): sees the campaigns and sends requests, edits nothing. The database refuses the rest too (supabase-roles.sql) */
+.viewer #newPanel,.viewer #openImport,.viewer #noticeImport,.viewer #draftBanner,.viewer #addInf,.viewer #delMode,.viewer #addAll,
+.viewer .camp [data-act=del],.viewer .req [data-act]:not([data-act=openCamp]),.viewer #pickTabs [data-v=lib],.viewer #pickTabs [data-v=fin],.viewer #viewFin,
+.viewer #saveCamp,.viewer #clearCart,.viewer #apprLink,.viewer #inApprLink,.viewer #saveState,.viewer #prods .padd,.viewer #prods .px,
+.viewer .cart .ci .x,.viewer .cart .pedit,.viewer #list .edBtn,.viewer .apprbox [data-ap],.viewer .apprbox .lnk,.viewer .trk-save:empty,
+.viewer #drawer [data-act=toggle],.viewer #drawer [data-act=edit],.viewer #drawer .dr-del{display:none!important}
+.viewer :is(#viewTrack,#viewDlv,#cart) :is(input,select):disabled{opacity:1;color:var(--ink);cursor:default}
+.viewnote{background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 14px}
 /* ad tracking inside a campaign + campaign requests */
 .home .tabs{margin:0;justify-self:start}
 .home-sec{display:grid;gap:18px}
@@ -775,13 +784,14 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     <form class="uform" id="uForm" novalidate autocomplete="off">
       <label class="fld">اسم المستخدم<input class="inp" id="uName" dir="ltr" placeholder="ahmed" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
       <label class="fld">كلمة المرور<span class="pwbox"><input class="inp" id="uPass" dir="ltr" autocomplete="new-password"><button class="gen" type="button" id="uGen">توليد</button></span></label>
-      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="member">عضو</option><option value="admin">مسؤول (يدير المستخدمين)</option></select></label>
+      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="viewer">عضو (يشاهد ويطلب فقط)</option><option value="member">فريق المؤثرين</option><option value="admin">مدير</option></select></label>
       <button class="btn primary" id="uAdd" type="submit">إضافة مستخدم</button>
     </form>
     <p class="err" id="uErr" hidden></p>
     <div class="made" id="uMade" hidden></div>
     <div class="ulist" id="uList"></div>
-    <p class="hint">اسم المستخدم بالإنجليزي الصغير أو الأرقام أو . - _ (من 3 إلى 30 حرفًا). كلمة المرور 8 أحرف أو أكثر. أعطِ الشخص اسم المستخدم وكلمة المرور، ويقدر المسؤول يغيّر كلمة مرور أي مستخدم من هنا.</p>
+    <p class="hint"><b>مدير:</b> كل شيء، ومعه إدارة المستخدمين. <b>فريق المؤثرين:</b> يعدّل الحملات وقائمة المؤثرين. <b>عضو:</b> يشاهد الحملات ويرسل طلبات حملات فقط، ولا يعدّل أي حملة أو ميزانية، ولا تظهر له الحسابات البنكية والإيصالات.</p>
+    <p class="hint">اسم المستخدم بالإنجليزي الصغير أو الأرقام أو . - _ (من 3 إلى 30 حرفًا). كلمة المرور 8 أحرف أو أكثر. أعطِ الشخص اسم المستخدم وكلمة المرور، ويقدر المدير يغيّر كلمة مرور أي مستخدم من هنا.</p>
     <div class="frow"><button class="btn ghost" id="closeUsers">إغلاق</button></div>
   </section>
 
@@ -800,6 +810,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <p class="err" id="nmErr" hidden></p>
     </div>
 
+    <p class="viewnote" id="viewNote" hidden>حسابك للمشاهدة وطلب الحملات. لطلب حملة جديدة افتح «طلبات الحملات» واضغط «طلب حملة جديد».</p>
     <div class="banner" id="draftBanner" hidden></div>
 
     <div class="tabs" role="tablist" id="homeTabs" aria-label="أقسام الصفحة">
@@ -1206,7 +1217,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
 const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status]);
-const isDirty=()=>state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
+const isDirty=()=>viewer()?false:state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
 const inCartSet=()=>new Set(state.cart.map(i=>i.id));
@@ -1376,7 +1387,7 @@ function renderCamps(){
   // list
   const el=$("campList"),q=state.cf.q.trim();
   if(!all.length){
-    el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${state.dbState==="loading"?"جارٍ تحميل الحملات…":state.dbState==="slow"?"لم تصل الحملات بعد، وقد يكون الاتصال بطيئًا.":"لا توجد حملات بعد.<br>ابدأ أول حملة من الخانة أعلاه: أدخل اسمها وميزانيتها، ثم اضغط «إنشاء الحملة»."}</div>`;return;}
+    el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${state.dbState==="loading"?"جارٍ تحميل الحملات…":state.dbState==="slow"?"لم تصل الحملات بعد، وقد يكون الاتصال بطيئًا.":"لا توجد حملات بعد."+(viewer()?"":"<br>ابدأ أول حملة من الخانة أعلاه: أدخل اسمها وميزانيتها، ثم اضغط «إنشاء الحملة».")}</div>`;return;}
   const camps=all.filter(c=>(state.cf.status==="all"||(c.status||"draft")===state.cf.status)&&(!q||(c.name||"").includes(q)||(c.client||"").includes(q)))
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(!camps.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">لا توجد حملات مطابقة للبحث.</div>`;return;}
@@ -1397,7 +1408,7 @@ function renderCamps(){
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
       ${c.budget!=null&&c.budget>0?`<div class="meter"><div class="bar"><span style="width:${Math.min(100,t.sell/c.budget*100)}%"></span></div>
         <div class="mt" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>ميزانية <span class="num">${fmt(c.budget)}</span></span><span style="${over?"color:var(--danger);font-weight:600":""}">${over?"زيادة":"متبقي"} <span class="num">${fmt(Math.abs(rem))}</span></span></div></div>`:""}
-      <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">فتح واختيار المؤثرين</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
+      <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">${viewer()?"فتح الحملة":"فتح واختيار المؤثرين"}</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
     </article>`;}).join("");
 }
 function renderPickbar(){
@@ -1636,6 +1647,7 @@ $("inApprLink").addEventListener("click",()=>openApprForm("internal"));
 // a short link (approve.html#id): the offer is stored in the team database and opens only with the PIN
 const linkId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
 async function makeApprLink(btn,sc){
+  if(viewer())return;
   const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];if(!c)return;
   const pin=((($(f.box).querySelector("[data-pin]"))||{}).value||"").trim();
   if(!/^[0-9]{4,8}$/.test(pin)){toast("الرمز من 4 إلى 8 أرقام");const p=$(f.box).querySelector("[data-pin]");p&&p.focus();return;}
@@ -1695,7 +1707,7 @@ async function afterPriceChange(ids,lead){
   else toast(parts.join(" · "));}
 function renderAll(){
   if(freshenCart())saveDraft();
-  document.body.classList.toggle("client-mode",!state.internal);
+  document.body.classList.toggle("client-mode",!state.internal);document.body.classList.toggle("viewer",viewer());$("viewNote").hidden=!viewer();lockViewer();
   $("internal").checked=state.internal;
   $("sampleNotice").hidden=state.libSource!=="sample";
   $("resetSample").hidden=state.libSource!=="local";
@@ -1829,22 +1841,30 @@ $("closeCart").addEventListener("click",()=>$("cart").classList.remove("open"));
 
 // ---------- campaigns store: the team database once signed in (Supabase), this browser otherwise ----------
 const LOCAL_CAMPS="inf-camps";
+const viewer=()=>{try{return (window.__infMe&&window.__infMe()||{}).role==="viewer";}catch(e){return false;}};
+const NO_EDIT={code:"viewer"};
+// whatever gets redrawn, a viewer's fields stay locked
+function lockViewer(){if(!viewer())return;
+  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewTrack #briefIn,#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
+new MutationObserver(lockViewer).observe($("pickView"),{childList:true,subtree:true});
 function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request"&&d.kind!=="approval");state.reqs=all.filter(d=>d.kind==="request");state.apprs=all.filter(d=>d.kind==="approval");}
 function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
 const campStore={
   async save(id,body){
+    if(viewer()&&(id||body.kind!=="request"))throw NO_EDIT;
     if(state.db){const ref=id?state.db.collection("campaigns").doc(id):state.db.collection("campaigns").doc();await ref.set(body);return ref.id;}
     if(state.dbState!=="local")throw {code:"unavailable"};
     const all=store.get(LOCAL_CAMPS)||{};id=id||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
     all[id]=body;store.set(LOCAL_CAMPS,all);loadLocalCamps();return id;
   },
   async remove(id){
+    if(viewer())throw NO_EDIT;
     if(state.db){await state.db.collection("campaigns").doc(id).delete();return;}
     const all=store.get(LOCAL_CAMPS)||{};delete all[id];store.set(LOCAL_CAMPS,all);loadLocalCamps();
   }
 };
 function saveErr(e){const c=e&&e.code;
-  return c==="42501"?"لا تملك صلاحية الحفظ. سجّل الخروج ثم الدخول مجددًا.":c==="quota_exceeded"?"امتلأت المساحة المتاحة للحملات. احذف حملات قديمة ثم حاول مجددًا.":
+  return c==="viewer"?"حسابك للمشاهدة وطلب الحملات فقط.":c==="42501"?"لا تملك صلاحية الحفظ. سجّل الخروج ثم الدخول مجددًا.":c==="quota_exceeded"?"امتلأت المساحة المتاحة للحملات. احذف حملات قديمة ثم حاول مجددًا.":
     c==="invalid_argument"?"لا تملك صلاحية تعديل الحملات في هذه الصفحة. اطلب صلاحية Contributor أو أعلى.":"تعذّر الحفظ. حاول مجددًا بعد قليل.";}
 function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
@@ -1902,7 +1922,7 @@ function assembleLibrary(){
   renderAll();
 }
 async function writeLibrary(items){
-  const db=state.db;if(!db)return false;
+  const db=state.db;if(!db)return false;if(viewer())throw NO_EDIT;
   const rows=items.map(pack),n=Math.max(1,Math.ceil(rows.length/CHUNK)),ver=Date.now(),old=libMeta?.chunks||0;
   for(let k=0;k<n;k++)await db.doc("library/c"+k).set({ver,rows:rows.slice(k*CHUNK,(k+1)*CHUNK)});
   await db.doc("library/meta").set({ver,chunks:n,count:rows.length,updatedAt:ver});
@@ -1911,6 +1931,7 @@ async function writeLibrary(items){
 }
 // campaigns and a sheet saved in this browser before the team database existed are copied up once
 async function moveLocalCamps(){
+  if(viewer())return;
   const local=store.get(LOCAL_CAMPS);if(!local||!Object.keys(local).length)return;
   const have=new Set(state.camps.concat(state.reqs).map(c=>c.id));let n=0;
   try{for(const [id,body] of Object.entries(local))if(!have.has(id)){await state.db.collection("campaigns").doc(id).set(body);n++;}}
@@ -1919,7 +1940,7 @@ async function moveLocalCamps(){
   if(n)toast(`نُقلت ${fmt(n)} حملة من هذا المتصفح إلى قاعدة بيانات الفريق`);
 }
 async function moveLocalLibrary(){
-  if(libMeta||state.libSource!=="local")return;
+  if(viewer()||libMeta||state.libSource!=="local")return;
   try{if(await writeLibrary(state.lib)){state.libSource="db";renderAll();toast("نُقل شيت المؤثرين من هذا المتصفح إلى قاعدة بيانات الفريق");}}catch(e){}
 }
 async function initDb(db){
@@ -2702,6 +2723,7 @@ function trackTabCount(){const n=trkCounts(state.cart),pt=$("ptTrack");pt.textCo
 function trkSaveState(cls,msg){state.trkSave={cls,msg};document.querySelectorAll("#trkSave,[data-ts]").forEach(el=>{el.className="trk-save"+(cls?" "+cls:"");el.textContent=msg;});}
 function renderTrack(){
   if(state.pickTab==="fin"&&!state.internal)state.pickTab="lib";
+  if(viewer()&&!libMode()&&(state.pickTab==="lib"||state.pickTab==="fin"))state.pickTab="track";
   const tv=state.pickTab==="track";
   $("pickTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===state.pickTab));
   trackTabCount();const lv=libMode();$("viewLib").hidden=!lv&&state.pickTab!=="lib";$("viewTrack").hidden=lv||!tv;
@@ -2721,7 +2743,7 @@ function renderTrack(){
     <a class="btn sm" id="briefOpen" href="${esc(bl)}" target="_blank" rel="noopener noreferrer"${bl?"":" hidden"}>فتح البريف ${UI.ext}</a></div>`;
   el.innerHTML=pchips+brief+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
-      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
+      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
     <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>كود المؤثر</th><th>المنطقة</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
@@ -2740,6 +2762,7 @@ function renderTrack(){
 }
 let trkT=null;
 function queueTrackSave(){
+  if(viewer())return;
   if(!state.open.id||!state.camps.some(c=>c.id===state.open.id)){trkSaveState("err","احفظ الحملة لتُحفظ المتابعة");return;}
   trkSaveState("","جارٍ الحفظ…");clearTimeout(trkT);trkT=setTimeout(saveTracking,700);}
 async function saveTracking(){
@@ -2827,7 +2850,7 @@ function pullExtras(){const c=state.open.id&&state.camps.find(x=>x.id===state.op
 // a teammate's change redraws the open tab, unless someone is typing in it
 function renderExtraViews(){for(const [t,id,fn] of [["dlv","viewDlv",renderDlv],["fin","viewFin",renderFin]])
   if(state.view==="pick"&&state.pickTab===t&&!$(id).contains(document.activeElement))fn();}
-const saveLine=()=>{const ss=state.trkSave||{cls:"",msg:""};return `<span class="trk-save${ss.cls?" "+ss.cls:""}" data-ts>${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span>`;};
+const saveLine=()=>{const ss=state.trkSave||{cls:"",msg:""};return `<span class="trk-save${ss.cls?" "+ss.cls:""}" data-ts>${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span>`;};
 const emptyCart=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;
 
 // ---------- delivery: the client's details, and who delivers; when the client delivers, each influencer's place, phone and time ----------
@@ -2841,7 +2864,7 @@ function renderDlv(){
       <label class="fld">رابط موقع العميل<span class="lrow"><input class="inp" data-d="site" dir="ltr" type="url" value="${v("site")}" placeholder="https://" autocomplete="off"><a class="btn sm" id="dlvSite" href="${esc(sl)}" target="_blank" rel="noopener noreferrer"${sl?"":" hidden"} aria-label="فتح رابط موقع العميل">${UI.ext}</a></span></label></div>
     <div class="frow"><span class="lbl">التوصيل</span><div class="chips" role="group" aria-label="طريقة التوصيل">${Object.entries(DLV_BY).map(([k,l])=>`<button class="chip" data-by="${k}" aria-pressed="${d.by===k}">${l}</button>`).join("")}</div></div></div>`;
   if(!state.cart.length){el.innerHTML=card+emptyCart;return;}
-  if(d.by!=="client"){el.innerHTML=card+`<div class="list"><div class="empty">${d.by==="us"?"التوصيل عن طريقنا. بيانات العميل أعلاه لاستلام المنتجات منه.":"اختر طريقة التوصيل. إذا كانت عن طريق العميل تظهر هنا بيانات كل مؤثر: الموقع ورقم التواصل والوقت المناسب."}</div></div>`;return;}
+  if(d.by!=="client"){el.innerHTML=card+`<div class="list"><div class="empty">${d.by==="us"?"التوصيل عن طريقنا. بيانات العميل أعلاه لاستلام المنتجات منه.":viewer()?"لم تُحدَّد طريقة التوصيل بعد.":"اختر طريقة التوصيل. إذا كانت عن طريق العميل تظهر هنا بيانات كل مؤثر: الموقع ورقم التواصل والوقت المناسب."}</div></div>`;return;}
   const done=items.filter(i=>i.dlv&&i.dlv.loc&&i.dlv.phone&&i.dlv.time).length;
   el.innerHTML=card+`<div class="trk-tools"><span class="trk-save">اكتملت بيانات <b class="num" id="dlvDone">${fmt(done)}</b> من <span class="num">${fmt(items.length)}</span></span><button class="btn primary" data-act="dlvPdf">كشف التوصيل للعميل PDF</button></div>
     <div class="list"><div class="tscroll"><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>المنتج</th><th>المنطقة</th><th>الموقع (اللوكيشن)</th><th>رقم التواصل</th><th>الوقت المناسب للتوصيل</th></tr></thead><tbody>${items.map((i,k)=>{const x=i.dlv||{},nm=esc(i.name),l=cleanLink(x.loc);
@@ -2885,6 +2908,7 @@ const ibanFmt=v=>ibanNorm(v).replace(/(.{4})(?=.)/g,"$1 ");
 function ibanOk(v){v=ibanNorm(v);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(v)||(v.startsWith("SA")&&!/^SA\d{22}$/.test(v)))return false;
   let r=0;for(const ch of v.slice(4)+v.slice(0,4)){const t=/\d/.test(ch)?ch:String(ch.charCodeAt(0)-55);for(const x of t)r=(r*10+ +x)%97;}return r===1;}
 async function saveBank(id,patch){
+  if(viewer())return false;
   const old=state.banks[id]||{},b={bank:old.bank||"",holder:old.holder||"",iban:old.iban||"",...patch};
   if(b.bank===(old.bank||"")&&b.holder===(old.holder||"")&&b.iban===(old.iban||""))return true;
   state.banks=Object.assign({},state.banks,{[id]:b});
@@ -2914,6 +2938,7 @@ $("viewFin").addEventListener("change",async e=>{const t=e.target,row=t.closest(
     it[t.dataset.lk]={url:l};touch(it.id+"|"+t.dataset.lk);renderFin();return;}
   if(t.dataset.up&&t.files&&t.files[0])await uploadFile(it,t.dataset.up,t.files[0],t.closest("label"));});
 async function uploadFile(it,k,file,lab){
+  if(viewer())return;
   if(!state.open.id){toast("احفظ الحملة أولًا، ثم ارفع الملف.");return;}
   if(!state.db||!state.db.files){toast("رفع الملفات يحتاج تسجيل الدخول بحساب الفريق.");return;}
   if(file.size>FILE_MAX){toast("حجم الملف أكبر من 10 ميجا.");return;}
@@ -2956,7 +2981,7 @@ function renderProds(){const el=$("prods"),ps=prodsOf();
   if(state.curProduct&&!ps.includes(state.curProduct))state.curProduct="";
   if(!state.curProduct&&ps.length)state.curProduct=ps[0];
   const cnt=p=>state.cart.filter(i=>i.product===p).length;
-  el.innerHTML=`<div class="prods-h"><span>منتجات الحملة</span>${ps.length?`<span>المؤثر الجديد يُضاف إلى <b>${esc(state.curProduct)}</b></span>`:`<span>مثلًا: ريفي، عطور، كيك</span>`}</div>
+  el.innerHTML=`<div class="prods-h"><span>منتجات الحملة</span>${viewer()?"":ps.length?`<span>المؤثر الجديد يُضاف إلى <b>${esc(state.curProduct)}</b></span>`:`<span>مثلًا: ريفي، عطور، كيك</span>`}</div>
     <div class="pchips">${ps.map(p=>`<span class="pchip${p===state.curProduct?" on":""}"><button type="button" data-act="pcur" data-p="${esc(p)}" aria-pressed="${p===state.curProduct}" title="المؤثرون الجدد يُضافون إلى ${esc(p)}">${esc(p)} <span class="c num">${cnt(p)}</span></button><button type="button" class="px" data-act="pdel" data-p="${esc(p)}" aria-label="حذف المنتج ${esc(p)}">${UI.x}</button></span>`).join("")}
     <form class="padd" data-act="padd"><input class="inp" name="p" maxlength="40" autocomplete="off" placeholder="${ps.length?"منتج آخر":"أضف منتجًا"}" aria-label="اسم منتج جديد"><button class="btn sm" type="submit">إضافة</button></form></div>`;}
 function renderPf(){const ps=prodsOf(),w=$("pfWrap");w.hidden=!ps.length;
@@ -3117,6 +3142,7 @@ const show=(el,msg)=>{el.textContent=msg||"";el.hidden=!msg;};
 if(!window.supabase){show($("gErr"),"تعذّر تحميل خدمة الدخول. تأكد من الإنترنت ثم حدّث الصفحة.");$("gGo").disabled=true;return;}
 const sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"inf-auth"}});
 let setup=false,me=null,connected=false;
+const ROLES={admin:"مدير",member:"فريق المؤثرين",viewer:"عضو"};
 window.__infMe=()=>me;
 
 // ---------- team database: the page's collection/doc store backed by the Supabase "docs" table ----------
@@ -3130,7 +3156,8 @@ function teamDb(){
   const soon=col=>{clearTimeout(timers.get(col));timers.set(col,setTimeout(()=>emit(col),150));};
   const newId=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const ref=(col,id)=>({id,
-    async set(data){const {error}=await sb.from("docs").upsert({collection:col,id,data,updated_at:new Date().toISOString(),updated_by:me&&me.username});if(error)throw error;soon(col);},
+    async set(data){const row={collection:col,id,data,updated_at:new Date().toISOString(),updated_by:me&&me.username},t=sb.from("docs");
+      const {error}=await(me&&me.role==="viewer"?t.insert(row):t.upsert(row));if(error)throw error;soon(col);},
     async delete(){const {error}=await sb.from("docs").delete().eq("collection",col).eq("id",id);if(error)throw error;soon(col);},
     onSnapshot(ok,err){return coll(col).onSnapshot(snap=>{const d=snap.docs.find(x=>x.id===id);ok({exists:!!d,data:()=>d&&d.data()});},err);}});
   const coll=col=>({doc:id=>ref(col,id||newId()),
@@ -3186,7 +3213,7 @@ async function enter(session){
   const email=(session.user.email||"").toLowerCase();
   const {data,error}=await sb.from("app_users").select("username,role").eq("email",email).maybeSingle();
   if(error||!data){await sb.auth.signOut();show($("gErr"),error?authErr(error):"لم يعد هذا المستخدم مسموحًا له بالدخول.");return;}
-  me=data;$("meName").textContent=me.username;$("meName").title=me.role==="admin"?"مسؤول":"عضو";
+  me=data;document.body.classList.toggle("viewer",me.role==="viewer");$("viewNote").hidden=me.role!=="viewer";$("meName").textContent=me.username;$("meName").title=ROLES[me.role]||"";
   $("openUsers").hidden=me.role!=="admin";
   document.body.classList.remove("locked");$("gate").hidden=true;$("gPass").value="";$("gPass2").value="";show($("gErr"));
   if(!connected&&window.__infConnect){connected=true;window.__infConnect(teamDb());}
@@ -3207,7 +3234,7 @@ async function loadUsers(){
   show($("uErr"));
   $("uList").innerHTML=data.map(u=>{const self=me&&u.username===me.username;
     return `<div class="urow" data-user="${esc(u.username)}"><span class="em">${esc(u.username)}${self?' <small style="color:var(--muted);font-weight:500">(أنت)</small>':""}</span>
-      <span class="role${u.role==="admin"?" admin":""}">${u.role==="admin"?"مسؤول":"عضو"}</span>
+      ${self?`<span class="role admin">${ROLES[u.role]||""}</span>`:`<select class="sel rsel" data-act="role" aria-label="صلاحية ${esc(u.username)}">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${u.role===k?" selected":""}>${l}</option>`).join("")}</select>`}
       <button class="btn sm ghost" data-act="pw">تغيير كلمة المرور</button>
       <button class="btn sm ghost danger" data-act="del"${self?" disabled title=\"لا يمكنك حذف نفسك\"":""}>حذف</button></div>`;}).join("");
 }
@@ -3225,13 +3252,18 @@ $("uForm").addEventListener("submit",async e=>{
     const r=await maker().auth.signUp({email:toEmail(user),password:pass});
     if(r.error){await sb.rpc("admin_undo_new_user",{target:user});throw r.error;}
     $("uMade").innerHTML=`أُنشئ المستخدم. أعطه هذه البيانات: <span>اسم المستخدم <code>${esc(user)}</code></span><span>كلمة المرور <code>${esc(pass)}</code></span>`;$("uMade").hidden=false;
-    $("uName").value="";$("uPass").value=genPass();$("uRole").value="member";loadUsers();
+    $("uName").value="";$("uPass").value=genPass();$("uRole").value="viewer";loadUsers();
   }catch(x){show($("uErr"),/^[؀-ۿ]/.test(x.message||"")?x.message:"تعذّرت الإضافة: "+authErr(x));}
   finally{b.disabled=false;b.textContent="إضافة مستخدم";}
 });
 function armed(btn,label,armedLabel){
   if(btn.dataset.armed&&Date.now()-btn.dataset.armed<3000){delete btn.dataset.armed;btn.textContent=label;return true;}
   btn.dataset.armed=Date.now();btn.textContent=armedLabel;setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=label;}},3000);return false;}
+$("uList").addEventListener("change",async e=>{const s=e.target.closest("[data-act=role]");if(!s)return;const user=s.closest(".urow").dataset.user;
+  show($("uErr"));show($("uMade"));s.disabled=true;
+  const {data,error}=await sb.from("app_users").update({role:s.value}).eq("username",user).select("username");s.disabled=false;
+  if(error||!data||!data.length){await loadUsers();return show($("uErr"),"تعذّر تغيير الصلاحية"+(error?": "+error.message:"."));}
+  $("uMade").textContent=`صلاحية ${user} الآن: ${ROLES[s.value]}. تظهر له بعد تحديث الصفحة.`;$("uMade").hidden=false;});
 $("uList").addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const row=b.closest(".urow"),user=row.dataset.user;
   if(b.dataset.act==="del"){if(!armed(b,"حذف","متأكد؟ اضغط مجددًا"))return;
