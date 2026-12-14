@@ -431,6 +431,18 @@ case 'export': {
   out($o);
 }
 
+// ---------- remove test rows, only while config has an import token ----------
+case 'maint_del': {
+  global $CFG;
+  $tok = (string)($CFG['import_token'] ?? '');
+  if ($tok === '' || !hash_equals($tok, (string)($_SERVER['HTTP_X_IMPORT'] ?? ''))) fail('not found', 404);
+  $b = body(); $n = 0;
+  foreach ($b['docs'] ?? [] as $d) { $q = db()->prepare("DELETE FROM inf_docs WHERE collection = ? AND id = ?"); $q->execute([(string)$d[0], (string)$d[1]]); $n += $q->rowCount(); }
+  foreach ($b['links'] ?? [] as $id) { $q = db()->prepare("DELETE FROM inf_links WHERE id = ?"); $q->execute([(string)$id]); $n += $q->rowCount(); }
+  foreach (COLS as $c) bump($c);
+  out(['deleted' => $n]);
+}
+
 default:
   fail('unknown action', 404);
 }

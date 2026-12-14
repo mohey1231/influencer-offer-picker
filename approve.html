@@ -274,5 +274,8 @@ function showDone(by){const n=counts();$("bar").hidden=true;
 })();
 })();
 </script>
+<script>/* a different approval link opened in the same tab: start over for that link */
+addEventListener("hashchange",()=>location.reload());
+</script>
 </body>
 </html>
