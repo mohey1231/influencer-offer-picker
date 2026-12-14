@@ -154,6 +154,10 @@ table.t .sel{min-width:96px}
 .promo{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
 .promo-h{display:grid;grid-template-columns:2fr 1.2fr 1fr 1fr auto;gap:10px;align-items:end}
 @media (max-width:760px){.promo-h{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+tr.late td{background:var(--danger-soft)}
+.promo h3{font-size:15px}.promo h3 small{font-weight:500;font-size:12px}
+tr.mbrow td{background:var(--sunken)}
+.mbk b{color:var(--accent)}
 .chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
 /* campaign head */
 .chead{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
@@ -200,7 +204,7 @@ table.t .sel{min-width:96px}
   <nav class="nav" id="nav">
     <button data-v="home" aria-current="page">الحملات</button>
     <button data-v="month">تقرير الشهر</button>
-    <button data-v="banks">الحسابات البنكية</button>
+    <button data-v="banks">قائمة المؤثرين والبنوك</button>
     <button data-v="access">الصلاحيات</button>
   </nav>
   <main id="view"></main>
@@ -243,9 +247,16 @@ const defaultRates=()=>[
   {id:uid("r"),label:"عمولة الترويج",rate:10,kind:"com"},
   {id:uid("r"),label:"عمولة التحويل الدولي",rate:2.75,kind:"cost"},
   {id:uid("r"),label:"ضريبة عمولة التحويل الدولي",rate:0.4125,kind:"cost"}];
-const newPromo=()=>({id:uid("p"),label:"",budget:null,from:"",to:"",outside:false,rates:defaultRates()});
+// Media Buyer: takes MB_COM% of OutMark's promotion commission, and MB_SVC% of the client price of each service sold with the promotion
+const MB_COM=30,MB_SVC=50;
+const PROMO_SVCS=["تركيب البيكسل","فتح حساب إعلاني","ربط كتالوج المنتجات","إعداد تتبع التحويلات","إدارة الحساب الإعلاني"];
+const mbOf=p=>{const v=num(p&&p.mb);return v==null?MB_COM:v;};
+const newPromo=()=>({id:uid("p"),label:"",budget:null,from:"",to:"",outside:false,mb:MB_COM,rates:defaultRates()});
+// payment schedule: when each instalment falls due on the client
+const PAY_ST=["باقي","تم"];
+const dayDiff=d=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(d||""))return null;return Math.round((Date.parse(d)-Date.parse(today()))/864e5);};
 const newCamp=o=>Object.assign({client:"",company:"",name:"",month:thisMonth(),campId:"",product:"",
-  inf:{},man:[],promo:[newPromo()],prod:[],other:[],quote:{inf:null,promo:null,prod:null,other:null},bills:[],notes:"",
+  inf:{},man:[],promo:[newPromo()],psvc:[],mbName:"",prod:[],other:[],quote:{inf:null,promo:null,prod:null,other:null},bills:[],sched:[],contract:null,notes:"",
   createdAt:Date.now(),updatedAt:Date.now()},o||{});
 
 // ---------- state ----------
@@ -323,9 +334,13 @@ function infRows(c){
       baseCost:num(it.cost),baseSell:num(it.sell),cost:f.cost!=null?f.cost:num(it.cost),sell:f.sell!=null?f.sell:num(it.sell),
       costEd:f.cost!=null,sellEd:f.sell!=null,t:f.t||"لا",inv:f.inv||"بدون فاتورة",sup:f.sup||"مباشر",bankKey:it.id,posted:!!it.posted});}
   for(const m of c.man)rows.push({key:m.id,linked:false,date:m.date||"",name:m.name||"",platform:m.platform||"",cost:num(m.cost),sell:num(m.sell),
-    t:m.t||"لا",inv:m.inv||"بدون فاتورة",sup:m.sup||"مباشر",bankKey:"m|"+(m.name||"").trim()});
+    t:m.t||"لا",inv:m.inv||"بدون فاتورة",sup:m.sup||"مباشر",bankKey:nameKey(m.name)});
   return rows;
 }
+// one bank account per influencer name, shared by every campaign that has that name
+const normName=s=>String(s||"").replace(/[‏‎]/g,"").replace(/\s+/g," ").trim();
+function nameKey(n){n=normName(n);
+  const hit=Object.keys(S.banks).find(k=>k.startsWith("m|")&&normName(k.slice(2))===n);return hit||"m|"+n;}
 function promoCalc(p){
   const B=num(p.budget)||0,rates=p.rates||[];
   const com=rates.filter(r=>r.kind==="com"),cst=rates.filter(r=>r.kind!=="com");
@@ -335,12 +350,29 @@ function promoCalc(p){
     cost=net+cst.reduce((s,r)=>s+amt[r.id],0);sell=B;margin=com.reduce((s,r)=>s+amt[r.id],0);}
   else{factor=1+sumR(cst);net=B/factor;cst.forEach(r=>amt[r.id]=net*(num(r.rate)||0)/100);com.forEach(r=>amt[r.id]=B*(num(r.rate)||0)/100);
     cost=B;margin=com.reduce((s,r)=>s+amt[r.id],0);sell=B+margin;}
-  return {B,factor,net,amt,cost,sell,margin};
+  // the Media Buyer's share comes out of OutMark's commission: a cost, so the margin is what is left
+  const comGross=margin,mbPct=mbOf(p),mb=comGross*mbPct/100;cost+=mb;margin=comGross-mb;
+  return {B,factor,net,amt,cost,sell,margin,comGross,mbPct,mb};
 }
+const svcCalc=s=>{const sell=num(s.sell)||0,sh=num(s.share),pctv=sh==null?MB_SVC:sh,mb=sell*pctv/100;return {sell,pct:pctv,mb,om:sell-mb};};
+// payment schedule: amount = % of the contract value (the % wins) or typed by hand
+function schedCalc(c,k){
+  const base=num(c.contract)!=null?num(c.contract):r2(k.tot.sell*1.15);
+  const rows=(c.sched||[]).map(s=>{const p=num(s.pct),amount=p!=null?r2(base*p/100):num(s.amount),d=dayDiff(s.due),paid=s.status==="تم";
+    return {s,amount,d,paid,late:!paid&&d!=null&&d<0,soon:!paid&&d!=null&&d>=0&&d<=7};});
+  const total=rows.reduce((a,r)=>a+(r.amount||0),0),paid=rows.filter(r=>r.paid).reduce((a,r)=>a+(r.amount||0),0);
+  const next=rows.filter(r=>!r.paid&&r.d!=null).sort((a,b)=>a.d-b.d)[0]||null;
+  return {base,rows,total,paid,left:total-paid,late:rows.filter(r=>r.late),next};
+}
+function dueTxt(r){if(r.paid)return{t:"مدفوعة",c:"ok"};if(r.d==null)return{t:"بدون تاريخ",c:""};
+  if(r.d<0)return{t:`متأخرة ${fmt(-r.d)} يوم`,c:"bad"};if(r.d===0)return{t:"تحل اليوم",c:"warn"};return{t:`تحل بعد ${fmt(r.d)} يوم`,c:r.d<=7?"warn":"acc"};}
 const lineSum=rows=>rows.reduce((a,r)=>({cost:a.cost+(num(r.cost)||0),sell:a.sell+(num(r.sell)||0)}),{cost:0,sell:0});
 function calc(c){
   const ir=infRows(c),inf=lineSum(ir);
-  const pr=c.promo.map(promoCalc),promo={cost:pr.reduce((s,x)=>s+x.cost,0),sell:pr.reduce((s,x)=>s+x.sell,0)};
+  const pr=c.promo.map(promoCalc),sv=(c.psvc||[]).map(svcCalc);
+  const svc={sell:sv.reduce((a,x)=>a+x.sell,0),mb:sv.reduce((a,x)=>a+x.mb,0)};svc.om=svc.sell-svc.mb;
+  const promo={cost:pr.reduce((s,x)=>s+x.cost,0)+svc.mb,sell:pr.reduce((s,x)=>s+x.sell,0)+svc.sell};
+  const mbDue=pr.reduce((s,x)=>s+x.mb,0)+svc.mb;
   const prod=lineSum(c.prod),other=lineSum(c.other);
   const sec={inf,promo,prod,other};for(const k in sec)sec[k].margin=sec[k].sell-sec[k].cost;
   const tot={cost:inf.cost+promo.cost+prod.cost+other.cost,sell:inf.sell+promo.sell+prod.sell+other.sell};tot.margin=tot.sell-tot.cost;
@@ -349,7 +381,7 @@ function calc(c){
   const q=c.quote||{},quoteTot=["inf","promo","prod","other"].reduce((s,k)=>s+(num(q[k])||0),0);
   const billed=c.bills.filter(b=>b.kind!=="مطالبة").reduce((s,b)=>s+(num(b.amount)||0),0);
   const collected=c.bills.filter(b=>b.kind!=="مطالبة"&&b.status==="تم").reduce((s,b)=>s+(num(b.amount)||0),0);
-  return {ir,pr,sec,tot,owed,owedN,invWait,quoteTot,billed,collected};
+  const k={ir,pr,sv,svc,mbDue,sec,tot,owed,owedN,invWait,quoteTot,billed,collected};k.sch=schedCalc(c,k);return k;
 }
 const ratio=(m,s)=>s?m/s:null;
 const mcls=n=>n>0?"m-pos":n<0?"m-neg":"";
@@ -384,7 +416,10 @@ function homeHtml(){
     <div class="kpi"><div class="k">التكلفة</div><div class="v num">${fmt(r2(T.cost))}</div><div class="s">ر.س</div></div>
     <div class="kpi ${M>=0?"good":"bad"}"><div class="k">صافي الدخل</div><div class="v num">${fmt(r2(M))}</div><div class="s">نسبة الهامش ${pct(ratio(M,T.sell))}</div></div>
     <div class="kpi ${T.owed?"bad":""}"><div class="k">مستحق للمؤثرين ولم يُحوَّل</div><div class="v num">${fmt(r2(T.owed))}</div><div class="s">فواتير غير مستلمة: ${fmt(T.inv)}</div></div>
+    ${(()=>{const d=allDues(S.camps),late=d.filter(x=>x.r.late),soon=d.filter(x=>!x.r.late&&x.r.d!=null&&x.r.d<=30),sum=a=>a.reduce((t,x)=>t+(x.r.amount||0),0);
+      return `<div class="kpi ${late.length?"bad":""}"><div class="k">دفعات العملاء</div><div class="v num">${fmt(r2(sum(soon)))}</div><div class="s">تحل خلال 30 يومًا (${fmt(soon.length)})${late.length?` · <b>متأخرة ${fmt(late.length)}: ${fmt(r2(sum(late)))}</b>`:""}</div></div>`;})()}
   </div>
+  ${duesCard(allDues(S.camps).filter(x=>x.r.d!=null&&x.r.d<=30),"دفعات تحل خلال 30 يومًا أو متأخرة")}
   <div class="card">
     <div class="row">
       <input class="inp grow" id="hq" placeholder="بحث باسم العميل أو الحملة" value="${esc(S.q)}" style="max-width:340px">
@@ -406,7 +441,8 @@ function campCard(c,k){
     ${k.quoteTot?`<div><div class="row" style="justify-content:space-between;font-size:12px;color:var(--muted)"><span>من ميزانية العميل</span><span class="num">${fmt(r2(k.tot.sell))} / ${fmt(k.quoteTot)}</span></div>
       <div class="bar${used>1?" over":""}"><i style="width:${Math.min(100,(used||0)*100)}%"></i></div></div>`:""}
     <div class="row">${k.owedN?`<span class="pill bad">${fmt(k.owedN)} تحويل باقٍ</span>`:k.ir.length?`<span class="pill ok">كل التحويلات تمت</span>`:""}
-      ${k.invWait?`<span class="pill warn">${fmt(k.invWait)} فاتورة غير مستلمة</span>`:""}</div>
+      ${k.invWait?`<span class="pill warn">${fmt(k.invWait)} فاتورة غير مستلمة</span>`:""}
+      ${k.sch.late.length?`<span class="pill bad">${fmt(k.sch.late.length)} دفعة متأخرة</span>`:k.sch.next?`<span class="pill ${dueTxt(k.sch.next).c}">الدفعة القادمة ${esc(k.sch.next.s.due)}</span>`:""}</div>
   </button>`;
 }
 
@@ -447,11 +483,12 @@ function infSection(c,k){
   const ic=infCampOf(c),s=k.sec.inf;
   return `<div class="card"><h2><span class="no">أولًا</span>المؤثرين<span class="pill">${fmt(k.ir.length)}</span>
     <span class="end"><button class="btn sm" data-act="addman">+ سطر يدوي</button></span></h2>
-    <p class="hint">${ic?`المؤثرون يأتون تلقائيًا من حملة «${esc(ic.name)}» في منصة المؤثرين: التاريخ (تاريخ الإعلان) والاسم والمنصة والسعرين. التكلفة = سعر أوت مارك، وسعر البيع = سعر العميل. تعديل السعر هنا يخص الإدارة المالية فقط ويظهر بلون مختلف.`:"أضف المؤثرين من «+ سطر يدوي»: التاريخ والاسم والمنصة والتكلفة وسعر البيع."}</p>
+    <p class="hint">${ic?`المؤثرون يأتون تلقائيًا من حملة «${esc(ic.name)}» في منصة المؤثرين: التاريخ (تاريخ الإعلان) والاسم والمنصة والسعرين. التكلفة = سعر أوت مارك، وسعر البيع = سعر العميل. تعديل السعر هنا يخص الإدارة المالية فقط ويظهر بلون مختلف.`:"أضف المؤثرين من «+ سطر يدوي»: التاريخ والاسم والمنصة والتكلفة وسعر البيع. اختر الاسم من القائمة فيظهر حسابه البنكي تلقائيًا (يُسجَّل مرة واحدة في «قائمة المؤثرين»)."}</p>
     <div class="filt">${[["all","الكل"],["owed","لم يُحوَّل ("+k.owedN+")"],["inv","فاتورة غير مستلمة ("+k.invWait+")"]].map(([v,l])=>`<button class="chip" data-inff="${v}" aria-pressed="${f===v}">${l}</button>`).join("")}</div>
     <div class="tw"><table class="t"><thead><tr><th>التاريخ</th><th>المؤثر</th><th>المنصة</th><th class="n">التكلفة</th><th class="n">سعر البيع</th><th class="n">الهامش</th><th>التحويل</th><th>الفاتورة</th><th>المورد</th><th>البنك</th><th></th></tr></thead>
     <tbody>${rows.map(r=>infRow(r)).join("")||`<tr><td colspan="11" class="empty">لا يوجد مؤثرون${f!=="all"?" بهذا الفلتر":""}.</td></tr>`}</tbody>
     <tfoot><tr><td colspan="3">الإجمالي</td><td class="n num" data-o="inf-cost">${fmt(r2(s.cost))}</td><td class="n num" data-o="inf-sell">${fmt(r2(s.sell))}</td><td class="n num" data-o="inf-margin">${fmt(r2(s.margin))}</td><td colspan="5">نسبة الدخل من المؤثرين: <span class="num" data-o="inf-ratio">${pct(ratio(s.margin,s.sell))}</span></td></tr></tfoot></table></div>
+    <datalist id="infNames">${allInfluencers().map(e=>`<option value="${esc(e.name)}">`).join("")}</datalist>
     <datalist id="supList">${[...new Set(SUPPLIERS.concat(...S.camps.map(x=>infRows(x).map(r=>r.sup))))].filter(Boolean).map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
   </div>`;
 }
@@ -460,7 +497,7 @@ function infRow(r){
   const id=esc(r.key);
   return `<tr data-row="${id}" data-linked="${r.linked?1:0}">
     <td class="dt">${r.linked?`<span class="num">${esc(r.date)||"—"}</span>`:`<input class="inp d" type="date" data-mf="date" value="${esc(r.date)}">`}</td>
-    <td class="nm">${r.linked?`<b>${esc(r.name)}</b><div class="src">من منصة المؤثرين${r.posted?" · تم الإعلان":""}</div>`:`<input class="inp w" data-mf="name" value="${esc(r.name)}" placeholder="اسم المؤثر">`}</td>
+    <td class="nm">${r.linked?`<b>${esc(r.name)}</b><div class="src">من منصة المؤثرين${r.posted?" · تم الإعلان":""}</div>`:`<input class="inp w" data-mf="name" list="infNames" value="${esc(r.name)}" placeholder="اسم المؤثر">`}</td>
     <td>${r.linked?`<span class="plat ${platCls(r.platform)}">${esc(r.platform||"—")}</span>`:`<input class="inp" data-mf="platform" list="platList" value="${esc(r.platform)}" style="min-width:90px"><datalist id="platList"><option value="سناب"><option value="تيك توك"></datalist>`}</td>
     <td class="n"><input class="inp n${r.costEd?" edited":""}" inputmode="decimal" data-mf="cost" value="${r.cost??""}" ${r.costEd?`title="السعر في منصة المؤثرين: ${fmt(r.baseCost)} (امسح الخانة للرجوع إليه)"`:""}></td>
     <td class="n"><input class="inp n${r.sellEd?" edited":""}" inputmode="decimal" data-mf="sell" value="${r.sell??""}" ${r.sellEd?`title="السعر في منصة المؤثرين: ${fmt(r.baseSell)} (امسح الخانة للرجوع إليه)"`:""}></td>
@@ -468,16 +505,30 @@ function infRow(r){
     <td><select class="sel" data-st data-mf="t">${opt(TRANSFER,r.t)}</select></td>
     <td><select class="sel" data-st data-mf="inv">${opt(INVOICE,r.inv)}</select></td>
     <td><input class="inp" list="supList" data-mf="sup" value="${esc(r.sup)}" style="min-width:90px"></td>
-    <td><button class="bankbtn${hasBank?" has":""}" data-bank="${esc(r.bankKey)}" data-bname="${esc(r.name)}">${hasBank?"✓ الآيبان":"+ بنك"}</button></td>
+    <td><button class="bankbtn${hasBank?" has":""}" data-bank="${esc(r.bankKey)}" data-bname="${esc(r.name)}">${hasBank?"✓ "+esc(b.bank||"الآيبان"):"+ بنك"}</button></td>
     <td>${r.linked?"":`<button class="x" data-delman="${id}" title="حذف السطر" aria-label="حذف السطر">×</button>`}</td></tr>`;
 }
 function promoSection(c,k){
   const s=k.sec.promo;
   return `<div class="card"><h2><span class="no">ثانيًا</span>الترويج الممول<span class="end"><button class="btn sm" data-act="addpromo">+ ترويج آخر</button></span></h2>
   <p class="hint">الميزانية المستهدفة من العميل لا تُشحن كلها في المنصة: نرجع للمبلغ الصافي بالمعامل (1 + مجموع النسب)، ثم تُضاف عليه الضريبة والعمولات فيصل المجموع إلى الميزانية. النسب تختلف من حملة لأخرى، فعدّلها هنا.</p>
+  <label class="fld" style="max-width:320px">اسم الميديا باير<input class="inp" data-f="mbName" value="${esc(c.mbName||"")}" placeholder="من يدير الحملة الإعلانية"></label>
   ${c.promo.map((p,i)=>promoBlock(p,k.pr[i],c.promo.length>1)).join("")||`<p class="empty">لا يوجد ترويج ممول في هذه الحملة.</p>`}
-  <div class="factor"><div><small>تكلفة الترويج</small><b class="num" data-o="promo-cost">${fmt(r2(s.cost))}</b></div><div><small>سعر البيع</small><b class="num" data-o="promo-sell">${fmt(r2(s.sell))}</b></div><div><small>الهامش (العمولة)</small><b class="num m-pos" data-o="promo-margin">${fmt(r2(s.margin))}</b></div></div>
+  ${svcBlock(c,k)}
+  <div class="factor"><div><small>تكلفة الترويج (شاملة حصة الميديا باير)</small><b class="num" data-o="promo-cost">${fmt(r2(s.cost))}</b></div><div><small>سعر البيع</small><b class="num" data-o="promo-sell">${fmt(r2(s.sell))}</b></div><div><small>هامش أوت مارك</small><b class="num m-pos" data-o="promo-margin">${fmt(r2(s.margin))}</b></div><div class="mbk"><small>مستحق للميديا باير</small><b class="num" data-o="promo-mb">${fmt(r2(k.mbDue))}</b></div></div>
   </div>`;
+}
+function svcBlock(c,k){
+  const rows=c.psvc||[];
+  return `<div class="promo svc"><div class="row"><h3 class="grow">خدمات مع الترويج<small class="muted"> · بيكسلات، فتح حسابات… نصيب الميديا باير ${MB_SVC}% من سعر العميل، والباقي لأوت مارك</small></h3><button class="btn sm" data-act="addsvc">+ خدمة</button></div>
+  <div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>الخدمة</th><th class="n">سعر العميل</th><th class="n">نسبة الميديا باير %</th><th class="n">حصة الميديا باير</th><th class="n">حصة أوت مارك</th><th></th></tr></thead><tbody>
+  ${rows.map((s,i)=>{const x=k.sv[i];return `<tr data-svc="${esc(s.id)}"><td><input class="inp w" data-sf="desc" list="svcList" value="${esc(s.desc)}" placeholder="مثال: تركيب البيكسل"></td>
+    <td class="n"><input class="inp n" inputmode="decimal" data-sf="sell" value="${s.sell??""}"></td>
+    <td class="n"><input class="inp n" inputmode="decimal" data-sf="share" value="${s.share??MB_SVC}" style="min-width:70px;width:80px"></td>
+    <td class="n num" data-o="smb">${fmt(r2(x.mb))}</td><td class="n num m-pos" data-o="som">${fmt(r2(x.om))}</td>
+    <td><button class="x" data-delsvc title="حذف الخدمة" aria-label="حذف الخدمة">×</button></td></tr>`;}).join("")||`<tr><td colspan="6" class="empty" style="padding:14px">لا توجد خدمات مع الترويج في هذه الحملة.</td></tr>`}
+  </tbody>${rows.length?`<tfoot><tr><td>الإجمالي</td><td class="n num" data-o="svc-sell">${fmt(r2(k.svc.sell))}</td><td></td><td class="n num" data-o="svc-mb">${fmt(r2(k.svc.mb))}</td><td class="n num" data-o="svc-om">${fmt(r2(k.svc.om))}</td><td></td></tr></tfoot>`:""}</table></div>
+  <datalist id="svcList">${PROMO_SVCS.map(o=>`<option value="${o}">`).join("")}</datalist></div>`;
 }
 function promoBlock(p,x,canDel){
   return `<div class="promo" data-promo="${esc(p.id)}">
@@ -495,7 +546,11 @@ function promoBlock(p,x,canDel){
       <td class="n"><input class="inp n" inputmode="decimal" list="ratePresets" data-rf="rate" value="${r.rate??""}" style="min-width:80px"></td>
       <td><select class="sel" data-rf="kind"><option value="cost"${r.kind!=="com"?" selected":""}>تكلفة</option><option value="com"${r.kind==="com"?" selected":""}>عمولة أوت مارك (هامش)</option></select></td>
       <td class="n num" data-o="amt">${fmt(r2(x.amt[r.id]))}</td><td><button class="x" data-delrate title="حذف النسبة" aria-label="حذف النسبة">×</button></td></tr>`).join("")}
-    </tbody><tfoot><tr><td>المجموع</td><td class="n num" data-o="rsum">${fmtF((x.factor-1)*100)}%</td><td>المعامل <span class="num" data-o="factor">${fmtF(x.factor)}</span></td><td class="n num" data-o="ptotal">${fmt(r2(p.outside?x.B+x.margin:x.B))}</td><td></td></tr></tfoot></table></div>
+    <tr class="mbrow"><td><b>عمولة الميديا باير</b><div class="src">من عمولة أوت مارك <span class="num" data-o="comg">${fmt(r2(x.comGross))}</span></div></td>
+      <td class="n"><input class="inp n" inputmode="decimal" data-pf="mb" value="${mbOf(p)}" style="min-width:80px" aria-label="نسبة الميديا باير من العمولة"></td>
+      <td class="muted">% من العمولة (تكلفة)</td><td class="n num" data-o="mb">${fmt(r2(x.mb))}</td><td></td></tr>
+    <tr class="mbrow"><td><b>صافي عمولة أوت مارك</b></td><td></td><td class="muted">الهامش</td><td class="n num m-pos" data-o="omc">${fmt(r2(x.margin))}</td><td></td></tr>
+    </tbody><tfoot><tr><td>المجموع</td><td class="n num" data-o="rsum">${fmtF((x.factor-1)*100)}%</td><td>المعامل <span class="num" data-o="factor">${fmtF(x.factor)}</span></td><td class="n num" data-o="ptotal">${fmt(r2(x.sell))}</td><td></td></tr></tfoot></table></div>
     <button class="btn sm ghost" data-addrate style="margin-top:8px">+ نسبة</button>
   </div>`;
 }
@@ -544,7 +599,7 @@ function budgetSection(c,k){
   </tbody></table></div></div>`;
 }
 function billsSection(c,k){
-  return `<div class="card"><h2><span class="no">ثامنًا</span>الفواتير والمطالبات<span class="end"><button class="btn sm" data-act="addbill">+ فاتورة أو مطالبة</button></span></h2>
+  return `<div class="card"><h2><span class="no">ثامنًا</span>الفواتير والمطالبات وجدول الدفعات<span class="end"><button class="btn sm" data-act="addbill">+ فاتورة أو مطالبة</button></span></h2>
   <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>النوع</th><th>الرقم</th><th>التاريخ</th><th class="n">المبلغ</th><th>الحالة</th><th>ملاحظات</th><th></th></tr></thead><tbody>
   ${c.bills.map(b=>`<tr data-bill="${esc(b.id)}"><td><select class="sel" data-bf="kind">${opt(["فاتورة","مطالبة"],b.kind||"فاتورة")}</select></td>
     <td><input class="inp" data-bf="no" value="${esc(b.no)}" style="min-width:90px;direction:ltr"></td>
@@ -553,8 +608,38 @@ function billsSection(c,k){
     <td><select class="sel" data-st data-bf="status">${opt(BILL_STATUS,b.status||"باقي")}</select></td>
     <td><input class="inp w" data-bf="note" value="${esc(b.note)}"></td>
     <td><button class="x" data-delbill title="حذف" aria-label="حذف">×</button></td></tr>`).join("")||`<tr><td colspan="7" class="empty">لا توجد فواتير بعد.</td></tr>`}
-  </tbody><tfoot><tr><td colspan="3">المفوتر <span class="num" data-o="bl-billed">${fmt(r2(k.billed))}</span> من الإيرادات <span class="num">${fmt(r2(k.tot.sell))}</span></td><td class="n num" data-o="bl-col">${fmt(r2(k.collected))}</td><td colspan="3">محصّل · الباقي <span class="num" data-o="bl-rem">${fmt(r2(k.billed-k.collected))}</span></td></tr></tfoot></table></div></div>`;
+  </tbody><tfoot><tr><td colspan="3">المفوتر <span class="num" data-o="bl-billed">${fmt(r2(k.billed))}</span> من الإيرادات <span class="num">${fmt(r2(k.tot.sell))}</span></td><td class="n num" data-o="bl-col">${fmt(r2(k.collected))}</td><td colspan="3">محصّل · الباقي <span class="num" data-o="bl-rem">${fmt(r2(k.billed-k.collected))}</span></td></tr></tfoot></table></div>
+  ${schedBlock(c,k)}</div>`;
 }
+function schedBlock(c,k){
+  const x=k.sch,diff=r2(x.total-x.base);
+  return `<div class="promo sched" id="sched"><div class="row"><h3 class="grow">جدول الدفعات<small class="muted"> · متى تحل كل دفعة على العميل</small></h3>
+    <button class="btn sm ghost" data-act="split2">دفعتان 50/50</button><button class="btn sm ghost" data-act="split3">3 دفعات</button><button class="btn sm" data-act="addsch">+ دفعة</button></div>
+  <div class="chead" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+    <label class="fld">قيمة العقد شاملة الضريبة<input class="inp" inputmode="decimal" data-f="contract" value="${c.contract??""}" placeholder="${fmt(r2(k.tot.sell*1.15))} (الإيرادات + 15%)" style="direction:ltr;text-align:end"></label>
+    <div class="factor" style="margin:0;align-self:end"><div><small>مجموع الدفعات</small><b class="num" data-o="sc-total">${fmt(r2(x.total))}</b></div><div><small>المدفوع</small><b class="num m-pos" data-o="sc-paid">${fmt(r2(x.paid))}</b></div><div><small>الباقي على العميل</small><b class="num" data-o="sc-left">${fmt(r2(x.left))}</b></div></div>
+  </div>
+  <p class="hint" data-o="sc-warn"${x.rows.length&&Math.abs(diff)>=1?"":" hidden"}>${x.rows.length&&Math.abs(diff)>=1?(diff<0?`مجموع الدفعات أقل من قيمة العقد بـ ${fmt(-diff)} ر.س`:`مجموع الدفعات أكبر من قيمة العقد بـ ${fmt(diff)} ر.س`):""}</p>
+  <div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>الدفعة</th><th class="n">النسبة %</th><th class="n">المبلغ</th><th>تاريخ الاستحقاق</th><th>الموعد</th><th>الحالة</th><th>تاريخ الدفع</th><th>رقم الفاتورة</th><th></th></tr></thead><tbody>
+  ${x.rows.map(r=>{const s=r.s,dt=dueTxt(r);return `<tr data-sch="${esc(s.id)}" class="${r.late?"late":""}"><td><input class="inp w" data-cf="label" value="${esc(s.label)}" placeholder="مثال: الدفعة الأولى"></td>
+    <td class="n"><input class="inp n" inputmode="decimal" data-cf="pct" value="${s.pct??""}" style="min-width:70px;width:80px" placeholder="—"></td>
+    <td class="n">${s.pct!=null&&s.pct!==""?`<span class="num" data-o="sa">${fmt(r.amount)}</span>`:`<input class="inp n" inputmode="decimal" data-cf="amount" value="${s.amount??""}">`}</td>
+    <td><input class="inp d" type="date" data-cf="due" value="${esc(s.due)}"></td>
+    <td><span class="pill ${dt.c}">${esc(dt.t)}</span></td>
+    <td><select class="sel" data-st data-cf="status">${opt(PAY_ST,s.status||"باقي")}</select></td>
+    <td>${r.paid?`<input class="inp d" type="date" data-cf="paidOn" value="${esc(s.paidOn)}">`:`<span class="muted">—</span>`}</td>
+    <td><input class="inp" data-cf="billNo" value="${esc(s.billNo)}" style="min-width:90px;direction:ltr"></td>
+    <td><button class="x" data-delsch title="حذف الدفعة" aria-label="حذف الدفعة">×</button></td></tr>`;}).join("")||`<tr><td colspan="9" class="empty" style="padding:14px">لا توجد دفعات. أضف دفعة، أو قسّم العقد على دفعتين أو ثلاث.</td></tr>`}
+  </tbody></table></div></div>`;
+}
+function duesCard(list,title){if(!list.length)return"";
+  return `<div class="card"><h2>${title}<span class="pill ${list.some(x=>x.r.late)?"bad":"warn"}">${fmt(list.length)}</span></h2>
+  <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>العميل</th><th>الحملة</th><th>الدفعة</th><th class="n">المبلغ</th><th>تاريخ الاستحقاق</th><th>الموعد</th><th>رقم الفاتورة</th></tr></thead><tbody>
+  ${list.map(({c,r})=>{const dt=dueTxt(r);return `<tr class="${r.late?"late":""}"><td><button class="back" data-open="${esc(c.id)}" data-go="sched">${esc(c.client||"بدون عميل")}</button></td><td>${esc(c.name)}</td><td>${esc(r.s.label)}</td><td class="n num">${fmt(r.amount)}</td><td class="num">${esc(r.s.due||"—")}</td><td><span class="pill ${dt.c}">${esc(dt.t)}</span></td><td class="num">${esc(r.s.billNo||"—")}</td></tr>`;}).join("")}
+  </tbody><tfoot><tr><td colspan="3">الإجمالي</td><td class="n num">${fmt(r2(list.reduce((t,x)=>t+(x.r.amount||0),0)))}</td><td colspan="3"></td></tr></tfoot></table></div></div>`;}
+// instalments due across all campaigns (home + monthly report)
+function allDues(camps){const out=[];for(const c of camps){const k=calc(c);for(const r of k.sch.rows)if(!r.paid)out.push({c,r});}
+  return out.sort((a,b)=>(a.r.d??1e9)-(b.r.d??1e9));}
 
 // update totals in place so typing never loses focus
 function refreshCalc(){
@@ -572,9 +657,18 @@ function refreshCalc(){
   set("bl-billed",fmt(r2(k.billed)));set("bl-col",fmt(r2(k.collected)));set("bl-rem",fmt(r2(k.billed-k.collected)));
   c.promo.forEach((p,i)=>{const x=k.pr[i],blk=v.querySelector(`[data-promo="${CSS.escape(p.id)}"]`);if(!blk)return;
     const s=(o,t)=>{const el=blk.querySelector(`[data-o="${o}"]`);if(el)el.textContent=t;};
-    s("net",fmt(r2(x.net)));s("rsum",fmtF((x.factor-1)*100)+"%");s("factor",fmtF(x.factor));s("ptotal",fmt(r2(p.outside?x.B+x.margin:x.B)));
+    s("net",fmt(r2(x.net)));s("rsum",fmtF((x.factor-1)*100)+"%");s("factor",fmtF(x.factor));s("ptotal",fmt(r2(x.sell)));
     blk.querySelectorAll("[data-rate]").forEach(tr=>{const el=tr.querySelector('[data-o="amt"]');if(el)el.textContent=fmt(r2(x.amt[tr.dataset.rate]));});});
-  set("promo-cost",fmt(r2(k.sec.promo.cost)));set("promo-sell",fmt(r2(k.sec.promo.sell)));set("promo-margin",fmt(r2(k.sec.promo.margin)));
+  set("promo-cost",fmt(r2(k.sec.promo.cost)));set("promo-sell",fmt(r2(k.sec.promo.sell)));set("promo-margin",fmt(r2(k.sec.promo.margin)));set("promo-mb",fmt(r2(k.mbDue)));
+  c.promo.forEach((p,i)=>{const x=k.pr[i],blk=v.querySelector(`[data-promo="${CSS.escape(p.id)}"]`);if(!blk)return;
+    const s=(o,t)=>{const el=blk.querySelector(`[data-o="${o}"]`);if(el)el.textContent=t;};s("comg",fmt(r2(x.comGross)));s("mb",fmt(r2(x.mb)));s("omc",fmt(r2(x.margin)));});
+  (c.psvc||[]).forEach((s,i)=>{const tr=v.querySelector(`[data-svc="${CSS.escape(s.id)}"]`);if(!tr)return;const x=k.sv[i];
+    tr.querySelector('[data-o="smb"]').textContent=fmt(r2(x.mb));tr.querySelector('[data-o="som"]').textContent=fmt(r2(x.om));});
+  set("svc-sell",fmt(r2(k.svc.sell)));set("svc-mb",fmt(r2(k.svc.mb)));set("svc-om",fmt(r2(k.svc.om)));
+  const x=k.sch,diff=r2(x.total-x.base);set("sc-total",fmt(r2(x.total)));set("sc-paid",fmt(r2(x.paid)));set("sc-left",fmt(r2(x.left)));
+  x.rows.forEach(r=>{const tr=v.querySelector(`[data-sch="${CSS.escape(r.s.id)}"]`),el=tr&&tr.querySelector('[data-o="sa"]');if(el)el.textContent=fmt(r.amount);});
+  const w=v.querySelector('[data-o="sc-warn"]');if(w){const on=x.rows.length&&Math.abs(diff)>=1;w.hidden=!on;w.textContent=on?(diff<0?`مجموع الدفعات أقل من قيمة العقد بـ ${fmt(-diff)} ر.س`:`مجموع الدفعات أكبر من قيمة العقد بـ ${fmt(diff)} ر.س`):"";}
+  const ci=v.querySelector('[data-f="contract"]');if(ci)ci.placeholder=`${fmt(r2(k.tot.sell*1.15))} (الإيرادات + 15%)`;
 }
 function rowMargin(tr,cost,sell){const el=tr.querySelector('[data-o="m"]');if(!el)return;const m=(num(sell)||0)-(num(cost)||0);el.textContent=fmt(r2(m));el.className="n num "+mcls(m);}
 const saveCur=ms=>{const c=cur();if(c)queueSave("camps",c.id,c,ms);};
@@ -615,6 +709,14 @@ function monthHtml(){
     </tbody><tfoot><tr><td>الإجمالي</td><td class="n num" data-o="expT">${fmt(r2(expT))}</td><td></td></tr></tfoot></table></div></div>
   </div>
   <div style="height:14px"></div>
+  ${(()=>{const d=[];for(const c of S.camps){const k=calc(c);for(const r of k.sch.rows)if((r.s.due||"").slice(0,7)===m||(r.late&&(r.s.due||"").slice(0,7)<m))d.push({c,r});}
+    d.sort((a,b)=>(a.r.s.due||"").localeCompare(b.r.s.due||""));
+    return d.length?duesCard(d,"دفعات العملاء المستحقة في "+esc(monthName(m))+" (والمتأخرة قبله)").replace("<h2>","<h2>"):`<div class="card"><h2>دفعات العملاء</h2><p class="empty" style="padding:14px">لا توجد دفعات تحل في هذا الشهر.</p></div>`;})()}
+  ${(()=>{const rows=camps.map((c,i)=>({c,k:ks[i]})).filter(x=>x.k.mbDue>0);if(!rows.length)return"";
+    const com=x=>x.k.pr.reduce((t,p)=>t+p.mb,0);
+    return `<div class="card"><h2>مستحقات الميديا باير</h2><div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>العميل</th><th>الميديا باير</th><th class="n">من عمولة الترويج</th><th class="n">من الخدمات</th><th class="n">الإجمالي</th></tr></thead><tbody>
+    ${rows.map(x=>`<tr><td>${esc(x.c.client)}</td><td>${esc(x.c.mbName||"—")}</td><td class="n num">${fmt(r2(com(x)))}</td><td class="n num">${fmt(r2(x.k.svc.mb))}</td><td class="n num">${fmt(r2(x.k.mbDue))}</td></tr>`).join("")}
+    </tbody><tfoot><tr><td colspan="4">الإجمالي</td><td class="n num">${fmt(r2(rows.reduce((t,x)=>t+x.k.mbDue,0)))}</td></tr></tfoot></table></div></div>`;})()}
   <div class="card"><h2>مستحقات المؤثرين التي لم تُحوَّل<span class="pill bad">${fmt(owed.length)}</span></h2>
     <div class="tw" style="margin-top:10px"><table class="t"><thead><tr><th>العميل</th><th>المؤثر</th><th>المنصة</th><th class="n">التكلفة</th><th>الفاتورة</th><th>المورد</th><th>الآيبان</th></tr></thead><tbody>
     ${owed.map(({c,r})=>{const b=S.banks[r.bankKey];return `<tr><td>${esc(c.client)}</td><td>${esc(r.name)}</td><td><span class="plat ${platCls(r.platform)}">${esc(r.platform)}</span></td><td class="n num">${fmt(r.cost)}</td><td>${esc(r.inv)}</td><td>${esc(r.sup)}</td><td class="num">${b&&b.iban?esc(b.iban):`<button class="bankbtn" data-bank="${esc(r.bankKey)}" data-bname="${esc(r.name)}">+ بنك</button>`}</td></tr>`;}).join("")||`<tr><td colspan="7" class="empty">كل التحويلات في هذا الشهر تمت.</td></tr>`}
@@ -628,17 +730,18 @@ function refreshMonth(){const d=S.months[S.month]||{pay:[],exp:[]},v=$("view");
 // ---------- bank accounts ----------
 function allInfluencers(){
   const map=new Map();
-  for(const c of S.camps)for(const r of infRows(c)){if(!r.name)continue;const e=map.get(r.bankKey)||{key:r.bankKey,name:r.name,platform:r.platform,clients:new Set(),owed:0};
-    e.clients.add(c.client);if(r.t!=="تم")e.owed+=num(r.cost)||0;map.set(r.bankKey,e);}
-  for(const [key,b] of Object.entries(S.banks))if(!map.has(key))map.set(key,{key,name:b.name||key.replace(/^[pm]\|/,""),platform:"",clients:new Set(),owed:0});
+  for(const c of S.camps)for(const r of infRows(c)){if(!normName(r.name))continue;const e=map.get(r.bankKey)||{key:r.bankKey,name:normName(r.name),platform:r.platform,clients:new Set(),camps:0,owed:0};
+    e.clients.add(c.client);e.camps++;if(!e.platform)e.platform=r.platform;if(r.t!=="تم")e.owed+=num(r.cost)||0;map.set(r.bankKey,e);}
+  for(const [key,b] of Object.entries(S.banks)){const e=map.get(key);if(e){if(b.platform)e.platform=b.platform;continue;}
+    map.set(key,{key,name:b.name||key.replace(/^[pm]\|/,""),platform:b.platform||"",clients:new Set(),camps:0,owed:0});}
   return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name,"ar"));
 }
 function banksHtml(){
   const q=S.bq||"",list=allInfluencers().filter(e=>!q||e.name.includes(q));
-  return `<div class="card"><div class="row"><h2 class="grow">الحسابات البنكية للمؤثرين</h2><input class="inp" id="bq" placeholder="بحث بالاسم" value="${esc(q)}"></div>
-  <p class="hint">اسم البنك واسم صاحب الحساب ورقم الآيبان لكل مؤثر في الحملات المالية. تظهر هنا لأصحاب صلاحية الإدارة المالية فقط.</p>
+  return `<div class="card"><div class="row"><h2 class="grow">قائمة المؤثرين والحسابات البنكية</h2><input class="inp" id="bq" placeholder="بحث بالاسم" value="${esc(q)}"><button class="btn sm primary" data-act="newinf">+ إضافة مؤثر</button></div>
+  <p class="hint">الحساب البنكي يُسجَّل مرة واحدة لكل مؤثر هنا، ويظهر تلقائيًا في كل حملة يُكتب فيها اسمه، فلا حاجة لإدخاله في كل حملة. تظهر لأصحاب صلاحية الإدارة المالية فقط.</p>
   <div class="tw"><table class="t"><thead><tr><th>المؤثر</th><th>الحملات</th><th>البنك</th><th>اسم الحساب</th><th>الآيبان</th><th class="n">مستحق لم يُحوَّل</th><th></th></tr></thead><tbody>
-  ${list.map(e=>{const b=S.banks[e.key]||{};return `<tr><td><b>${esc(e.name)}</b>${e.platform?` <span class="plat ${platCls(e.platform)}">${esc(e.platform)}</span>`:""}</td><td class="muted">${esc([...e.clients].filter(Boolean).join("، "))}</td>
+  ${list.map(e=>{const b=S.banks[e.key]||{};return `<tr><td><b>${esc(e.name)}</b>${e.platform?` <span class="plat ${platCls(e.platform)}">${esc(e.platform)}</span>`:""}</td><td class="muted">${e.camps?`<span class="pill">${fmt(e.camps)} حملة</span> `:""}${esc([...e.clients].filter(Boolean).join("، "))}</td>
     <td>${esc(b.bank||"—")}</td><td>${esc(b.holder||"—")}</td><td class="num">${esc(b.iban||"—")}${b.iban&&!ibanOk(b.iban)?` <span class="pill warn">تحقق من الرقم</span>`:""}</td><td class="n num">${e.owed?fmt(r2(e.owed)):"—"}</td>
     <td><button class="bankbtn${b.iban?" has":""}" data-bank="${esc(e.key)}" data-bname="${esc(e.name)}">${b.iban?"تعديل":"+ إضافة"}</button></td></tr>`;}).join("")||`<tr><td colspan="7" class="empty">لا يوجد مؤثرون في الحملات المالية بعد.</td></tr>`}
   </tbody></table></div></div>`;
@@ -647,16 +750,20 @@ const ibanClean=s=>String(s||"").replace(/\s+/g,"").toUpperCase();
 function ibanOk(s){const v=ibanClean(s);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v))return false;if(v.startsWith("SA")&&v.length!==24)return false;
   const r=(v.slice(4)+v.slice(0,4)).replace(/[A-Z]/g,ch=>ch.charCodeAt(0)-55);let m=0;for(const d of r)m=(m*10+ +d)%97;return m===1;}
 function bankDialog(key,name){
-  const b=S.banks[key]||{};
-  $("dlgRoot").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="bankForm"><h3>الحساب البنكي: ${esc(name)}</h3>
+  const isNew=!key,b=S.banks[key]||{};
+  $("dlgRoot").innerHTML=`<div class="scrim" id="scrim"><form class="dlg" id="bankForm"><h3>${isNew?"إضافة مؤثر وحسابه البنكي":"الحساب البنكي: "+esc(name)}</h3>
+    ${isNew?`<label class="fld">اسم المؤثر<input class="inp" name="nm" required placeholder="كما يُكتب في الحملات"></label>`:""}
+    <label class="fld">المنصة<select class="sel" name="platform">${opt(["","سناب","تيك توك"],b.platform||"")}</select></label>
     <label class="fld">اسم البنك<input class="inp" name="bank" value="${esc(b.bank)}" list="bankList"><datalist id="bankList">${["مصرف الراجحي","البنك الأهلي السعودي","بنك الرياض","بنك البلاد","مصرف الإنماء","البنك السعودي الفرنسي","البنك العربي الوطني","بنك ساب","بنك الجزيرة","البنك السعودي للاستثمار"].map(x=>`<option value="${x}">`).join("")}</datalist></label>
     <label class="fld">اسم صاحب الحساب<input class="inp" name="holder" value="${esc(b.holder)}"></label>
     <label class="fld">رقم الآيبان<input class="inp" name="iban" dir="ltr" value="${esc(b.iban)}" placeholder="SA00 0000 0000 0000 0000 0000"></label>
     <p class="err" id="bErr" hidden></p>
     <div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn ghost" type="button" data-close>إلغاء</button></div></form></div>`;
-  const f=$("bankForm");f.iban.focus();
+  const f=$("bankForm");(isNew?f.nm:f.iban).focus();
   f.addEventListener("submit",async e=>{e.preventDefault();
-    const data={name,bank:f.bank.value.trim(),holder:f.holder.value.trim(),iban:ibanClean(f.iban.value),updatedAt:Date.now()};
+    if(isNew){name=normName(f.nm.value);if(!name){$("bErr").textContent="اكتب اسم المؤثر.";$("bErr").hidden=false;return;}
+      key=nameKey(name);if(S.banks[key]&&!f.dataset.dup){$("bErr").textContent="هذا المؤثر مسجَّل بالفعل. اضغط حفظ مرة أخرى لتحديث بياناته.";$("bErr").hidden=false;f.dataset.dup=1;return;}}
+    const data={name,platform:f.platform.value,bank:f.bank.value.trim(),holder:f.holder.value.trim(),iban:ibanClean(f.iban.value),updatedAt:Date.now()};
     if(data.iban&&!ibanOk(data.iban)&&!f.dataset.forced){$("bErr").textContent="رقم الآيبان لا يبدو صحيحًا (الآيبان السعودي 24 خانة يبدأ بـ SA). اضغط حفظ مرة أخرى للحفظ كما هو.";$("bErr").hidden=false;f.dataset.forced=1;return;}
     try{await store.set("banks",key,data);S.banks[key]=data;closeDlg();render();toast("حُفظ الحساب البنكي");}catch(x){$("bErr").textContent=saveErr(x);$("bErr").hidden=false;}});
 }
@@ -710,8 +817,11 @@ function exportXlsx(){
   A.push(["الإجمالي","","",R(k.sec.inf.cost),R(k.sec.inf.sell),R(k.sec.inf.margin)],["نسبة الدخل من المؤثرين","","","","",ratio(k.sec.inf.margin,k.sec.inf.sell)],[]);
   A.push(["ثانيًا","الترويج الممول"]);
   c.promo.forEach((p,i)=>{const x=k.pr[i];A.push([p.label||"الترويج",p.from&&p.to?`${p.from} إلى ${p.to}`:"","الميزانية المستهدفة",R(p.budget)],["بيان الصرف","النسبة","المبلغ"],["المبلغ الصافي","",R(x.net)]);
-    p.rates.forEach(r=>A.push([r.label,(num(r.rate)||0)/100,R(x.amt[r.id])]));A.push(["المعامل",x.factor],["التكلفة",R(x.cost),"سعر البيع",R(x.sell),"الهامش",R(x.margin)]);});
-  A.push([]);
+    p.rates.forEach(r=>A.push([r.label,(num(r.rate)||0)/100,R(x.amt[r.id])]));
+    A.push(["عمولة الميديا باير (من عمولة أوت مارك)",x.mbPct/100,R(x.mb)],["صافي عمولة أوت مارك","",R(x.margin)]);A.push(["المعامل",x.factor],["التكلفة",R(x.cost),"سعر البيع",R(x.sell),"الهامش",R(x.margin)]);});
+  if((c.psvc||[]).length){A.push(["خدمات مع الترويج",c.mbName?"الميديا باير: "+c.mbName:""],["الخدمة","سعر العميل","نسبة الميديا باير","حصة الميديا باير","حصة أوت مارك"]);
+    c.psvc.forEach((sv,i)=>{const x=k.sv[i];A.push([sv.desc,R(x.sell),x.pct/100,R(x.mb),R(x.om)]);});A.push(["الإجمالي",R(k.svc.sell),"",R(k.svc.mb),R(k.svc.om)]);}
+  A.push(["مستحق للميديا باير",R(k.mbDue)],[]);
   for(const [key,no,t] of [["prod","ثالثًا","الإنتاج المرئي"],["other","رابعًا","الخدمات الأخرى"]]){A.push([no,t],["التاريخ","البيان","الجهة","التكلفة","سعر البيع","الهامش"]);
     c[key].forEach(r=>A.push([r.date,r.desc,r.party,R(r.cost),R(r.sell),R((num(r.sell)||0)-(num(r.cost)||0))]));A.push(["الإجمالي","","",R(k.sec[key].cost),R(k.sec[key].sell),R(k.sec[key].margin)],[]);}
   A.push(["خامسًا","تقفيل الحملة"],["البند","التكلفة","سعر البيع","الهامش","نسبة صافي الدخل"]);
@@ -722,6 +832,9 @@ function exportXlsx(){
   let qt=0,st=0;SEC_NAMES.forEach(([key,l])=>{const qa=num(c.quote[key]),sp=k.sec[key].sell;qt+=qa||0;st+=sp;A.push([l,qa==null?"":R(qa),R(sp),qa==null?"":R(qa-sp)]);});
   A.push(["الإجمالي قبل الضريبة",R(qt),R(st),R(qt-st)],[]);
   if(c.bills.length){A.push(["ثامنًا","الفواتير والمطالبات"],["النوع","الرقم","التاريخ","المبلغ","الحالة","ملاحظات"]);c.bills.forEach(b=>A.push([b.kind||"فاتورة",b.no,b.date,R(b.amount),b.status,b.note]));}
+  if(k.sch.rows.length){A.push([],["جدول الدفعات","قيمة العقد",R(k.sch.base)],["الدفعة","النسبة","المبلغ","تاريخ الاستحقاق","الحالة","تاريخ الدفع","رقم الفاتورة"]);
+    k.sch.rows.forEach(r=>A.push([r.s.label,r.s.pct!=null?num(r.s.pct)/100:"",R(r.amount),r.s.due,dueTxt(r).t,r.s.paidOn||"",r.s.billNo||""]));
+    A.push(["الإجمالي","",R(k.sch.total),"","المدفوع "+fmt(r2(k.sch.paid)),"الباقي "+fmt(r2(k.sch.left))]);}
   const ws=XLSX.utils.aoa_to_sheet(A);ws["!cols"]=[14,26,14,14,14,14,10,14,12,18,20,28].map(w=>({wch:w}));
   // percentages as %
   for(const addr in ws){if(addr[0]==="!")continue;const cell=ws[addr];if(cell.t==="n"&&Math.abs(cell.v)<1&&cell.v!==0&&!Number.isInteger(cell.v*100*1e4))cell.z="0.00%";}
@@ -734,8 +847,10 @@ $("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-v]")
 const V=$("view");
 V.addEventListener("click",async e=>{
   const t=e.target,c=cur();
-  const op=t.closest("[data-open]");if(op){S.view="home";S.openId=op.dataset.open;S.infFilter="all";render();window.scrollTo(0,0);return;}
+  const op=t.closest("[data-open]");if(op){S.view="home";S.openId=op.dataset.open;S.infFilter="all";render();
+    const go=op.dataset.go&&$(op.dataset.go);if(go)go.scrollIntoView({block:"start"});else window.scrollTo(0,0);return;}
   const bk=t.closest("[data-bank]");if(bk){bankDialog(bk.dataset.bank,bk.dataset.bname);return;}
+  if(t.closest('[data-act="newinf"]')){bankDialog("","");return;}
   const ff=t.closest("[data-inff]");if(ff){S.infFilter=ff.dataset.inff;render();return;}
   const act=t.closest("[data-act]");
   if(act){const a=act.dataset.act;
@@ -747,6 +862,14 @@ V.addEventListener("click",async e=>{
     if(a==="addman"){c.man.push({id:uid("m"),date:today(),name:"",platform:"",cost:null,sell:null,t:"لا",inv:"بدون فاتورة",sup:"مباشر"});S.infFilter="all";saveCur(0);render();
       const rows=V.querySelectorAll('[data-mf="name"]');if(rows.length)rows[rows.length-1].focus();return;}
     if(a==="addpromo"){c.promo.push(newPromo());saveCur(0);render();return;}
+    if(a==="addsvc"){c.psvc=c.psvc||[];c.psvc.push({id:uid("s"),desc:"",sell:null,share:MB_SVC});saveCur(0);render();
+      const r=V.querySelectorAll('[data-sf="desc"]');if(r.length)r[r.length-1].focus();return;}
+    if(a==="addsch"){c.sched=c.sched||[];c.sched.push({id:uid("d"),label:`الدفعة ${c.sched.length+1}`,pct:null,amount:null,due:"",status:"باقي",paidOn:"",billNo:""});saveCur(0);render();return;}
+    if(a==="split2"||a==="split3"){const n=a==="split2"?2:3,names=["الدفعة الأولى","الدفعة الثانية","الدفعة الثالثة"];
+      if((c.sched||[]).length&&!armed(act,act.textContent,"سيُستبدل الجدول، اضغط مجددًا"))return;
+      const ps=n===2?[50,50]:[34,33,33],start=new Date(today());
+      c.sched=ps.map((p,i)=>{const d=new Date(start);d.setMonth(d.getMonth()+i);return {id:uid("d"),label:names[i],pct:p,amount:null,due:d.toISOString().slice(0,10),status:"باقي",paidOn:"",billNo:""};});
+      saveCur(0);render();toast("عدّل تواريخ الاستحقاق حسب الاتفاق مع العميل");return;}
     if(a==="addbill"){c.bills.push({id:uid("b"),kind:"فاتورة",no:"",date:today(),amount:null,status:"باقي",note:""});saveCur(0);render();return;}
     if(a==="addpay"||a==="addexp"||a==="copypay"){const d=curMonth();
       if(a==="addpay")d.pay.push({id:uid("y"),name:"",basic:null,allow:null,ded:null});
@@ -758,6 +881,8 @@ V.addEventListener("click",async e=>{
   const al=t.closest("[data-addline]");if(al){c[al.dataset.addline].push({id:uid("l"),date:today(),desc:"",party:"",cost:null,sell:null});saveCur(0);render();return;}
   if(t.closest("[data-delline]")){const tr=t.closest("tr"),sec=tr.dataset.sec;c[sec]=c[sec].filter(r=>r.id!==tr.dataset.line);saveCur(0);render();return;}
   const dm=t.closest("[data-delman]");if(dm){c.man=c.man.filter(r=>r.id!==dm.dataset.delman);saveCur(0);render();return;}
+  if(t.closest("[data-delsvc]")){const id=t.closest("tr").dataset.svc;c.psvc=c.psvc.filter(s=>s.id!==id);saveCur(0);render();return;}
+  if(t.closest("[data-delsch]")){const id=t.closest("tr").dataset.sch;c.sched=c.sched.filter(s=>s.id!==id);saveCur(0);render();return;}
   if(t.closest("[data-delbill]")){const id=t.closest("tr").dataset.bill;c.bills=c.bills.filter(b=>b.id!==id);saveCur(0);render();return;}
   if(t.closest("[data-delpromo]")){const id=t.closest("[data-promo]").dataset.promo;c.promo=c.promo.filter(p=>p.id!==id);saveCur(0);render();return;}
   if(t.closest("[data-addrate]")){const p=c.promo.find(p=>p.id===t.closest("[data-promo]").dataset.promo);p.rates.push({id:uid("r"),label:"",rate:0,kind:"cost"});saveCur(0);render();return;}
@@ -778,23 +903,33 @@ function onEdit(e){
   if(t.id==="bq"){S.bq=t.value;const pos=t.selectionStart;render();const n=$("bq");n.focus();n.setSelectionRange(pos,pos);return;}
   if(t.dataset.f&&c){const f=t.dataset.f;c[f]=t.value;
     if(f==="campId"){c.product="";if(!c.client){const ic=infCampOf(c);if(ic){c.client=ic.client||"";if(!c.name)c.name=ic.name||"";}}}
+    if(f==="contract"){c.contract=num(t.value);refreshCalc();}
     saveCur(f==="campId"||f==="product"||f==="month"?0:800);if(full&&(f==="campId"||f==="product"))render();return;}
   if(t.dataset.mf&&c){const tr=t.closest("tr"),id=tr.dataset.row,f=t.dataset.mf,linked=tr.dataset.linked==="1";
     let v=t.value;if(f==="cost"||f==="sell")v=num(v);
     if(linked){const o=c.inf[id]=c.inf[id]||{};if((f==="cost"||f==="sell")&&v==null)delete o[f];else o[f]=v;
       if((f==="cost"||f==="sell")&&full)render();}
-    else{const m=c.man.find(x=>x.id===id);if(m)m[f]=v;}
+    else{const m=c.man.find(x=>x.id===id);if(m){m[f]=v;
+      if(f==="name"&&full){m.name=normName(v);const b=S.banks[nameKey(m.name)];if(b&&b.platform&&!m.platform)m.platform=b.platform;}}}
     if(t.tagName==="SELECT")paintSelects();
     const r=infRows(c).find(x=>x.key===id);if(r)rowMargin(tr,r.cost,r.sell);
     refreshCalc();saveCur(t.tagName==="SELECT"?0:800);
     if(full&&f==="name"&&!linked)render();return;}
   if(t.dataset.pf&&c){const p=c.promo.find(p=>p.id===t.closest("[data-promo]").dataset.promo),f=t.dataset.pf;
-    p[f]=f==="outside"?t.checked:f==="budget"?num(t.value):t.value;refreshCalc();saveCur(f==="outside"?0:800);return;}
+    p[f]=f==="outside"?t.checked:f==="budget"||f==="mb"?num(t.value):t.value;refreshCalc();saveCur(f==="outside"?0:800);return;}
   if(t.dataset.rf&&c){const p=c.promo.find(p=>p.id===t.closest("[data-promo]").dataset.promo),r=p.rates.find(r=>r.id===t.closest("[data-rate]").dataset.rate),f=t.dataset.rf;
     r[f]=f==="rate"?num(t.value):t.value;refreshCalc();saveCur(f==="kind"?0:800);return;}
   if(t.dataset.lf&&c){const tr=t.closest("tr"),row=c[tr.dataset.sec].find(x=>x.id===tr.dataset.line),f=t.dataset.lf;
     row[f]=f==="cost"||f==="sell"?num(t.value):t.value;rowMargin(tr,row.cost,row.sell);refreshCalc();saveCur(800);return;}
   if(t.dataset.qf&&c){c.quote[t.dataset.qf]=num(t.value);refreshCalc();saveCur(800);return;}
+  if(t.dataset.sf&&c){const s=c.psvc.find(x=>x.id===t.closest("tr").dataset.svc),f=t.dataset.sf;s[f]=f==="desc"?t.value:num(t.value);refreshCalc();saveCur(800);return;}
+  if(t.dataset.cf&&c){const s=c.sched.find(x=>x.id===t.closest("tr").dataset.sch),f=t.dataset.cf;
+    const prev=f==="pct"?(calc(c).sch.rows.find(r=>r.s===s)||{}).amount:null;
+    s[f]=f==="pct"||f==="amount"?num(t.value):t.value;
+    if(f==="status"&&t.value==="تم"&&!s.paidOn)s.paidOn=today();
+    if(f==="pct"&&s.pct==null&&prev!=null)s.amount=prev; // clearing the % keeps the amount, now typed by hand
+    if(t.tagName==="SELECT")paintSelects();refreshCalc();saveCur(t.tagName==="SELECT"?0:800);
+    if(full&&(f==="status"||f==="due"||f==="pct"))render();return;}
   if(t.dataset.bf&&c){const b=c.bills.find(x=>x.id===t.closest("tr").dataset.bill),f=t.dataset.bf;b[f]=f==="amount"?num(t.value):t.value;
     if(t.tagName==="SELECT")paintSelects();refreshCalc();saveCur(t.tagName==="SELECT"?0:800);return;}
   if(t.dataset.yf){const d=curMonth(),tr=t.closest("tr"),p=d.pay.find(x=>x.id===tr.dataset.pay),f=t.dataset.yf;p[f]=f==="name"?t.value:num(t.value);
@@ -803,7 +938,7 @@ function onEdit(e){
   if(t.dataset.f==="notes"&&c){c.notes=t.value;saveCur(800);}
 }
 V.addEventListener("input",e=>{if(e.target.tagName!=="SELECT"&&e.target.type!=="checkbox")onEdit(e);});
-V.addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date"||t.type==="month"||t.dataset.mf==="cost"||t.dataset.mf==="sell"||t.dataset.mf==="name"||t.dataset.yf||t.dataset.ef==="amount")onEdit(e);});
+V.addEventListener("change",e=>{const t=e.target;if(t.tagName==="SELECT"||t.type==="checkbox"||t.type==="date"||t.type==="month"||t.dataset.mf==="cost"||t.dataset.mf==="sell"||t.dataset.mf==="name"||t.dataset.yf||t.dataset.ef==="amount"||t.dataset.cf==="pct"||t.dataset.mf==="platform")onEdit(e);});
 V.addEventListener("submit",async e=>{
   if(e.target.id==="uForm"){e.preventDefault();const f=e.target,er=$("uErr"),ok=$("uMade");show(er);show(ok);
     const user=String(f.u.value||"").trim().toLowerCase(),pass=f.p.value,role=f.role.value;
