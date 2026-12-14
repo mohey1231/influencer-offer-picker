@@ -35,14 +35,14 @@ function db(): PDO {
 
 function migrate(PDO $pdo): void {
   $v = (int)($pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'inf_meta'")->fetchColumn());
-  if ($v) { $ver = (int)$pdo->query("SELECT v FROM inf_meta WHERE k = 'schema'")->fetchColumn(); if ($ver >= 3) return; }
-  $pdo->exec("CREATE TABLE IF NOT EXISTS inf_meta (k VARCHAR(40) PRIMARY KEY, v BIGINT NOT NULL DEFAULT 0) ENGINE=InnoDB");
+  if ($v) { $ver = (int)$pdo->query("SELECT v FROM inf_meta WHERE k = 'schema'")->fetchColumn(); if ($ver >= 4) return; }
+  $pdo->exec("CREATE TABLE IF NOT EXISTS inf_meta (k VARCHAR(40) PRIMARY KEY, v BIGINT NOT NULL DEFAULT 0) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("CREATE TABLE IF NOT EXISTS inf_users (
     username VARCHAR(30) PRIMARY KEY, role VARCHAR(10) NOT NULL DEFAULT 'viewer', pass_hash VARCHAR(255) NULL,
     added_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), added_by VARCHAR(30) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   $pdo->exec("CREATE TABLE IF NOT EXISTS inf_sessions (
     token_hash CHAR(64) PRIMARY KEY, username VARCHAR(30) NOT NULL, created_at DATETIME NOT NULL, expires_at DATETIME NOT NULL,
-    INDEX (username)) ENGINE=InnoDB");
+    INDEX (username)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("CREATE TABLE IF NOT EXISTS inf_docs (
     collection VARCHAR(20) NOT NULL, id VARCHAR(120) NOT NULL, data LONGTEXT NOT NULL,
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3), updated_by VARCHAR(30) NULL,
@@ -55,13 +55,16 @@ function migrate(PDO $pdo): void {
     path VARCHAR(255) PRIMARY KEY, mime VARCHAR(100) NOT NULL, size INT NOT NULL, created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by VARCHAR(30) NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
   $pdo->exec("CREATE TABLE IF NOT EXISTS inf_hits (
-    hk CHAR(64) PRIMARY KEY, n INT NOT NULL, since DATETIME NOT NULL) ENGINE=InnoDB");
+    hk CHAR(64) PRIMARY KEY, n INT NOT NULL, since DATETIME NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
   $pdo->exec("INSERT IGNORE INTO inf_users (username, role, added_by) VALUES ('admin', 'admin', 'setup')");
   foreach (COLS as $c) $pdo->exec("INSERT IGNORE INTO inf_meta (k, v) VALUES ('ver:$c', 1)");
   // v3: the old finance page is not part of this platform: its tables are removed
   $pdo->exec("DROP TABLE IF EXISTS inf_fin_sessions, inf_fin_docs, inf_fin_users");
   $pdo->exec("DELETE FROM inf_meta WHERE k LIKE 'fver:%'");
-  $pdo->exec("INSERT INTO inf_meta (k, v) VALUES ('schema', 3) ON DUPLICATE KEY UPDATE v = 3");
+  // v4: every table on one collation, so joins (sessions ↔ users) never fail on a server whose default differs
+  foreach (['inf_meta', 'inf_users', 'inf_sessions', 'inf_docs', 'inf_links', 'inf_files', 'inf_hits'] as $t)
+    $pdo->exec("ALTER TABLE $t CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+  $pdo->exec("INSERT INTO inf_meta (k, v) VALUES ('schema', 4) ON DUPLICATE KEY UPDATE v = 4");
 }
 
 // ---------- helpers ----------
