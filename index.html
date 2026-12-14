@@ -242,6 +242,8 @@ html:has(.drawer:not([hidden])),html:has(.drawer:not([hidden])) body{overflow:hi
 .apprbox .lr .u{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;min-width:0}
 .apprbox .pin{font-size:18px;letter-spacing:3px}
 .apprbox .pform .muted{margin:0;font-size:12px;color:var(--muted)}
+.apprbox.inappr{border-color:color-mix(in srgb,var(--gold,#B8862B) 55%,var(--line));background:color-mix(in srgb,var(--gold,#B8862B) 6%,var(--bg))}
+#inApprLink{border-color:var(--gold,#B8862B);color:var(--gold,#B8862B)}
 .camp .apm{font-size:13px;color:var(--muted)}.camp .apm b{color:#17733F}.camp .apm .no{color:var(--danger,#C2335F);font-weight:600}
 .itab th,.itab td{padding:9px 10px;border-top:1px solid var(--line);text-align:right;vertical-align:middle;background:var(--surface);white-space:nowrap}
 .itab thead th{border-top:0;background:var(--sunken);font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.2px;position:sticky;top:0;z-index:2;white-space:normal;line-height:1.35;min-width:74px}
@@ -536,6 +538,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .gate-card .ok{color:var(--accent);font-size:13px;margin:0}
 .who-me{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ulist{display:grid;gap:8px}
+.urow .rsel{font-size:13px;padding:5px 10px}
 .urow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px}
 .urow .em{direction:ltr;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .urow .role{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--sunken);color:var(--muted)}
@@ -549,6 +552,15 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .made{background:var(--accent-soft);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .made code{direction:ltr;unicode-bidi:isolate;font-family:ui-monospace,Consolas,monospace;font-weight:700;background:var(--surface);padding:1px 8px;border-radius:6px}
 @media (max-width:680px){.uform{grid-template-columns:1fr}.urow{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}}
+/* viewer («عضو»): sees the campaigns and sends requests, edits nothing. The database refuses the rest too (supabase-roles.sql) */
+.viewer #newPanel,.viewer #openImport,.viewer #noticeImport,.viewer #draftBanner,.viewer #addInf,.viewer #delMode,.viewer #addAll,
+.viewer .camp [data-act=del],.viewer .req [data-act]:not([data-act=openCamp]),.viewer #pickTabs [data-v=lib],.viewer #pickTabs [data-v=fin],.viewer #viewFin,
+.viewer #saveCamp,.viewer #clearCart,.viewer #apprLink,.viewer #inApprLink,.viewer #saveState,.viewer #prods .padd,.viewer #prods .px,
+.viewer .cart .ci .x,.viewer .cart .pedit,.viewer #list .edBtn,.viewer .apprbox [data-ap],.viewer .apprbox .lnk,.viewer .trk-save:empty,
+.viewer #drawer [data-act=toggle],.viewer #drawer [data-act=edit],.viewer #drawer .dr-del{display:none!important}
+.viewer :is(#viewTrack,#viewDlv,#cart) :is(input,select):disabled{opacity:1;color:var(--ink);cursor:default}
+.viewer #pickView input:disabled::placeholder{color:transparent}
+.viewnote{background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 14px}
 /* ad tracking inside a campaign + campaign requests */
 .home .tabs{margin:0;justify-self:start}
 .home-sec{display:grid;gap:18px}
@@ -559,7 +571,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .trk-save{font-size:13px;color:var(--muted)}
 .trk-save.ok{color:var(--accent)} .trk-save.err{color:var(--danger);font-weight:600}
 .strip .s.bad .v{color:var(--danger)}
-.ttab{min-width:1280px}
+.ttab{min-width:1500px}
 .tchk{display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;color:var(--muted);user-select:none}
 .tchk input{width:18px;height:18px;accent-color:var(--accent);margin:0;cursor:pointer}
 .tchk input:checked+span{color:var(--ink);font-weight:600}
@@ -622,6 +634,18 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .pfx .sel{flex:1 1 auto;padding:6px 8px}
 .ttab .psel{padding:5px 8px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);max-width:150px}
 .trk-prod{margin-bottom:10px}
+.ttab .code{width:120px;direction:ltr;text-align:left;font-weight:600}
+.dlvcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px;margin-bottom:12px}
+.dlvcard h3,.sech h3{margin:0;font-size:15px}.dlvcard .hint,.sech .hint{margin:0}.sech{display:grid;gap:4px;margin:18px 2px 10px}.dlvcard .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.dlvcard .lrow{display:flex;gap:6px;align-items:center}.dlvcard .lrow .inp{flex:1}
+.dlvcard .inp{color:var(--ink);font-weight:400}
+.ttab.xtab{min-width:980px}.xtab .inp{width:100%;min-width:130px}.xtab .inp.loc{min-width:230px}.xtab .inp.iban{min-width:250px;direction:ltr;text-align:left}
+.ttab .ibw{display:flex;gap:6px;align-items:center}.xtab .bad{display:block;color:var(--danger);font-size:12px;margin-top:3px}
+.pay{font-weight:600;min-width:138px}.pay-urgent{background:var(--danger-soft)!important;color:var(--danger)!important}.pay-due{background:var(--gold-soft)!important;color:var(--gold)!important}.pay-paid{background:var(--accent-soft)!important;color:var(--accent)!important}
+.xfile{display:inline-flex;align-items:center;gap:6px}.xfile .btn{cursor:pointer}.xfile .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
+.xfile .inp.lk{min-width:110px;width:120px;direction:ltr;text-align:left}
+.ttab .ibw [hidden],.dlvcard [hidden],.xtab [hidden]{display:none!important}
+.ptabs{max-width:100%;overflow-x:auto}.ptabs .tab{white-space:nowrap}
 .trk-prod .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .camp .prodl{font-size:13px;color:var(--muted)} .camp .prodl b{color:var(--ink);font-weight:600}
 /* classifications: gender + content tags (عقار، فود، تغطيات…) */
@@ -760,13 +784,14 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     <form class="uform" id="uForm" novalidate autocomplete="off">
       <label class="fld">اسم المستخدم<input class="inp" id="uName" dir="ltr" placeholder="ahmed" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
       <label class="fld">كلمة المرور<span class="pwbox"><input class="inp" id="uPass" dir="ltr" autocomplete="new-password"><button class="gen" type="button" id="uGen">توليد</button></span></label>
-      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="member">عضو</option><option value="admin">مسؤول (يدير المستخدمين)</option></select></label>
+      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="viewer">عضو (يشاهد ويطلب فقط)</option><option value="member">فريق المؤثرين</option><option value="admin">مدير</option></select></label>
       <button class="btn primary" id="uAdd" type="submit">إضافة مستخدم</button>
     </form>
     <p class="err" id="uErr" hidden></p>
     <div class="made" id="uMade" hidden></div>
     <div class="ulist" id="uList"></div>
-    <p class="hint">اسم المستخدم بالإنجليزي الصغير أو الأرقام أو . - _ (من 3 إلى 30 حرفًا). كلمة المرور 8 أحرف أو أكثر. أعطِ الشخص اسم المستخدم وكلمة المرور، ويقدر المسؤول يغيّر كلمة مرور أي مستخدم من هنا.</p>
+    <p class="hint"><b>مدير:</b> كل شيء، ومعه إدارة المستخدمين. <b>فريق المؤثرين:</b> يعدّل الحملات وقائمة المؤثرين. <b>عضو:</b> يشاهد الحملات ويرسل طلبات حملات فقط، ولا يعدّل أي حملة أو ميزانية، ولا تظهر له الحسابات البنكية والإيصالات.</p>
+    <p class="hint">اسم المستخدم بالإنجليزي الصغير أو الأرقام أو . - _ (من 3 إلى 30 حرفًا). كلمة المرور 8 أحرف أو أكثر. أعطِ الشخص اسم المستخدم وكلمة المرور، ويقدر المدير يغيّر كلمة مرور أي مستخدم من هنا.</p>
     <div class="frow"><button class="btn ghost" id="closeUsers">إغلاق</button></div>
   </section>
 
@@ -785,6 +810,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <p class="err" id="nmErr" hidden></p>
     </div>
 
+    <p class="viewnote" id="viewNote" hidden>حسابك للمشاهدة وطلب الحملات. لطلب حملة جديدة افتح «طلبات الحملات» واضغط «طلب حملة جديد».</p>
     <div class="banner" id="draftBanner" hidden></div>
 
     <div class="tabs" role="tablist" id="homeTabs" aria-label="أقسام الصفحة">
@@ -850,6 +876,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <div class="tabs ptabs" role="tablist" id="pickTabs" aria-label="عرض الحملة">
         <button class="tab" role="tab" data-v="lib" aria-selected="true">اختيار المؤثرين</button>
         <button class="tab" role="tab" data-v="track" aria-selected="false">متابعة الإعلانات <span class="c num" id="ptTrack">0</span></button>
+        <button class="tab" role="tab" data-v="dlv" aria-selected="false">التوصيل</button>
+        <button class="tab internal" role="tab" data-v="fin" aria-selected="false">الحسابات والإيصالات (داخلي)</button>
       </div>
 
       <div id="viewLib">
@@ -908,6 +936,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <div class="list" id="list"></div>
       </div>
       <div id="viewTrack" hidden></div>
+      <div id="viewDlv" hidden></div>
+      <div id="viewFin" class="internal" hidden></div>
     </section>
 
     <aside class="cart" id="cart" aria-label="الحملة المفتوحة">
@@ -934,6 +964,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         </div>
         <div class="prods" id="prods"></div>
         <div class="apprbox" id="apprBox" hidden></div>
+        <div class="apprbox internal inappr" id="inApprBox" hidden></div>
         <div class="meter" id="meter" hidden>
           <div class="bar"><span id="barFill"></span></div>
           <div class="mt"><span>المصروف <b class="num" id="mUsed"></b></span><span class="rem">المتبقي <b class="num" id="mRem"></b></span></div>
@@ -950,6 +981,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn" id="expTrack">تقرير المتابعة PDF</button>
           <button class="btn" id="copyTable">نسخ كجدول</button>
           <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
+          <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والربح، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
       </div>
@@ -1116,10 +1148,10 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null,req:null,products:[]});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null,req:null,products:[],delivery:null});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
-  pickTab:"lib",tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
+  pickTab:"lib",banks:{},tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
   f:{q:"",platform:"all",region:"all",cat:"all",gender:"all",tags:[],min:null,max:null,sort:"price-desc",fit:true}}; // fit: hide anyone priced above what is left of the budget
 
 // classifications: gender + content tags; the team can add more tags
@@ -1185,7 +1217,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
 const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status]);
-const isDirty=()=>state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
+const isDirty=()=>viewer()?false:state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
 const inCartSet=()=>new Set(state.cart.map(i=>i.id));
@@ -1355,7 +1387,7 @@ function renderCamps(){
   // list
   const el=$("campList"),q=state.cf.q.trim();
   if(!all.length){
-    el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${state.dbState==="loading"?"جارٍ تحميل الحملات…":state.dbState==="slow"?"لم تصل الحملات بعد، وقد يكون الاتصال بطيئًا.":"لا توجد حملات بعد.<br>ابدأ أول حملة من الخانة أعلاه: أدخل اسمها وميزانيتها، ثم اضغط «إنشاء الحملة»."}</div>`;return;}
+    el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${state.dbState==="loading"?"جارٍ تحميل الحملات…":state.dbState==="slow"?"لم تصل الحملات بعد، وقد يكون الاتصال بطيئًا.":"لا توجد حملات بعد."+(viewer()?"":"<br>ابدأ أول حملة من الخانة أعلاه: أدخل اسمها وميزانيتها، ثم اضغط «إنشاء الحملة».")}</div>`;return;}
   const camps=all.filter(c=>(state.cf.status==="all"||(c.status||"draft")===state.cf.status)&&(!q||(c.name||"").includes(q)||(c.client||"").includes(q)))
     .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
   if(!camps.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">لا توجد حملات مطابقة للبحث.</div>`;return;}
@@ -1370,13 +1402,14 @@ function renderCamps(){
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
       ${c.request&&c.request.date?`<div class="from">من طلب حملة · موعد الحملة ${esc(dayStr(c.request.date,true))}</div>`:""}
       ${trkMini(items)}
+      ${payMini(items)}
       ${apprMini(c)}
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
       ${c.budget!=null&&c.budget>0?`<div class="meter"><div class="bar"><span style="width:${Math.min(100,t.sell/c.budget*100)}%"></span></div>
         <div class="mt" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>ميزانية <span class="num">${fmt(c.budget)}</span></span><span style="${over?"color:var(--danger);font-weight:600":""}">${over?"زيادة":"متبقي"} <span class="num">${fmt(Math.abs(rem))}</span></span></div></div>`:""}
-      <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">فتح واختيار المؤثرين</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
+      <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">${viewer()?"فتح الحملة":"فتح واختيار المؤثرين"}</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
     </article>`;}).join("");
 }
 function renderPickbar(){
@@ -1538,89 +1571,107 @@ function freshenCart(){
     if(p){n+=p;if(clean)state.open.savedSig=sig();}} // the saved campaign was updated by whoever changed the price
   return n;
 }
-// ---------- client approval: a link with the offer; the client marks each influencer approved / not approved ----------
+// ---------- approvals: a link the client (or management) opens; they mark each influencer approved / not approved ----------
+// Two scopes per campaign, each with its own link + PIN and its own answer:
+//   client   — prices only (approve.html shows what the client pays)
+//   internal — management: cost, official price, campaign price, profit and margin (only in the internal view)
 // The offer is stored in the team database (table approval_links); the link is short (approve.html#id) and opens only with a PIN.
-// Their answer comes back as a doc {kind:"approval"} carrying the campaign's key, so only answers to the current link count.
+// Answers come back as docs {kind:"approval", scope} carrying the link's key, so only answers to the current link count.
+const AP={
+  client:{box:"apprBox",id:"apprId",pin:"apprPin",key:"apprKey",at:"apprAt",who:"العميل",title:"اعتماد العميل",reply:"رد العميل",wait:"بانتظار رد العميل",form:"رمز الدخول للعميل"},
+  internal:{box:"inApprBox",id:"inApprId",pin:"inApprPin",key:"inApprKey",at:"inApprAt",who:"الإدارة",title:"الاعتماد الداخلي (الإدارة)",reply:"رد الإدارة",wait:"بانتظار رد الإدارة",form:"رمز الدخول للإدارة"}};
+const APPR_KEEP=Object.values(AP).flatMap(f=>[f.key,f.at,f.id,f.pin]);
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36).padStart(2,"0")).join("").slice(0,14);
-// the latest answer for a campaign (only answers to its current link)
-function apprOf(c){if(!c||!c.apprKey)return null;
-  return (state.apprs||[]).filter(a=>a.campId===c.id&&a.key===c.apprKey).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0]||null;}
-const curAppr=()=>apprOf(state.camps.find(c=>c.id===state.open.id));
+const scopeOf=a=>a&&a.scope==="internal"?"internal":"client";
+// the latest answer for a campaign and scope (only answers to its current link)
+function apprOf(c,sc="client"){const f=AP[sc];if(!c||!c[f.key])return null;
+  return (state.apprs||[]).filter(a=>a.campId===c.id&&a.key===c[f.key]&&scopeOf(a)===sc).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0]||null;}
+const curAppr=()=>apprOf(state.camps.find(c=>c.id===state.open.id),"client");
 function apprBadge(id){const a=curAppr();if(!a)return"";const d=(a.decisions||{})[id];
   if(!d)return a.ids&&a.ids.includes(id)?`<span class="apb wait">بلا رد من العميل</span>`:`<span class="apb wait">لم يكن في رابط الاعتماد</span>`;
   return d.ok?`<span class="apb ok">✓ معتمد</span>`:`<span class="apb no">✗ غير معتمد</span>${d.why?`<span class="apwhy">السبب: ${esc(d.why)}</span>`:""}`;}
 function apprCounts(a,items){let ok=0,no=0,okSum=0;for(const i of items){const d=(a.decisions||{})[i.id];if(!d)continue;if(d.ok){ok++;okSum+=isDeal(i)?0:(+i.sell||0);}else no++;}
   return {ok,no,okSum,rest:items.length-ok-no};}
-function apprMini(c){const a=apprOf(c);
-  if(!a)return c.apprKey?`<div class="apm">أُرسل رابط الاعتماد للعميل، بانتظار رده</div>`:"";
+function apprMiniOne(c,sc){const f=AP[sc],a=apprOf(c,sc),cls=sc==="internal"?"apm internal":"apm";
+  if(!a)return c[f.key]?`<div class="${cls}">أُرسل رابط ${sc==="internal"?"الاعتماد الداخلي للإدارة":"الاعتماد للعميل"}، ${f.wait}</div>`:"";
   const n=apprCounts(a,c.items||[]);
-  return `<div class="apm">رد العميل: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
-function apprUrl(c){return c&&c.apprId?new URL("approve.html",location.href).href+"#"+c.apprId:"";}
+  return `<div class="${cls}">${f.reply}: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
+const apprMini=c=>apprMiniOne(c,"client")+apprMiniOne(c,"internal");
+function apprUrl(c,sc="client"){const id=c&&c[AP[sc].id];return id?new URL("approve.html",location.href).href+"#"+id:"";}
 const randPin=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){}
   try{const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand("copy");ta.remove();return ok;}catch(e){return false;}}
-function renderAppr(){
-  const el=$("apprBox"),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c);
-  if(!c||(!c.apprKey&&!state.apprForm)){el.hidden=true;return;}el.hidden=false;
+function renderAppr(){renderApprBox("client");renderApprBox("internal");}
+function renderApprBox(sc){
+  const f=AP[sc],el=$(f.box),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c,sc),open=state.apprForm===sc;
+  if(!c||(!c[f.key]&&!open)){el.hidden=true;return;}el.hidden=false;
   // the link and its PIN (members only), and the form for a new one
-  const link=c.apprId?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c).replace(/^https?:\/\//,""))}</span></div>
-      <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c.apprPin||"")}</b></div>
-      <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${state.apprForm?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
-  const form=state.apprForm?`<div class="pform"><label class="fld">رمز الدخول للعميل (4 إلى 8 أرقام)<input class="inp num" id="apprPin" inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
-      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز للعميل في رسالة منفصلة عن الرابط.${c.apprId?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
+  const link=c[f.id]?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c,sc).replace(/^https?:\/\//,""))}</span></div>
+      <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c[f.pin]||"")}</b></div>
+      <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${open?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
+  const form=open?`<div class="pform"><label class="fld">${f.form} (4 إلى 8 أرقام)<input class="inp num" data-pin inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
+      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة عن الرابط.${sc==="internal"?" الرابط الداخلي فيه التكلفة والربح، فلا ترسله للعميل.":""}${c[f.id]?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
       <div class="frow"><button class="btn sm primary" data-ap="create">إنشاء الرابط ونسخه</button><button class="btn sm ghost" data-ap="cancel">إلغاء</button></div></div>`:"";
-  if(!a){el.innerHTML=`<div class="h"><b class="t">اعتماد العميل</b>${c.apprKey?`<span class="apb wait">بانتظار رد العميل</span>`:""}</div>${link}${form}
-    ${c.apprKey?`<div class="note">أُنشئ رابط الاعتماد ${c.apprAt?esc(dayStr(new Date(c.apprAt).toISOString().slice(0,10),true)):""}. يظهر رده هنا أول ما يرسله.</div>`:""}`;return;}
+  if(!a){el.innerHTML=`<div class="h"><b class="t">${f.title}</b>${c[f.key]?`<span class="apb wait">${f.wait}</span>`:""}</div>${link}${form}
+    ${c[f.key]?`<div class="note">أُنشئ الرابط ${c[f.at]?esc(dayStr(new Date(c[f.at]).toISOString().slice(0,10),true)):""}. يظهر الرد هنا أول ما يُرسل.</div>`:""}`;return;}
   const n=apprCounts(a,state.cart),when=a.createdAt?new Date(a.createdAt):null;
-  el.innerHTML=`<div class="h"><b class="t">رد العميل</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
+  const why=sc==="internal"?state.cart.filter(i=>{const d=(a.decisions||{})[i.id];return d&&!d.ok;}).map(i=>`<div class="note">✗ ${esc(i.name)}${a.decisions[i.id].why?`: ${esc(a.decisions[i.id].why)}`:""}</div>`).join(""):"";
+  el.innerHTML=`<div class="h"><b class="t">${f.reply}</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
     <div class="nums"><span class="ok">${fmt(n.ok)} معتمد</span><span class="no">${fmt(n.no)} غير معتمد</span>${n.rest?`<span>${fmt(n.rest)} بلا رد</span>`:""}<span>قيمة المعتمد <b class="num">${fmt(n.okSum)}</b> ر.س</span></div>
-    ${a.notes?`<div class="note">ملاحظة العميل: ${esc(a.notes)}</div>`:""}
-    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>${link}${form}`;}
-$("apprBox").addEventListener("input",e=>{if(e.target.id==="apprPin"){e.target.value=e.target.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));state.apprPinDraft=e.target.value;}});
-$("apprBox").addEventListener("keydown",e=>{if(e.target.id==="apprPin"&&e.key==="Enter"){e.preventDefault();const b=$("apprBox").querySelector("[data-ap=create]");b&&b.click();}});
-$("apprBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ap]");if(!b)return;const k=b.dataset.ap,c=state.camps.find(x=>x.id===state.open.id);
-  if(k==="copyUrl"){toast(await copyText(apprUrl(c))?"نُسخ رابط الاعتماد":"تعذّر النسخ، انسخ الرابط يدويًا");return;}
-  if(k==="copyPin"){toast(await copyText(c.apprPin||"")?"نُسخ الرمز. أرسله للعميل في رسالة منفصلة":"تعذّر النسخ");return;}
-  if(k==="share"){try{await navigator.share({title:`اعتماد ${c.name||"العرض"}`,text:`عرض المؤثرين: ${c.name||""}. افتح الرابط واكتب الرمز الذي أرسلناه لك:`,url:apprUrl(c)});}catch(x){}return;}
-  if(k==="new"){state.apprForm=true;state.apprPinDraft=randPin();renderAppr();const f=$("apprPin");if(f){f.focus();f.select();}return;}
-  if(k==="cancel"){state.apprForm=false;state.apprPinDraft="";renderAppr();return;}
-  if(k==="create"){await makeApprLink(b);return;}
-  const a=curAppr();if(!a)return;
-  if(k==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
-    const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
-    state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
-  else if(k==="approve"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});
-// the toolbar button: opens the PIN form (or shows the current link) at the top of the panel
-$("apprLink").addEventListener("click",()=>{
-  const c=state.camps.find(x=>x.id===state.open.id);
+    ${why}${a.notes?`<div class="note">ملاحظة ${f.who}: ${esc(a.notes)}</div>`:""}
+    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${sc==="client"&&(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>${link}${form}`;}
+for(const sc of Object.keys(AP)){const box=$(AP[sc].box);
+  box.addEventListener("input",e=>{if(e.target.matches("[data-pin]")){e.target.value=e.target.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));state.apprPinDraft=e.target.value;}});
+  box.addEventListener("keydown",e=>{if(e.target.matches("[data-pin]")&&e.key==="Enter"){e.preventDefault();const b=box.querySelector("[data-ap=create]");b&&b.click();}});
+  box.addEventListener("click",async e=>{const b=e.target.closest("[data-ap]");if(!b)return;const k=b.dataset.ap,c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];
+    if(k==="copyUrl"){toast(await copyText(apprUrl(c,sc))?"نُسخ الرابط":"تعذّر النسخ، انسخ الرابط يدويًا");return;}
+    if(k==="copyPin"){toast(await copyText(c[f.pin]||"")?`نُسخ الرمز. أرسله ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة`:"تعذّر النسخ");return;}
+    if(k==="share"){try{await navigator.share({title:`${sc==="internal"?"اعتماد داخلي":"اعتماد"} ${c.name||"العرض"}`,text:`عرض المؤثرين: ${c.name||""}. افتح الرابط واكتب الرمز الذي أرسلناه لك:`,url:apprUrl(c,sc)});}catch(x){}return;}
+    if(k==="new"){state.apprForm=sc;state.apprPinDraft=randPin();renderAppr();const p=box.querySelector("[data-pin]");if(p){p.focus();p.select();}return;}
+    if(k==="cancel"){state.apprForm="";state.apprPinDraft="";renderAppr();return;}
+    if(k==="create"){await makeApprLink(b,sc);return;}
+    const a=apprOf(c,sc);if(!a)return;
+    if(k==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
+      const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
+      state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
+    else if(k==="approve"&&sc==="client"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});}
+// the toolbar buttons: open the PIN form (or show the current link) at the top of the panel
+function openApprForm(sc){
+  const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];
   if(!c){toast("احفظ الحملة أولًا، ثم أنشئ رابط الاعتماد.");return;}
   if(!expItems().length){toast("لا يوجد مؤثرون في الحملة");return;}
-  if(!c.apprId){state.apprForm=true;state.apprPinDraft=state.apprPinDraft||randPin();}
-  renderAppr();$("apprBox").scrollIntoView({behavior:"smooth",block:"start"});
-  const f=$("apprPin");if(f)setTimeout(()=>{f.focus();f.select();},300);});
+  if(!c[f.id]){state.apprForm=sc;state.apprPinDraft=state.apprPinDraft||randPin();}
+  renderAppr();const box=$(f.box);box.scrollIntoView({behavior:"smooth",block:"start"});
+  const p=box.querySelector("[data-pin]");if(p)setTimeout(()=>{p.focus();p.select();},300);}
+$("apprLink").addEventListener("click",()=>openApprForm("client"));
+$("inApprLink").addEventListener("click",()=>openApprForm("internal"));
 // a short link (approve.html#id): the offer is stored in the team database and opens only with the PIN
 const linkId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
-async function makeApprLink(btn){
-  const c=state.camps.find(x=>x.id===state.open.id);if(!c)return;
-  const pin=(($("apprPin")||{}).value||"").trim();
-  if(!/^[0-9]{4,8}$/.test(pin)){toast("الرمز من 4 إلى 8 أرقام");const f=$("apprPin");f&&f.focus();return;}
-  if(isDirty()){toast("في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى العميل آخر نسخة.");return;}
+async function makeApprLink(btn,sc){
+  if(viewer())return;
+  const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];if(!c)return;
+  const pin=((($(f.box).querySelector("[data-pin]"))||{}).value||"").trim();
+  if(!/^[0-9]{4,8}$/.test(pin)){toast("الرمز من 4 إلى 8 أرقام");const p=$(f.box).querySelector("[data-pin]");p&&p.focus();return;}
+  if(isDirty()){toast(`في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى ${f.who} آخر نسخة.`);return;}
   const items=expItems();if(!items.length){toast("لا يوجد مؤثرون في الحملة");return;}
   if(!state.db||!state.db.rpc){toast("رابط الاعتماد يحتاج تسجيل الدخول بحساب الفريق.");return;}
   const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ إنشاء الرابط…";
   try{
-    const key=newKey(),id=linkId(),t=totals(items),sec=platSections(items);
-    const it=sec.flatMap(([plat,list])=>list.map(i=>[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
-      accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""]));
+    const key=newKey(),id=linkId(),t=totals(items),sec=platSections(items),inr=sc==="internal";
+    // client: [id,name,cat,region,type,sell,accounts,platform,product]; internal adds [cost, official price from the list]
+    const it=sec.flatMap(([plat,list])=>list.map(i=>{const row=[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
+      accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""];
+      if(inr)row.push(isDeal(i)?null:(i.cost??null),isDeal(i)?null:(basePrice(i).sell??null));return row;}));
     const offer={v:1,c:c.id,k:key,n:c.name||"",cl:c.client||"",b:state.pf==="all"?(c.budget??null):null,p:state.pf!=="all"?pfLabel():"",d:today(),t:t.sell,it};
-    const {error}=await state.db.rpc("appr_create",{p_id:id,p_camp:c.id,p_key:key,p_pin:pin,p_offer:offer});
-    if(error){if(/appr_create|function/i.test(error.message||""))throw {code:"nofn"};throw error;}
-    const {id:_cid,...rest}=c,body=Object.assign({},rest,{apprKey:key,apprAt:Date.now(),apprId:id,apprPin:pin});
+    if(inr)Object.assign(offer,{s:"in",tc:t.cost});
+    const {error}=await state.db.rpc("appr_create",{p_id:id,p_camp:c.id,p_key:key,p_pin:pin,p_offer:offer,p_scope:sc});
+    if(error){if(/appr_create|function|p_scope/i.test(error.message||""))throw {code:"nofn"};throw error;}
+    const {id:_cid,...rest}=c,body=Object.assign({},rest,{[f.key]:key,[f.at]:Date.now(),[f.id]:id,[f.pin]:pin});
     await campStore.save(c.id,body);Object.assign(c,body);
-    state.apprForm=false;state.apprPinDraft="";renderAll();
-    const ok=await copyText(apprUrl(c));
-    toast(ok?`نُسخ الرابط. الرمز ${pin}، أرسله للعميل في رسالة منفصلة.`:`أُنشئ الرابط. اضغط «نسخ الرابط» لنسخه، والرمز ${pin}.`);
-  }catch(x){console.error(x);toast(x&&x.code==="nofn"?"قاعدة البيانات تحتاج تحديث روابط الاعتماد (supabase-approvals-v2.sql).":saveErr(x));}
+    state.apprForm="";state.apprPinDraft="";renderAll();
+    const ok=await copyText(apprUrl(c,sc)),to=inr?"للإدارة":"للعميل";
+    toast(ok?`نُسخ الرابط. الرمز ${pin}، أرسله ${to} في رسالة منفصلة.`:`أُنشئ الرابط. اضغط «نسخ الرابط» لنسخه، والرمز ${pin}.`);
+  }catch(x){console.error(x);toast(x&&x.code==="nofn"?"قاعدة البيانات تحتاج تحديث روابط الاعتماد (supabase-approvals-internal.sql).":saveErr(x));}
   finally{btn.disabled=false;btn.textContent=label;}}
 
 // ---------- one price for everyone: editing an influencer's price updates the campaigns they are in ----------
@@ -1657,7 +1708,7 @@ async function afterPriceChange(ids,lead){
   else toast(parts.join(" · "));}
 function renderAll(){
   if(freshenCart())saveDraft();
-  document.body.classList.toggle("client-mode",!state.internal);
+  document.body.classList.toggle("client-mode",!state.internal);document.body.classList.toggle("viewer",viewer());$("viewNote").hidden=!viewer();lockViewer();
   $("internal").checked=state.internal;
   $("sampleNotice").hidden=state.libSource!=="sample";
   $("resetSample").hidden=state.libSource!=="local";
@@ -1722,7 +1773,7 @@ $("libStrip").addEventListener("click",e=>{const b=e.target.closest("[data-ls]")
   else if(k==="p")state.f.platform=state.f.platform===b.dataset.v?"all":b.dataset.v;
   else state.f.cat=state.f.cat===b.dataset.v?"all":b.dataset.v;
   state.shown=PAGE;renderFilters();renderList();renderDelBar();});
-function closeCampaign(){state.cart=[];state.budget=null;state.open=blankOpen();saveDraft();}
+function closeCampaign(){touched.clear();state.cart=[];state.budget=null;state.open=blankOpen();saveDraft();}
 $("backHome").addEventListener("click",e=>{
   if(libMode()){goHome();return;} // the list view never touches the open campaign
   if(isDirty()&&!armed(e.currentTarget,"كل الحملات","توجد تعديلات غير محفوظة، اضغط مجددًا للرجوع دون حفظ"))return;
@@ -1791,37 +1842,47 @@ $("closeCart").addEventListener("click",()=>$("cart").classList.remove("open"));
 
 // ---------- campaigns store: the team database once signed in (Supabase), this browser otherwise ----------
 const LOCAL_CAMPS="inf-camps";
+const viewer=()=>{try{return (window.__infMe&&window.__infMe()||{}).role==="viewer";}catch(e){return false;}};
+const NO_EDIT={code:"viewer"};
+// whatever gets redrawn, a viewer's fields stay locked
+function lockViewer(){if(!viewer())return;
+  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
+new MutationObserver(lockViewer).observe($("pickView"),{childList:true,subtree:true});
 function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request"&&d.kind!=="approval");state.reqs=all.filter(d=>d.kind==="request");state.apprs=all.filter(d=>d.kind==="approval");}
 function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
 const campStore={
   async save(id,body){
+    if(viewer()&&(id||body.kind!=="request"))throw NO_EDIT;
     if(state.db){const ref=id?state.db.collection("campaigns").doc(id):state.db.collection("campaigns").doc();await ref.set(body);return ref.id;}
     if(state.dbState!=="local")throw {code:"unavailable"};
     const all=store.get(LOCAL_CAMPS)||{};id=id||("c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
     all[id]=body;store.set(LOCAL_CAMPS,all);loadLocalCamps();return id;
   },
   async remove(id){
+    if(viewer())throw NO_EDIT;
     if(state.db){await state.db.collection("campaigns").doc(id).delete();return;}
     const all=store.get(LOCAL_CAMPS)||{};delete all[id];store.set(LOCAL_CAMPS,all);loadLocalCamps();
   }
 };
 function saveErr(e){const c=e&&e.code;
-  return c==="42501"?"لا تملك صلاحية الحفظ. سجّل الخروج ثم الدخول مجددًا.":c==="quota_exceeded"?"امتلأت المساحة المتاحة للحملات. احذف حملات قديمة ثم حاول مجددًا.":
+  return c==="viewer"?"حسابك للمشاهدة وطلب الحملات فقط.":c==="42501"?"لا تملك صلاحية الحفظ. سجّل الخروج ثم الدخول مجددًا.":c==="quota_exceeded"?"امتلأت المساحة المتاحة للحملات. احذف حملات قديمة ثم حاول مجددًا.":
     c==="invalid_argument"?"لا تملك صلاحية تعديل الحملات في هذه الصفحة. اطلب صلاحية Contributor أو أعلى.":"تعذّر الحفظ. حاول مجددًا بعد قليل.";}
 function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
   return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",items,
-    total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),updatedAt:Date.now()};
+    total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),
+    delivery:state.open.delivery||null,updatedAt:Date.now()};
 }
 $("saveCamp").addEventListener("click",async()=>{
   const btn=$("saveCamp");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
   try{
+    pullExtras();const sent=new Map(touched);
     const body=campBody(),existing=state.camps.find(c=>c.id===state.open.id);
     body.createdAt=existing?.createdAt||Date.now();
-    // keep the client-approval link: saving the campaign must not drop its key, or the client's answer stops showing
-    if(existing&&existing.apprKey){for(const k of ["apprKey","apprAt","apprId","apprPin"])if(existing[k]!=null)body[k]=existing[k];}
+    // keep the approval links (client + internal): saving the campaign must not drop its key, or the client's answer stops showing
+    if(existing){for(const k of APPR_KEEP)if(existing[k]!=null)body[k]=existing[k];}
     const id=await campStore.save(state.open.id,body);
-    state.open.id=id;state.open.name=state.open.name.trim()||body.name;state.open.savedSig=sig();saveDraft();
+    state.open.id=id;state.open.name=state.open.name.trim()||body.name;state.open.savedSig=sig();saveDraft();settleTouched(sent);
     toast(existing?"حُفظت التعديلات":"حُفظت الحملة");
   }catch(e){toast(saveErr(e));}
   renderCart();renderCamps();renderList();
@@ -1829,9 +1890,10 @@ $("saveCamp").addEventListener("click",async()=>{
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
   state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",savedSig:null,req:c.request||null,
-    products:(c.products||(c.request&&c.request.products)||[]).slice()};
+    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null};
+  touched.clear();
   state.curProduct=state.open.products[0]||"";state.pf="all";
-  state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";trkSaveState("","");
+  state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";state.payf="all";trkSaveState("","");
   state.open.savedSig=sig();saveDraft();state.view="pick";state.shown=PAGE;renderAll();window.scrollTo(0,0);
   if(!(opts&&opts.quiet))toast(`فُتحت «${c.name||"حملة بدون اسم"}»`);
 }
@@ -1861,7 +1923,7 @@ function assembleLibrary(){
   renderAll();
 }
 async function writeLibrary(items){
-  const db=state.db;if(!db)return false;
+  const db=state.db;if(!db)return false;if(viewer())throw NO_EDIT;
   const rows=items.map(pack),n=Math.max(1,Math.ceil(rows.length/CHUNK)),ver=Date.now(),old=libMeta?.chunks||0;
   for(let k=0;k<n;k++)await db.doc("library/c"+k).set({ver,rows:rows.slice(k*CHUNK,(k+1)*CHUNK)});
   await db.doc("library/meta").set({ver,chunks:n,count:rows.length,updatedAt:ver});
@@ -1870,6 +1932,7 @@ async function writeLibrary(items){
 }
 // campaigns and a sheet saved in this browser before the team database existed are copied up once
 async function moveLocalCamps(){
+  if(viewer())return;
   const local=store.get(LOCAL_CAMPS);if(!local||!Object.keys(local).length)return;
   const have=new Set(state.camps.concat(state.reqs).map(c=>c.id));let n=0;
   try{for(const [id,body] of Object.entries(local))if(!have.has(id)){await state.db.collection("campaigns").doc(id).set(body);n++;}}
@@ -1878,18 +1941,19 @@ async function moveLocalCamps(){
   if(n)toast(`نُقلت ${fmt(n)} حملة من هذا المتصفح إلى قاعدة بيانات الفريق`);
 }
 async function moveLocalLibrary(){
-  if(libMeta||state.libSource!=="local")return;
+  if(viewer()||libMeta||state.libSource!=="local")return;
   try{if(await writeLibrary(state.lib)){state.libSource="db";renderAll();toast("نُقل شيت المؤثرين من هذا المتصفح إلى قاعدة بيانات الفريق");}}catch(e){}
 }
 async function initDb(db){
   if(!db)try{db=window.claude&&window.claude.use?await window.claude.use("db"):null;}catch(e){db=null;}
-  if(!db){state.dbState="local";loadLocalCamps();renderAll();return;}
+  if(!db){state.dbState="local";loadLocalCamps();state.banks=store.get("inf-banks")||{};renderAll();return;}
   state.db=db;let firstCamps=true,firstLib=true;
   const slow=setTimeout(()=>{if(state.dbState==="loading"){state.dbState="slow";renderCamps();}},10000);
   db.collection("campaigns").onSnapshot(snap=>{
     if(!snap.metadata.fromCache)clearTimeout(slow);
     state.dbState="ok";splitDocs(snap.docs.map(d=>Object.assign({id:d.id},d.data())));
-    renderList();renderCamps();renderCart();renderProfile();
+    if(pullExtras())saveDraft();
+    renderList();renderCamps();renderCart();renderProfile();renderExtraViews();
     if(firstCamps){firstCamps=false;moveLocalCamps();}
   },err=>{clearTimeout(slow);state.dbState="error";renderCamps();});
   db.collection("library").onSnapshot(snap=>{
@@ -1898,6 +1962,10 @@ async function initDb(db){
     assembleLibrary();
     if(firstLib){firstLib=false;moveLocalLibrary();}
   },()=>{});
+  // bank accounts: one document per influencer, apart from the list itself, so saving or re-importing the list never touches them
+  db.collection("settings").onSnapshot(snap=>{const b={};
+    for(const d of snap.docs)if(d.id.startsWith(BANK_PRE))b[d.id.slice(BANK_PRE.length)]=d.data();
+    state.banks=b;renderExtraViews();if(!state.editing)renderProfile();},()=>{});
 }
 
 // ---------- delete from the list (one, a selection, or everyone) ----------
@@ -1970,6 +2038,8 @@ function infoSection(i){const ph=String(i.phone||"").trim(),tel=telOf(ph);
   const rows=[["المنصة",esc(i.platform||"غير محدد")],["طريقة الوصول",i.access?esc(i.access):MISSING],
     ["رقم التواصل",ph?(tel?`<a href="tel:${esc(tel)}" dir="ltr">${esc(ph)}</a>`:esc(ph)):MISSING],
     ["الملاحظات",i.notes?esc(i.notes).replace(/\n/g,"<br>"):MISSING]];
+  const bk=state.banks[i.id]||{};
+  rows.push(["الحساب البنكي",bk.bank||bk.holder?esc([bk.bank,bk.holder].filter(Boolean).join(" · ")):MISSING],["الآيبان",bk.iban?`<span dir="ltr" class="num">${esc(ibanFmt(bk.iban))}</span>`:MISSING]);
   const gaps=!i.access||!ph||!accountsOf(i).some(a=>cleanLink(a.link))||(i.prices?!typesOf(i).length:i.sell==null)||!i.category;
   return `<section class="internal"><h3>بيانات التواصل</h3><dl class="info">${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
     ${gaps?`<p class="muted-note" style="margin-top:8px">بعض البيانات غير مسجلة. أضفها من «تعديل البيانات».</p>`:""}</section>`;}
@@ -2008,6 +2078,10 @@ function renderEditor(d,id){
         <div class="ptab-ed"><span></span><span class="lbl">السعر الرسمي</span><span class="lbl">سعر أوت مارك</span>
         ${Object.keys(TYPES).map(t=>`<span class="lbl">${TYPES[t]}</span><input class="inp num" name="${t}Sell" inputmode="numeric" aria-label="السعر الرسمي ${TYPES[t]}" value="${v(p[t]&&p[t].sell)}"><input class="inp num" name="${t}Cost" inputmode="numeric" aria-label="سعر أوت مارك ${TYPES[t]}" value="${v(p[t]&&p[t].cost)}">`).join("")}</div>
         <p class="muted-note" style="font-size:12px">اترك الخانة فارغة إذا لم يكن السعر معروفًا. السعر الجديد يُحدَّث تلقائيًا في كل حملة مسودة أو مرسلة للعميل فيها هذا المؤثر، وتبقى الحملات المعتمدة على السعر المتفق عليه إلا إذا اخترت تحديثها.</p></fieldset>
+      <fieldset class="edset internal"><legend>الحساب البنكي (داخلي فقط)</legend><div class="ed2">
+        <label class="fld">البنك<input class="inp" name="bkBank" value="${v(i&&(state.banks[i.id]||{}).bank)}" placeholder="مثال: الراجحي"></label>
+        <label class="fld">اسم صاحب الحساب<input class="inp" name="bkHolder" value="${v(i&&(state.banks[i.id]||{}).holder)}"></label></div>
+        <label class="fld">الآيبان<input class="inp" name="bkIban" dir="ltr" autocapitalize="characters" spellcheck="false" value="${i?esc(ibanFmt((state.banks[i.id]||{}).iban)):""}" placeholder="SA00 0000 0000 0000 0000 0000"></label></fieldset>
       <label class="fld">عدد المتابعين<input class="inp" name="followers" value="${v(i&&i.followers)}"></label>
       <label class="fld">الملاحظات<textarea class="inp" name="notes" rows="3">${v(i&&i.notes)}</textarea></label>
       <p class="err" id="edErr" hidden></p>
@@ -2030,6 +2104,8 @@ async function saveEditor(f){
     if(raw&&!l){bad=bad||raw;return;}
     if(l||p!=="غير محدد")accounts.push({platform:platFromLink(l)||p,link:l});});
   if(bad)return fail(`«${bad}» ليس رابطًا صحيحًا. الصق رابط الحساب كاملًا، أو اسم المستخدم فقط.`);
+  const bank={bank:g("bkBank"),holder:g("bkHolder"),iban:ibanNorm(g("bkIban"))};
+  if(state.internal&&bank.iban&&!ibanOk(bank.iban)&&bank.iban!==((state.banks[id]||{}).iban||""))return fail("رقم الآيبان غير صحيح. راجعه: يبدأ بـ SA وبعده 22 رقمًا.");
   const num=n=>{const x=parseNum(g(n));return x!=null&&x>0?x:null;};
   const prices={home:{sell:num("homeSell"),cost:num("homeCost")},cover:{sell:num("coverSell"),cost:num("coverCost")}};
   const anyPrice=Object.values(prices).some(x=>x.sell!=null||x.cost!=null);
@@ -2041,7 +2117,7 @@ async function saveEditor(f){
   if(isNew)state.lib.push(it);else state.lib[state.lib.indexOf(old)]=it;
   f.querySelector("[type=submit]").disabled=true;
   state.editing=false;state.profile=it.id;renderAll();
-  const shared=await saveLib();renderAll();
+  const shared=await saveLib();if(state.internal)await saveBank(it.id,bank);renderAll();
   const lead=(isNew?`أُضيف ${name} إلى القائمة`:`حُفظت بيانات ${name}`)+(shared?" للفريق":state.db?" · تعذّر الحفظ للفريق، حُفظ على هذا المتصفح":"");
   if(!isNew&&priceKey(old)!==priceKey(it))await afterPriceChange([it.id],lead);else toast(lead);
 }
@@ -2305,6 +2381,22 @@ const PDOT={snap:"#FFE14D",tt:"#111417",ig:"#C2307A",yt:"#D92B2B",x:"#2B3138"};
 function fitText(ctx,s,max){s=String(s??"");if(ctx.measureText(s).width<=max)return s;
   while(s.length>1&&ctx.measureText(s+"…").width>max)s=s.slice(0,-1);return s+"…";}
 const shortUrl=u=>String(u||"").replace(/^https?:\/\/(www\.)?/i,"").replace(/\/$/,"");
+// split into at most n lines on spaces (a long single word is cut); the last line gets «…» when there is more
+function wrapText(c,s,max,n){s=String(s??"").trim();if(c.measureText(s).width<=max)return [s];
+  const out=[],ws=s.split(/ +/);let cur=""; // a no-break space keeps «3 ديسمبر» on one line
+ 
+  for(let k=0;k<ws.length;k++){const t=cur?cur+" "+ws[k]:ws[k];
+    if(!cur||c.measureText(t).width<=max){cur=t;continue;}
+    if(out.length===n-1){cur=cur+" "+ws.slice(k).join(" ");break;}
+    out.push(cur);cur=ws[k];}
+  out.push(cur);return out.map(x=>fitText(c,x,max));}
+// a code is never cut: it shrinks to fit, and a very long one goes on two lines
+function drawCode(c,v,max,x,y,size,font){c.save();c.direction="ltr";c.textAlign="center";
+  const wide=(t,z)=>{c.font=`500 ${z}px ${font}`;return c.measureText(t).width;};let z=size;
+  while(z>10&&wide(v,z)>max)z-=.5;
+  if(wide(v,z)<=max)c.fillText(v,x,y);
+  else{const h=Math.ceil(v.length/2),a=v.slice(0,h),b=v.slice(h);z=size;while(z>5&&Math.max(wide(a,z),wide(b,z))>max)z-=.5;c.fillText(a,x,y-8,max);c.fillText(b,x,y+8,max);}
+  c.restore();}
 function layoutCols(cols){
   const tw=PDF.W-2*PDF.M,sum=cols.reduce((s,c)=>s+c.w,0);let x=PDF.W-PDF.M;
   cols.forEach(c=>{c.px=tw*c.w/sum;c.x1=x;c.x0=x-c.px;x=c.x0;});
@@ -2312,8 +2404,8 @@ function layoutCols(cols){
 }
 function pdfColumns(internal,items){
   const cols=[{k:"name",l:"اسم المؤثر",w:1.7,a:"start",b:true}];
-  if(showProdCol())cols.push({k:"prod",l:"المنتج",w:.95,a:"center"});
-  cols.push({k:"accs",l:"الحسابات والروابط",w:3,a:"start"},{k:"cat",l:"الفئة",w:.55,a:"center"},{k:"region",l:"المنطقة",w:1,a:"center"});
+  if(showProdCol())cols.push({k:"prod",l:"المنتج",w:1.5,a:"center"});
+  cols.push({k:"accs",l:"الحسابات والروابط",w:showProdCol()?2.45:3,a:"start"},{k:"cat",l:"الفئة",w:.55,a:"center"},{k:"region",l:"المنطقة",w:1,a:"center"});
   if(items.some(i=>i.prices))cols.push({k:"type",l:"نوع الإعلان",w:.75,a:"center"});
   if(items.some(i=>fmtFollowers(i.followers)))cols.push({k:"followers",l:"المتابعين",w:.85,a:"center"});
   cols.push({k:"sell",l:"قيمة الإعلان (ر.س)",w:1.25,a:"end",n:true});
@@ -2365,6 +2457,12 @@ async function buildPdf(spec){
   try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(`${w} 16px "IBM Plex Sans Arabic"`,"عرض")));}catch(e){}
   const {jsPDF}=window.jspdf,cols=spec.cols,rows=spec.rows,logo=await pdfLogo();
   const first=196,later=84,bottom=PDF.H-62;
+  const cp=!!spec.compact,PAD=cp?7:14,FS=cp?13.5:14.5; // compact: many columns, so tighter cells and two-line text
+  if(cp){const mc=document.createElement("canvas").getContext("2d");mc.direction="rtl";
+    for(const r of rows){if(r.t!=="item")continue;let n=1;
+      for(const col of cols){if(!col.wrap)continue;let v=r[col.k];const o=v&&typeof v==="object";if(o&&v.word)continue;if(o)v=v.t;
+        mc.font=`${col.b||o?600:400} ${FS}px ${PDF.font}`;n=Math.max(n,wrapText(mc,v,col.px-2*PAD,2).length);}
+      if(n>1)r.h=Math.max(r.h,48);}}
   const pages=[];let cur=[],y=first+PDF.headH;
   rows.forEach((r,k)=>{const need=r.t==="sec"&&rows[k+1]?r.h+rows[k+1].h:r.h; // a section title never sits alone at a page's foot
     if(y+need>bottom&&cur.length){pages.push(cur);cur=[];y=later+PDF.headH;}cur.push(r);y+=r.h;});
@@ -2394,8 +2492,10 @@ async function buildPdf(spec){
     }
     // table header
     cols.forEach(col=>{c.fillStyle=PDF.brand;c.fillRect(col.x0+1,top,col.px-2,PDF.headH);
-      c.fillStyle="#fff";c.font=`600 14.5px ${F}`;
-      if(col.a==="start"){c.textAlign="right";c.fillText(col.l,col.x1-14,top+PDF.headH/2);}
+      c.fillStyle="#fff";c.font=`600 ${cp?12.5:14.5}px ${F}`;
+      if(cp){const ls=wrapText(c,col.l,col.px-8,2),x=col.a==="start"?col.x1-PAD:(col.x0+col.x1)/2;c.textAlign=col.a==="start"?"right":"center";
+        ls.forEach((l,k)=>c.fillText(l,x,top+PDF.headH/2+(k-(ls.length-1)/2)*16));}
+      else if(col.a==="start"){c.textAlign="right";c.fillText(col.l,col.x1-14,top+PDF.headH/2);}
       else{c.textAlign="center";c.fillText(col.l,(col.x0+col.x1)/2,top+PDF.headH/2);}});
     let ry=top+PDF.headH;
     let zi=0;
@@ -2414,7 +2514,7 @@ async function buildPdf(spec){
       cols.forEach((col,ci)=>{
         c.fillStyle=fill;c.fillRect(col.x0+1,ry,col.px-2,h);
         if(r.t==="item"){c.fillStyle=PDF.line;c.fillRect(col.x0+1,ry+h-1,col.px-2,1);}
-        const pad=14,mid=ry+h/2;
+        const pad=PAD,mid=ry+h/2;
         if(col.k==="accs"){if(r.t!=="item")return; // one line per account: platform dot + name, then its clickable link
           const list=r.accs||[];
           if(!list.length){c.fillStyle=PDF.muted;c.font=`400 14px ${F}`;c.textAlign="right";c.fillText("—",col.x1-pad,mid);return;}
@@ -2422,6 +2522,9 @@ async function buildPdf(spec){
           list.forEach((a,k)=>{const ly2=y0+k*PDF.lineH;let x=col.x1-pad;
             c.fillStyle=PDOT[a.key]||PDOT.x;c.beginPath();c.arc(x-4,ly2,4,0,Math.PI*2);c.fill();
             if(a.key==="snap"){c.strokeStyle="#C9A800";c.lineWidth=.8;c.stroke();}
+            if(a.word){x-=13;c.fillStyle=a.url?PDF.brand:PDF.muted;c.font=`${a.url?600:500} 13px ${F}`;c.textAlign="right";
+              const s=fitText(c,a.label,x-(col.x0+4)),w=c.measureText(s).width;c.fillText(s,x,ly2);
+              if(a.url){c.fillRect(x-w,ly2+9,w,.8);addLink(x-w-2,ly2-10,w+17,20,a.url);}return;}
             x-=14;c.fillStyle=PDF.muted;c.font=`500 12.5px ${F}`;c.textAlign="right";c.fillText(a.label,x,ly2);
             x-=c.measureText(a.label).width+10;
             if(!a.url){c.fillStyle=PDF.muted;c.fillText("بدون رابط",x,ly2);return;}
@@ -2430,13 +2533,19 @@ async function buildPdf(spec){
             c.fillRect(x-w,ly2+8,w,.8);c.restore();
             addLink(x-w,ly2-9,w,18,a.url);});
           return;}
-        let v=r[col.k],vc=null,vu=null;if(v&&typeof v==="object"){vc=v.c||null;vu=v.url||null;v=v.t;}
+        let v=r[col.k],vc=null,vu=null,vw=false;if(v&&typeof v==="object"){vc=v.c||null;vu=v.url||null;vw=!!v.word;v=v.t;}
         if(v==null||v===""){if(r.t!=="item")return;v="—";}
         if(col.n&&typeof v==="number")v=fmt(v);
+        if(vu&&vw){c.fillStyle=PDF.brand;c.font=`600 13px ${F}`;c.textAlign="center"; // a short word that opens the link
+          const s=fitText(c,v,col.px-8),w=c.measureText(s).width,x=(col.x0+col.x1)/2;c.fillText(s,x,mid);
+          c.fillRect(x-w/2,mid+9,w,.8);addLink(col.x0+2,ry+2,col.px-4,h-4,vu);return;}
         if(vu){c.save();c.direction="ltr";c.textAlign="right";c.font=`500 13px ${F}`;c.fillStyle=vc||PDF.brand;
           const s=fitText(c,v,col.px-2*pad),w=c.measureText(s).width,x=col.x1-pad;c.fillText(s,x,mid);
           c.fillRect(x-w,mid+8,w,.8);c.restore();addLink(x-w,mid-9,w,18,vu);return;}
-        c.fillStyle=vc||color;c.font=`${(col.b||bold||vc)?600:400} 14.5px ${F}`;
+        c.fillStyle=vc||color;c.font=`${(col.b||bold||vc)?600:400} ${FS}px ${F}`;
+        if(col.code&&r.t==="item"){drawCode(c,String(v),col.px-2*pad,(col.x0+col.x1)/2,mid,FS,F);return;}
+        if(cp&&col.wrap&&r.t==="item"){const ls=wrapText(c,v,col.px-2*pad,2),x=col.a==="start"?col.x1-pad:(col.x0+col.x1)/2;c.textAlign=col.a==="start"?"right":"center";
+          ls.forEach((l,k)=>c.fillText(l,x,mid+(k-(ls.length-1)/2)*18));return;}
         if(col.a==="start"){c.textAlign="right";c.fillText(fitText(c,v,col.px-2*pad),col.x1-pad,mid);}
         else if(col.a==="end"){c.textAlign="left";c.fillText(fitText(c,v,col.px-2*pad),col.x0+pad,mid);}
         else{c.textAlign="center";c.fillText(fitText(c,v,col.px-2*pad),(col.x0+col.x1)/2,mid);}
@@ -2460,16 +2569,17 @@ async function buildPdf(spec){
   return doc;
 }
 let dlNs;async function getDownloads(){if(dlNs!==undefined)return dlNs;try{dlNs=window.claude&&window.claude.use?await window.claude.use("downloads"):null;}catch(e){dlNs=null;}return dlNs;}
-async function exportPdf(kind,btn){ // kind: "client" | "internal" | "track"
+async function exportPdf(kind,btn){ // kind: "client" | "internal" | "track" | "dlv" | "pay"
   const label=btn.textContent;btn.disabled=true;btn.textContent="جارٍ تجهيز ملف PDF…";
   try{
     if(!expItems().length){toast("لا يوجد مؤثرون لهذا المنتج");return;}
     const tf=TF.find(x=>x[0]===state.tf)||TF[0];
     if(kind==="track"&&!expItems().filter(tf[2]).length){toast("لا يوجد مؤثرون بهذه الحالة");return;}
-    let doc;try{doc=await buildPdf(kind==="track"?trackSpec():offerSpec(kind==="internal"));}catch(e){console.error(e);toast("تعذّر تحميل مكتبة PDF. حدّث الصفحة وحاول مجددًا.");return;}
+    if(kind==="pay"&&!expItems().some(payF()[2])){toast("لا توجد حوالات بهذه الحالة");return;}
+    let doc;try{doc=await buildPdf(kind==="track"?trackSpec():kind==="dlv"?dlvSpec():kind==="pay"?paySpec():offerSpec(kind==="internal"));}catch(e){console.error(e);toast("تعذّر تحميل مكتبة PDF. حدّث الصفحة وحاول مجددًا.");return;}
     const safe=(state.open.name||"مسودة").replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,60)||"مسودة";
-    const pfx=(state.pf!=="all"?" - "+pfLabel().replace(/[\\/:*?"<>|]+/g," ").slice(0,40):"")+(kind==="track"&&tf[0]!=="all"?" - "+tf[1]:"");
-    const filename=`${kind==="track"?"متابعة إعلانات":kind==="internal"?"داخلي مؤثرين":"عرض مؤثرين"} - ${safe}${pfx} - ${today()}.pdf`;
+    const pfx=(state.pf!=="all"?" - "+pfLabel().replace(/[\\/:*?"<>|]+/g," ").slice(0,40):"")+(kind==="track"&&tf[0]!=="all"?" - "+tf[1]:"")+(kind==="pay"&&payF()[0]!=="all"?" - "+payF()[1]:"");
+    const filename=`${kind==="track"?"متابعة إعلانات":kind==="dlv"?"كشف توصيل":kind==="pay"?"داخلي كشف حوالات":kind==="internal"?"داخلي مؤثرين":"عرض مؤثرين"} - ${safe}${pfx} - ${today()}.pdf`;
     const dl=await getDownloads();
     if(dl){try{await dl.save({filename,data:doc.output("arraybuffer")});toast("حُفظ ملف PDF");}
       catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
@@ -2585,9 +2695,9 @@ $("expTrack").addEventListener("click",e=>exportPdf("track",e.currentTarget));
 $("copyTable").addEventListener("click",()=>{
   const items=expItems(),t=totals(items),internal=state.internal,pc=showProdCol();
   if(!items.length){toast("لا يوجد مؤثرون لهذا المنتج");return;}
-  const lines=[["#","اسم المؤثر"].concat(pc?["المنتج"]:[],["الحسابات","الفئة","المنطقة","قيمة الإعلان"]).concat(internal?["التكلفة"]:[],["تم التنسيق","موعد الإعلان","تم الإعلان","رابط الإعلان"]).join("	")];
+  const lines=[["#","اسم المؤثر"].concat(pc?["المنتج"]:[],["الحسابات","الفئة","المنطقة","قيمة الإعلان"]).concat(internal?["التكلفة"]:[],["تم التنسيق","موعد الإعلان","تم الإعلان","رابط الإعلان","كود المؤثر"]).join("	")];
   items.forEach((i,k)=>lines.push([k+1,i.name].concat(pc?[i.product||""]:[],[accountsOf(i).map(a=>cleanLink(a.link)||a.platform).join(" "),i.category||"",i.region,isDeal(i)?DEAL_TXT:i.sell]).concat(internal?[isDeal(i)?"":i.cost]:[],
-    [i.coord?"نعم":"لا",i.coord&&i.adDate?i.adDate:"",i.posted?"نعم":"لا",i.posted?i.adLink||"":""]).join("	")));
+    [i.coord?"نعم":"لا",i.coord&&i.adDate?i.adDate:"",i.posted?"نعم":"لا",i.posted?i.adLink||"":"",i.code||""]).join("	")));
   lines.push(["","الإجمالي"].concat(pc?[""]:[],["","","",t.sell]).concat(internal?[t.cost]:[]).join("	"));
   const text=lines.join("\n");
   const fallback=()=>{const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
@@ -2612,11 +2722,15 @@ function trkMini(items){if(!items.length||!hasTrk(items))return"";const n=trkCou
 const TF=[["all","الكل",()=>true],["none","لم يُنسّق",i=>trkOf(i)==="none"],["wait","بانتظار الإعلان",i=>["coord","sched","today","late"].includes(trkOf(i))],
   ["late","متأخر",i=>trkOf(i)==="late"],["posted","تم الإعلان",i=>i.posted]];
 function trackTabCount(){const n=trkCounts(state.cart),pt=$("ptTrack");pt.textContent=fmt(state.cart.length);pt.classList.toggle("hot",n.late+n.today>0);}
-function trkSaveState(cls,msg){state.trkSave={cls,msg};const el=$("trkSave");if(el){el.className="trk-save"+(cls?" "+cls:"");el.textContent=msg;}}
+function trkSaveState(cls,msg){state.trkSave={cls,msg};document.querySelectorAll("#trkSave,[data-ts]").forEach(el=>{el.className="trk-save"+(cls?" "+cls:"");el.textContent=msg;});}
 function renderTrack(){
+  if(state.pickTab==="fin"&&!state.internal)state.pickTab="lib";
+  if(viewer()&&!libMode()&&(state.pickTab==="lib"||state.pickTab==="fin"))state.pickTab="track";
   const tv=state.pickTab==="track";
   $("pickTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===state.pickTab));
-  trackTabCount();$("viewLib").hidden=tv;$("viewTrack").hidden=!tv;
+  trackTabCount();const lv=libMode();$("viewLib").hidden=!lv&&state.pickTab!=="lib";$("viewTrack").hidden=lv||!tv;
+  $("viewDlv").hidden=lv||state.pickTab!=="dlv";$("viewFin").hidden=lv||state.pickTab!=="fin";
+  if(state.pickTab==="dlv")renderDlv();else if(state.pickTab==="fin")renderFin();
   if(!tv)return;
   const el=$("viewTrack"),items=expItems();
   if(!state.cart.length){el.innerHTML=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;return;}
@@ -2628,11 +2742,14 @@ function renderTrack(){
   const ss=state.trkSave||{cls:"",msg:""};
   el.innerHTML=pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
-      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
-    <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
+      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
+    <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>كود المؤثر</th><th>رابط البريف</th><th>المنطقة</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
         <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button>${apprBadge(i.id)}</td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
+        <td><input class="inp code" data-f="code" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SARA10" value="${esc(i.code||"")}" aria-label="كود ${nm}"></td>
+        <td><span class="ibw"><input class="inp alink" type="url" data-f="brief" dir="ltr" autocomplete="off" placeholder="https://" value="${esc(i.brief||"")}" aria-label="رابط بريف ${nm}"><a class="opn" href="${esc(cleanLink(i.brief))}" target="_blank" rel="noopener noreferrer" title="فتح البريف"${cleanLink(i.brief)?"":" hidden"}>${UI.ext}</a></span></td>
+        <td>${regionOf(i)?esc(regionOf(i)):DASH}</td>
         <td><span class="pt">${platsOf(i).map(pico).join("")}</span></td>
         <td>${i.prices?esc(TYPES[i.type||firstType(i)]):DASH}</td>
         <td class="c-num">${sellHtml(i)}</td>
@@ -2645,15 +2762,16 @@ function renderTrack(){
 }
 let trkT=null;
 function queueTrackSave(){
+  if(viewer())return;
   if(!state.open.id||!state.camps.some(c=>c.id===state.open.id)){trkSaveState("err","احفظ الحملة لتُحفظ المتابعة");return;}
   trkSaveState("","جارٍ الحفظ…");clearTimeout(trkT);trkT=setTimeout(saveTracking,700);}
 async function saveTracking(){
   const id=state.open.id,c=state.camps.find(x=>x.id===id);if(!c){trkSaveState("err","احفظ الحملة لتُحفظ المتابعة");return;}
-  const byId=new Map(state.cart.map(i=>[i.id,i]));
+  pullExtras();const sent=new Map(touched),byId=new Map(state.cart.map(i=>[i.id,i]));
   const {id:_omit,...rest}=c;
-  const body=Object.assign({},rest,{items:(c.items||[]).map(it=>byId.has(it.id)?Object.assign({},it,trkFields(byId.get(it.id))):it),
-    products:(state.open.products||[]).slice(),updatedAt:Date.now()});
-  try{await campStore.save(id,body);const cc=state.camps.find(x=>x.id===id);if(cc)Object.assign(cc,body);
+  const body=Object.assign({},rest,{items:(c.items||[]).map(it=>byId.has(it.id)?Object.assign({},it,trkFields(byId.get(it.id)),extraFields(byId.get(it.id))):it),
+    products:(state.open.products||[]).slice(),delivery:state.open.delivery||null,updatedAt:Date.now()});
+  try{await campStore.save(id,body);settleTouched(sent);const cc=state.camps.find(x=>x.id===id);if(cc)Object.assign(cc,body);
     const unsaved=state.cart.some(i=>!(c.items||[]).some(x=>x.id===i.id));
     trkSaveState(unsaved?"err":"ok",unsaved?"حُفظت المتابعة · مؤثرون جدد لم يُحفظوا بعد، اضغط «حفظ التعديلات»":"حُفظت المتابعة");renderCamps();}
   catch(e){trkSaveState("err",saveErr(e));}
@@ -2661,6 +2779,9 @@ async function saveTracking(){
 $("pickTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.pickTab=b.dataset.v;renderTrack();});
 $("viewTrack").addEventListener("change",e=>{const inp=e.target.closest("[data-f]"),row=e.target.closest(".irow");if(!inp||!row)return;
   const it=state.cart.find(x=>x.id===row.dataset.id);if(!it)return;const f=inp.dataset.f;
+  if(f==="code"){it.code=inp.value.trim();inp.value=it.code;touch(it.id+"|code");return;} // no redraw: typing down the column keeps its place
+  if(f==="brief"){const v=inp.value.trim(),l=cleanLink(v);if(v&&!l){toast("رابط البريف غير صحيح. الصق الرابط كاملًا ويبدأ بـ https://");return;}
+    it.brief=l;inp.value=l;const a=inp.parentNode.querySelector(".opn");a.hidden=!l;a.href=l;touch(it.id+"|brief");return;}
   if(f==="coord"){it.coord=inp.checked;if(!it.coord)it.posted=false;}
   else if(f==="posted"){it.posted=inp.checked;if(it.posted){it.coord=true;it.postedOn=it.postedOn||today();if(!it.adDate)it.adDate=today();}else it.postedOn="";}
   else if(f==="adDate")it.adDate=inp.value||"";
@@ -2677,20 +2798,27 @@ $("viewTrack").addEventListener("click",e=>{
   const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
 // money spent so far = the ad value of every influencer whose ad is out (product deals count as 0)
 const spentOf=items=>items.reduce((s,i)=>s+(i.posted&&!isDeal(i)?(+i.sell||0):0),0);
+const regionOf=i=>{const l=state.lib.find(x=>x.id===i.id),r=(l&&l.region!=="غير محدد"&&l.region)||i.region||"";return r==="غير محدد"?"":r;}; // the list's region, so a fix there shows here too
+const LTR=t=>"\u2066"+t+"\u2069"; // codes and phone numbers keep their order inside Arabic text
+// in the reports an account is just its platform's name, and the name itself is the link
+function platLinks(i){const n={};return accountsOf(i).map(a=>{n[a.platform]=(n[a.platform]||0)+1;
+  return {label:a.platform+(n[a.platform]>1?" "+n[a.platform]:""),key:pk(a.platform),url:cleanLink(a.link),word:true};});}
 function trackSpec(){
   const f=TF.find(x=>x[0]===state.tf)||TF[0],all=expItems(); // the report follows the status chip picked on screen
   const items=all.filter(f[2]),n=trkCounts(items),name=state.open.name.trim(),pc=showProdCol();
   const rank=i=>i.coord&&i.adDate?0:i.coord?1:2;
   items.sort((a,b)=>rank(a)-rank(b)||(rank(a)===0?a.adDate.localeCompare(b.adDate):0));
-  const cols=layoutCols([{k:"no",l:"#",w:.56,a:"center"},{k:"name",l:"اسم المؤثر",w:1.6,a:"start",b:true}].concat(pc?[{k:"prod",l:"المنتج",w:.9,a:"center"}]:[],[{k:"accs",l:"الحساب",w:pc?1.45:1.8,a:"start"},
-    {k:"type",l:"نوع الإعلان",w:.72,a:"center"},{k:"coord",l:"تم التنسيق",w:.72,a:"center"},{k:"date",l:"موعد الإعلان",w:1.6,a:"center"},
-    {k:"posted",l:"تم الإعلان",w:.72,a:"center"},{k:"link",l:"رابط الإعلان",w:1.45,a:"start"},{k:"st",l:"الحالة",w:1,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.95,a:"end",n:true}]
+  const codes=items.some(i=>i.code),prod=pc||(state.pf==="all"&&items.some(i=>i.product));
+  const cols=layoutCols([{k:"no",l:"#",w:.45,a:"center"},{k:"name",l:"اسم المؤثر",w:1.5,a:"start",b:true,wrap:true}].concat(prod?[{k:"prod",l:"المنتج",w:1.45,a:"center",wrap:true}]:[],
+    [{k:"accs",l:"الحساب",w:1.08,a:"start"},{k:"region",l:"المنطقة",w:.95,a:"center",wrap:true}],codes?[{k:"code",l:"كود المؤثر",w:1.05,a:"center",code:true}]:[],
+    [{k:"type",l:"نوع الإعلان",w:.74,a:"center"},{k:"coord",l:"تم التنسيق",w:.74,a:"center"},{k:"date",l:"موعد الإعلان",w:1.25,a:"center",wrap:true},
+    {k:"posted",l:"تم الإعلان",w:.74,a:"center"},{k:"link",l:"رابط الإعلان",w:1,a:"center"},{k:"st",l:"الحالة",w:.95,a:"center"},{k:"sell",l:"القيمة (ر.س)",w:.9,a:"end",n:true}]
     .filter(c=>f[0]!=="posted"||(c.k!=="posted"&&c.k!=="st")))); // a posted-only report drops the two columns that would all read «تم الإعلان»
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
-  const rows=items.map((i,k)=>{const accs=accountsOf(i).map(a=>({label:a.platform,key:pk(a.platform),url:cleanLink(a.link)})),st=trkOf(i),l=cleanLink(i.adLink);
-    return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
-      coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate),c:SC[st]===PDF.muted?null:SC[st]}:"—",
-      posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:shortUrl(l),url:l}:"—",st:{t:TRK[st],c:SC[st]},
+  const rows=items.map((i,k)=>{const accs=platLinks(i),st=trkOf(i),l=cleanLink(i.adLink);
+    return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",region:regionOf(i)||"—",code:i.code||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
+      coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate).replace(/(\d) /g,"$1\u00a0"),c:SC[st]===PDF.muted?null:SC[st]}:"—",
+      posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:"فتح الإعلان",url:l,word:true}:"—",st:{t:TRK[st],c:SC[st]},
       sell:isDeal(i)?DEAL_TXT:(i.sell!=null?i.sell:"—")};});
   const spent=spentOf(items),open=items.filter(i=>!i.posted),rest=totals(open.filter(i=>!isDeal(i))).sell;
   rows.push({t:"total",name:"المصروف حتى الآن",sell:spent,h:PDF.rowH});
@@ -2700,8 +2828,185 @@ function trackSpec(){
   if(state.pf!=="all")meta.unshift(`المنتج: ${pfLabel()}`);
   const sum=[`تم الإعلان ${n.posted} من ${items.length}`];if(n.today)sum.push(`اليوم ${n.today}`);if(n.sched+n.coord)sum.push(`مجدول ${n.sched+n.coord}`);
   if(n.late)sum.push(`متأخر ${n.late}`);if(n.none)sum.push(`لم يُنسّق ${n.none}`);
-  return {cols,rows,title:`متابعة الإعلانات${name?" — "+name:""}${state.pf!=="all"?" — "+pfLabel():""}${f[0]!=="all"?" — "+f[1]:""}`,tag:"تقرير متابعة من OutMark",meta,summary:sum.join("   ·   ")};
+  return {compact:true,cols,rows,title:`متابعة الإعلانات${name?" — "+name:""}${state.pf!=="all"?" — "+pfLabel():""}${f[0]!=="all"?" — "+f[1]:""}`,tag:"تقرير متابعة من OutMark",meta,summary:sum.join("   ·   ")};
 }
+
+// ---------- extra campaign fields: influencer code and brief, delivery, price quote, receipt and transfer ----------
+// They save by themselves like the tracking. «touched» = changed here and not stored yet; everything else follows the team's copy,
+// so two people filling different cells never overwrite each other.
+const X_ITEM=["code","brief","dlv","quote","receipt","pay"],X_CAMP=["delivery"];
+const touched=new Map();let touchN=0;
+const copyOf=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const extraFields=i=>{const o={};for(const k of X_ITEM)if(i[k]!==undefined)o[k]=copyOf(i[k]);return o;};
+function touch(key){touched.set(key,++touchN);saveDraft();queueTrackSave();}
+function settleTouched(sent){for(const [k,n] of sent)if(touched.get(k)===n)touched.delete(k);}
+function pullExtras(){const c=state.open.id&&state.camps.find(x=>x.id===state.open.id);if(!c)return 0;
+  const by=new Map((c.items||[]).map(i=>[i.id,i]));let n=0;
+  const take=(to,from,k)=>{if(JSON.stringify(to[k]||null)===JSON.stringify(from[k]||null))return;if(from[k]==null)delete to[k];else to[k]=copyOf(from[k]);n++;};
+  for(const k of X_CAMP)if(!touched.has("c|"+k))take(state.open,c,k);
+  for(const it of state.cart){const l=by.get(it.id);if(l)for(const k of X_ITEM)if(!touched.has(it.id+"|"+k))take(it,l,k);}
+  return n;}
+// a teammate's change redraws the open tab, unless someone is typing in it
+function renderExtraViews(){for(const [t,id,fn] of [["dlv","viewDlv",renderDlv],["fin","viewFin",renderFin]])
+  if(state.view==="pick"&&state.pickTab===t&&!$(id).contains(document.activeElement))fn();}
+const saveLine=()=>{const ss=state.trkSave||{cls:"",msg:""};return `<span class="trk-save${ss.cls?" "+ss.cls:""}" data-ts>${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span>`;};
+const emptyCart=`<div class="list"><div class="empty">لم يُضف أي مؤثر إلى الحملة بعد. اختر المؤثرين أولًا من «اختيار المؤثرين».</div></div>`;
+
+// ---------- delivery: the client's details, and who delivers; when the client delivers, each influencer's place, national address, phone and time ----------
+const DLV_BY={us:"عن طريقنا",client:"عن طريق العميل"};
+const dlvDone=i=>{const x=i.dlv;return !!(x&&(x.loc||x.addr)&&x.phone&&x.time);}; // a map link or a national address is enough to find the place
+function renderDlv(){
+  const el=$("viewDlv"),d=state.open.delivery||{},items=expItems(),v=k=>esc(d[k]||""),sl=cleanLink(d.site);
+  const card=`<div class="dlvcard"><div class="frow" style="justify-content:space-between"><h3>1. بيانات العميل</h3>${saveLine()}</div>
+    <p class="hint">صاحب المنتج: نستلم منه المنتجات، أو نتواصل معه إذا كان هو من يوصلها.</p>
+    <div class="g"><label class="fld">الاسم<input class="inp" data-d="name" value="${v("name")}" autocomplete="off"></label>
+      <label class="fld">رقم الجوال<input class="inp" data-d="phone" dir="ltr" inputmode="tel" value="${v("phone")}" placeholder="05xxxxxxxx" autocomplete="off"></label>
+      <label class="fld">العنوان الوطني<input class="inp" data-d="address" value="${v("address")}" placeholder="مثال: RRRD2929" autocomplete="off"></label>
+      <label class="fld">رابط موقع العميل<span class="lrow"><input class="inp" data-d="site" dir="ltr" type="url" value="${v("site")}" placeholder="https://" autocomplete="off"><a class="btn sm" id="dlvSite" href="${esc(sl)}" target="_blank" rel="noopener noreferrer"${sl?"":" hidden"} aria-label="فتح رابط موقع العميل">${UI.ext}</a></span></label></div>
+    <div class="frow"><span class="lbl">من يوصل المنتجات للمؤثرين؟</span><div class="chips" role="group" aria-label="طريقة التوصيل">${Object.entries(DLV_BY).map(([k,l])=>`<button class="chip" data-by="${k}" aria-pressed="${d.by===k}">${l}</button>`).join("")}</div></div></div>`;
+  if(!state.cart.length){el.innerHTML=card+emptyCart;return;}
+  if(d.by!=="client"){el.innerHTML=card+`<div class="list"><div class="empty">${d.by==="us"?"التوصيل عن طريقنا. بيانات العميل أعلاه لاستلام المنتجات منه.":viewer()?"لم تُحدَّد طريقة التوصيل بعد.":"اختر طريقة التوصيل. إذا كانت عن طريق العميل تظهر هنا بيانات كل مؤثر: الموقع والعنوان الوطني ورقم التواصل والوقت المناسب."}</div></div>`;return;}
+  const done=items.filter(dlvDone).length;
+  el.innerHTML=card+`<div class="sech"><h3>2. بيانات المؤثرين</h3><p class="hint">العناوين التي تصل إليها المنتجات، عنوان لكل مؤثر. هذه البيانات هي التي تظهر في كشف التوصيل.</p></div>
+    <div class="trk-tools"><span class="trk-save">اكتملت بيانات <b class="num" id="dlvDone">${fmt(done)}</b> من <span class="num">${fmt(items.length)}</span></span><button class="btn primary" data-act="dlvPdf">كشف التوصيل للعميل PDF</button></div>
+    <div class="list"><div class="tscroll"><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>المنتج</th><th>المنطقة</th><th>الموقع (اللوكيشن)</th><th>العنوان الوطني</th><th>رقم التواصل</th><th>الوقت المناسب للتوصيل</th></tr></thead><tbody>${items.map((i,k)=>{const x=i.dlv||{},nm=esc(i.name),l=cleanLink(x.loc);
+      return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k+1}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td>${i.product?esc(i.product):DASH}</td><td>${regionOf(i)?esc(regionOf(i)):DASH}</td>
+        <td><span class="ibw"><input class="inp loc" data-x="loc" value="${esc(x.loc||"")}" placeholder="رابط خرائط Google أو الوصف" aria-label="موقع ${nm}"><a class="opn" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="فتح الموقع"${l?"":" hidden"}>${UI.ext}</a></span></td>
+        <td><input class="inp" data-x="addr" value="${esc(x.addr||"")}" placeholder="مثال: RRRD2929" autocomplete="off" aria-label="العنوان الوطني لـ ${nm}"></td>
+        <td><input class="inp" data-x="phone" dir="ltr" inputmode="tel" value="${esc(x.phone||"")}" placeholder="05xxxxxxxx" aria-label="رقم تواصل ${nm}"></td>
+        <td><input class="inp" data-x="time" value="${esc(x.time||"")}" placeholder="مثال: بعد 5 العصر" aria-label="الوقت المناسب لـ ${nm}"></td></tr>`;}).join("")}</tbody></table></div></div>`;
+}
+$("viewDlv").addEventListener("change",e=>{const t=e.target;
+  if(t.dataset.d){const k=t.dataset.d;let v=t.value.trim();
+    if(k==="site"&&v){const l=cleanLink(v)||(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v)?"https://"+v:"");if(!l){toast("رابط موقع العميل غير صحيح");return;}v=l;t.value=v;}
+    state.open.delivery=Object.assign({},state.open.delivery,{[k]:v});
+    if(k==="site"){const a=$("dlvSite");a.hidden=!v;a.href=v;}
+    touch("c|delivery");return;}
+  const row=t.closest(".irow"),it=row&&t.dataset.x&&state.cart.find(x=>x.id===row.dataset.id);if(!it)return;
+  it.dlv=Object.assign({},it.dlv,{[t.dataset.x]:t.value.trim()});
+  if(t.dataset.x==="loc"){const a=row.querySelector(".opn"),l=cleanLink(it.dlv.loc);a.hidden=!l;a.href=l;}
+  $("dlvDone").textContent=fmt(expItems().filter(dlvDone).length);
+  touch(it.id+"|dlv");});
+$("viewDlv").addEventListener("click",e=>{const b=e.target.closest("[data-by]");
+  if(b){state.open.delivery=Object.assign({},state.open.delivery,{by:b.dataset.by});touch("c|delivery");renderDlv();return;}
+  const p=e.target.closest("[data-act=dlvPdf]");if(p){exportPdf("dlv",p);return;}
+  const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
+// the sheet the client's courier works from: no prices, nothing internal
+function dlvSpec(){
+  const items=expItems(),name=state.open.name.trim(),d=state.open.delivery||{},prod=state.pf==="all"&&items.some(i=>i.product);
+  const cols=layoutCols([{k:"no",l:"#",w:.4,a:"center"},{k:"name",l:"اسم المؤثر",w:1.6,a:"start",b:true,wrap:true}].concat(prod?[{k:"prod",l:"المنتج",w:1.4,a:"center",wrap:true}]:[],
+    [{k:"region",l:"المنطقة",w:1,a:"center",wrap:true},{k:"loc",l:"الموقع",w:1.6,a:"center",wrap:true},{k:"addr",l:"العنوان الوطني",w:1.45,a:"center",wrap:true},{k:"phone",l:"رقم التواصل",w:1.3,a:"center"},{k:"time",l:"الوقت المناسب للتوصيل",w:1.7,a:"center",wrap:true}]));
+  const rows=items.map((i,k)=>{const x=i.dlv||{},l=cleanLink(x.loc);
+    return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",region:regionOf(i)||"—",loc:l?{t:"فتح الموقع",url:l,word:true}:x.loc||"—",addr:x.addr||"—",phone:x.phone?LTR(x.phone):"—",time:x.time||"—",h:PDF.rowH};});
+  const meta=[`${items.length} مؤثر`];if((state.open.client||"").trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
+  if(state.pf!=="all")meta.unshift(`المنتج: ${pfLabel()}`);
+  return {compact:true,cols,rows,title:`كشف التوصيل${name?" — "+name:""}`,tag:"كشف توصيل من OutMark",meta,summary:d.by?`التوصيل ${DLV_BY[d.by]}`:""};
+}
+
+// ---------- internal only: bank account + IBAN per influencer, price quote and receipt per campaign ----------
+// Never part of a client PDF, the approval links or «نسخ كجدول». Bank details belong to the person, so they show in every campaign.
+const BANK_PRE="bank|";
+const ibanNorm=v=>String(v||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^0-9a-z]/gi,"").toUpperCase();
+const ibanFmt=v=>ibanNorm(v).replace(/(.{4})(?=.)/g,"$1 ");
+function ibanOk(v){v=ibanNorm(v);if(!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(v)||(v.startsWith("SA")&&!/^SA\d{22}$/.test(v)))return false;
+  let r=0;for(const ch of v.slice(4)+v.slice(0,4)){const t=/\d/.test(ch)?ch:String(ch.charCodeAt(0)-55);for(const x of t)r=(r*10+ +x)%97;}return r===1;}
+async function saveBank(id,patch){
+  if(viewer())return false;
+  const old=state.banks[id]||{},b={bank:old.bank||"",holder:old.holder||"",iban:old.iban||"",...patch};
+  if(b.bank===(old.bank||"")&&b.holder===(old.holder||"")&&b.iban===(old.iban||""))return true;
+  state.banks=Object.assign({},state.banks,{[id]:b});
+  try{if(state.db)await state.db.collection("settings").doc(BANK_PRE+id).set(b);else store.set("inf-banks",state.banks);trkSaveState("ok","حُفظ الحساب البنكي");return true;}
+  catch(x){console.error(x);trkSaveState("err",saveErr(x));toast("تعذّر حفظ الحساب البنكي. حاول مجددًا.");return false;}}
+const FILE_L={quote:"عرض السعر",receipt:"الإيصال"},FILE_MAX=10*1024*1024;
+function fileCell(i,k){const f=i[k],nm=esc(i.name),l=FILE_L[k];
+  if(f&&(f.path||f.url))return `<span class="xfile" data-k="${k}"><button class="btn sm" data-act="fopen" title="${esc(f.name||f.url||"")}">فتح ${UI.ext}</button><button class="x" data-act="fdel" aria-label="إزالة ${l} ${nm}">${UI.x}</button></span>`;
+  return `<span class="xfile" data-k="${k}"><label class="btn sm">رفع ملف<input type="file" data-up="${k}" accept="image/*,application/pdf" hidden aria-label="رفع ${l} ${nm}"></label><input class="inp lk" type="url" data-lk="${k}" placeholder="أو رابط" aria-label="رابط ${l} ${nm}"></span>`;}
+// ---------- transfers: what finance has to pay now, what is urgent and what is put off ----------
+const PAY={urgent:"عاجلة",due:"حان موعد السداد",later:"مؤجلة",none:"لم تُحدَّد",paid:"تم التحويل"},PAY_ORDER=["urgent","due","later","none","paid"];
+// a put-off transfer becomes due by itself once its date arrives
+const payOf=i=>{const p=i.pay||{};return p.st==="later"&&p.date&&p.date<=today()?"due":PAY[p.st]?p.st:"none";};
+const payNow=i=>["urgent","due"].includes(payOf(i));
+const payCost=items=>items.reduce((s,i)=>s+(isDeal(i)?0:+i.cost||0),0);
+const PF=[["all","الكل",()=>true],["now","المطلوب الآن",payNow],...["urgent","due","later","none","paid"].map(k=>[k,PAY[k],i=>payOf(i)===k])];
+const payF=()=>PF.find(x=>x[0]===state.payf)||PF[0];
+function payMini(items){if(viewer())return"";const n=items.filter(payNow),u=n.filter(i=>payOf(i)==="urgent").length;
+  return n.length?`<div class="trk-mini internal"><span class="late">حوالات مطلوبة الآن <span class="num">${n.length}</span></span>${u?`<span>منها عاجلة <span class="num">${u}</span></span>`:""}</div>`:"";}
+function paySpec(){ // internal sheet for finance: the most pressing first
+  const f=payF(),name=state.open.name.trim(),items=expItems().filter(f[2]);
+  const rank=i=>PAY_ORDER.indexOf(payOf(i));items.sort((a,b)=>rank(a)-rank(b)||((a.pay||{}).date||"9").localeCompare((b.pay||{}).date||"9"));
+  const cols=layoutCols([{k:"no",l:"#",w:.4,a:"center"},{k:"name",l:"اسم المؤثر",w:1.5,a:"start",b:true,wrap:true},{k:"st",l:"حالة الحوالة",w:1.15,a:"center",wrap:true},{k:"date",l:"الموعد",w:1.15,a:"center",wrap:true},
+    {k:"bank",l:"البنك",w:1,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب",w:1.45,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.35,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.95,a:"end",n:true}]);
+  const C={urgent:"#C2335F",due:"#C9521C",later:PDF.muted,none:PDF.muted,paid:PDF.brand};
+  const rows=items.map((i,k)=>{const b=state.banks[i.id]||{},st=payOf(i),d=(i.pay||{})[st==="paid"?"on":"date"];
+    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",h:PDF.rowH};});
+  const now=items.filter(payNow),rest=items.filter(i=>!payNow(i)&&payOf(i)!=="paid"),paid=items.filter(i=>payOf(i)==="paid");
+  if(now.length)rows.push({t:"total",name:`المطلوب الآن (${now.length})`,cost:payCost(now),h:PDF.rowH});
+  if(rest.length)rows.push({t:"sub",name:`غير مستعجل (${rest.length})`,cost:payCost(rest),h:PDF.rowH});
+  if(paid.length)rows.push({t:"sub",name:`تم تحويله (${paid.length})`,cost:payCost(paid),h:PDF.rowH});
+  const meta=[`${items.length} مؤثر`];if((state.open.client||"").trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
+  if(state.pf!=="all")meta.unshift(`المنتج: ${pfLabel()}`);
+  const n=k=>items.filter(i=>payOf(i)===k).length,sum=[];if(n("urgent"))sum.push(`عاجلة ${n("urgent")}`);if(n("due"))sum.push(`حان موعدها ${n("due")}`);if(n("later"))sum.push(`مؤجلة ${n("later")}`);
+  return {compact:true,cols,rows,title:`كشف الحوالات${name?" — "+name:""}${f[0]!=="all"?" — "+f[1]:""}`,tag:"داخلي: للإدارة المالية",meta,summary:sum.join("   ·   ")};
+}
+function renderFin(){
+  const el=$("viewFin"),items=expItems();if(!state.cart.length){el.innerHTML=emptyCart;return;}
+  const f=payF(),now=items.filter(payNow),rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i)),sx=(el.querySelector(".tscroll")||{}).scrollLeft||0;
+  const has=k=>items.filter(i=>i[k]&&(i[k].path||i[k].url)).length,ib=items.filter(i=>(state.banks[i.id]||{}).iban).length;
+  el.innerHTML=`<div class="trk-head"><div class="strip">${[["المؤثرون",items.length],["لهم آيبان",ib],["عروض الأسعار",has("quote")],["الإيصالات",has("receipt")],["تكلفة المؤثرين (ر.س)",totals(items).cost],["حوالات مطلوبة الآن",now.length,now.length?" bad":""],["مبلغ المطلوب الآن (ر.س)",payCost(now)]].map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v num">${fmt(v)}</span></div>`).join("")}</div></div>
+    <div class="trk-tools"><div class="chips" id="payChips" role="group" aria-label="تصفية حسب حالة الحوالة">${PF.map(([k,l,fn])=>`<button class="chip" data-pay="${k}" aria-pressed="${f[0]===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
+      <div class="frow">${saveLine()}<button class="btn primary" data-act="payPdf">${f[0]==="all"?"كشف الحوالات للمالية PDF":`كشف «${f[1]}» PDF`}</button></div></div>
+    <p class="hint" style="margin:0 2px 10px">داخلي فقط: لا يظهر للعميل في أي ملف أو رابط. الحوالة المؤجلة تتحول إلى «حان موعد السداد» تلقائيًا في يومها.</p>
+    <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>البنك</th><th>صاحب الحساب</th><th>الآيبان</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
+      return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td class="c-num num">${costHtml(i)}</td>
+        <td><select class="psel pay pay-${ps}" data-p="st" aria-label="حالة حوالة ${nm}">${["none","due","urgent","later","paid"].map(k=>`<option value="${k}"${k===ps?" selected":""}>${PAY[k]}</option>`).join("")}</select></td>
+        <td>${ps==="paid"?(pd.on?`<span class="dday">${esc(dayStr(pd.on))}</span>`:DASH):`<input class="inp" type="date" data-p="date" value="${esc(pd.date||"")}" aria-label="موعد تحويل ${nm}">${pd.date?`<span class="dday">${esc(dayStr(pd.date))}</span>`:""}`}</td>
+        <td><input class="inp" data-b="bank" value="${esc(b.bank||"")}" placeholder="مثال: الراجحي" aria-label="بنك ${nm}"></td>
+        <td><input class="inp" data-b="holder" value="${esc(b.holder||"")}" aria-label="صاحب حساب ${nm}"></td>
+        <td><span class="ibw"><input class="inp iban num" data-b="iban" autocapitalize="characters" spellcheck="false" autocomplete="off" value="${esc(ibanFmt(b.iban))}" placeholder="SA00 0000 0000 0000 0000 0000" aria-label="آيبان ${nm}"><button class="btn sm ghost" data-act="ibcopy"${b.iban?"":" hidden"}>نسخ</button></span><span class="bad"${b.iban&&!ibanOk(b.iban)?"":" hidden"}>رقم الآيبان غير صحيح، راجعه</span></td>
+        <td>${fileCell(i,"quote")}</td><td>${fileCell(i,"receipt")}</td></tr>`;}).join("")}</tbody></table></div></div>`;
+  const ts=el.querySelector(".tscroll");if(ts&&sx)ts.scrollLeft=sx;
+}
+$("viewFin").addEventListener("change",async e=>{const t=e.target,row=t.closest(".irow"),it=row&&state.cart.find(x=>x.id===row.dataset.id);if(!it)return;
+  if(t.dataset.b){const k=t.dataset.b;let v=t.value.trim();
+    if(k==="iban"){v=ibanNorm(v);t.value=ibanFmt(v);row.querySelector(".bad").hidden=!v||ibanOk(v);row.querySelector("[data-act=ibcopy]").hidden=!v;}
+    trkSaveState("","جارٍ الحفظ…");await saveBank(it.id,{[k]:v});return;}
+  if(t.dataset.p){const p=Object.assign({},it.pay);
+    if(t.dataset.p==="st"){p.st=t.value==="none"?"":t.value;
+      if(p.st==="paid")p.on=p.on||today();else delete p.on;
+      if(p.st==="later"&&p.date&&p.date<=today())p.date="";} // put off again: the old date has passed, so pick a new one
+    else{p.date=t.value||"";if(p.date&&!p.st)p.st="later";}
+    it.pay=p;touch(it.id+"|pay");renderFin();
+    if(t.dataset.p==="st"&&p.st==="later"&&!p.date){const d=$("viewFin").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-p=date]`);if(d)d.focus();}
+    return;}
+  if(t.dataset.lk){const l=cleanLink(t.value);if(!l){if(t.value.trim())toast("الرابط غير صحيح. الصقه كاملًا ويبدأ بـ https://");return;}
+    it[t.dataset.lk]={url:l};touch(it.id+"|"+t.dataset.lk);renderFin();return;}
+  if(t.dataset.up&&t.files&&t.files[0])await uploadFile(it,t.dataset.up,t.files[0],t.closest("label"));});
+async function uploadFile(it,k,file,lab){
+  if(viewer())return;
+  if(!state.open.id){toast("احفظ الحملة أولًا، ثم ارفع الملف.");return;}
+  if(!state.db||!state.db.files){toast("رفع الملفات يحتاج تسجيل الدخول بحساب الفريق.");return;}
+  if(file.size>FILE_MAX){toast("حجم الملف أكبر من 10 ميجا.");return;}
+  if(!/^image\/|^application\/pdf$/.test(file.type)){toast("ارفع صورة أو ملف PDF.");return;}
+  const camp=state.open.id;lab.firstChild.textContent="جارٍ الرفع…";lab.style.pointerEvents="none";
+  const ext=(/\.([a-z0-9]{2,5})$/i.exec(file.name)||[,file.type.split("/")[1]||"bin"])[1].toLowerCase(),path=`${camp}/${k}-${newKey()}.${ext}`;
+  try{await state.db.files.put(path,file);
+    const now=state.open.id===camp&&state.cart.find(x=>x.id===it.id);
+    if(!now){await state.db.files.del(path).catch(()=>{});toast("أُغلقت الحملة قبل اكتمال الرفع. أعد رفع الملف.");return;}
+    now[k]={path,name:file.name.slice(0,120)};touch(it.id+"|"+k);toast(`رُفع ${FILE_L[k]} لـ ${it.name}`);}
+  catch(x){console.error(x);toast(/bucket/i.test(x&&x.message||"")?"مساحة الملفات غير مفعّلة بعد (supabase-files.sql). استخدم خانة الرابط مؤقتًا.":"تعذّر رفع الملف. حاول مجددًا.");}
+  renderFin();}
+$("viewFin").addEventListener("click",async e=>{
+  const pc=e.target.closest("#payChips .chip");if(pc){state.payf=pc.dataset.pay;renderFin();return;}
+  const pp=e.target.closest("[data-act=payPdf]");if(pp){exportPdf("pay",pp);return;}
+  const b=e.target.closest("[data-act]"),row=e.target.closest(".irow"),it=row&&state.cart.find(x=>x.id===row.dataset.id);if(!b||!it)return;const a=b.dataset.act;
+  if(a==="profile"){openProfile(it.id);return;}
+  if(a==="ibcopy"){toast(await copyText(ibanNorm((state.banks[it.id]||{}).iban))?`نُسخ آيبان ${it.name}`:"تعذّر النسخ");return;}
+  const k=b.closest(".xfile")?.dataset.k,f=k&&it[k];if(!f)return;
+  if(a==="fopen"){if(f.url){window.open(cleanLink(f.url),"_blank","noopener");return;}
+    const w=window.open("","_blank"); // opened before waiting, or Safari blocks it
+    try{const u=await state.db.files.url(f.path);if(w){w.opener=null;w.location.replace(u);}else location.href=u;}catch(x){console.error(x);if(w)w.close();toast("تعذّر فتح الملف. حاول مجددًا.");}return;}
+  if(a==="fdel"){if(!armed(b,"✕","حذف؟"))return;it[k]=null;touch(it.id+"|"+k);renderFin();
+    if(f.path&&state.db&&state.db.files)state.db.files.del(f.path).catch(x=>console.error(x));toast(`أُزيل ${FILE_L[k]} لـ ${it.name}`);}});
 
 // ---------- products: a seasonal campaign can hold several products; each influencer belongs to one ----------
 const NOPROD="__none";
@@ -2723,13 +3028,13 @@ function renderProds(){const el=$("prods"),ps=prodsOf();
   if(state.curProduct&&!ps.includes(state.curProduct))state.curProduct="";
   if(!state.curProduct&&ps.length)state.curProduct=ps[0];
   const cnt=p=>state.cart.filter(i=>i.product===p).length;
-  el.innerHTML=`<div class="prods-h"><span>منتجات الحملة</span>${ps.length?`<span>المؤثر الجديد يُضاف إلى <b>${esc(state.curProduct)}</b></span>`:`<span>مثلًا: ريفي، عطور، كيك</span>`}</div>
+  el.innerHTML=`<div class="prods-h"><span>منتجات الحملة</span>${viewer()?"":ps.length?`<span>المؤثر الجديد يُضاف إلى <b>${esc(state.curProduct)}</b></span>`:`<span>مثلًا: ريفي، عطور، كيك</span>`}</div>
     <div class="pchips">${ps.map(p=>`<span class="pchip${p===state.curProduct?" on":""}"><button type="button" data-act="pcur" data-p="${esc(p)}" aria-pressed="${p===state.curProduct}" title="المؤثرون الجدد يُضافون إلى ${esc(p)}">${esc(p)} <span class="c num">${cnt(p)}</span></button><button type="button" class="px" data-act="pdel" data-p="${esc(p)}" aria-label="حذف المنتج ${esc(p)}">${UI.x}</button></span>`).join("")}
     <form class="padd" data-act="padd"><input class="inp" name="p" maxlength="40" autocomplete="off" placeholder="${ps.length?"منتج آخر":"أضف منتجًا"}" aria-label="اسم منتج جديد"><button class="btn sm" type="submit">إضافة</button></form></div>`;}
 function renderPf(){const ps=prodsOf(),w=$("pfWrap");w.hidden=!ps.length;
   if(state.pf!=="all"&&state.pf!==NOPROD&&!ps.includes(state.pf))state.pf="all";
   if(ps.length)$("pfSel").innerHTML=pfOptions().map(([v,l,n])=>`<option value="${esc(v)}"${state.pf===v?" selected":""}>${esc(l)} (${n})</option>`).join("");}
-function productsChanged(){saveDraft();renderCart();renderList();if(state.pickTab==="track")renderTrack();queueTrackSave();}
+function productsChanged(){saveDraft();renderCart();renderList();if(state.pickTab!=="lib")renderTrack();queueTrackSave();}
 $("prods").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(!b||b.tagName==="FORM")return;const p=b.dataset.p;
   if(b.dataset.act==="pcur"){state.curProduct=p;renderProds();return;}
   if(b.dataset.act==="pdel"){const n=state.cart.filter(i=>i.product===p).length;
@@ -2742,8 +3047,8 @@ $("prods").addEventListener("submit",e=>{e.preventDefault();const inp=e.target.q
   if(first)state.cart.forEach(i=>{if(!i.product)i.product=p;}); // the first product takes everyone already picked
   productsChanged();setTimeout(()=>{const x=$("prods").querySelector("input");x&&x.focus();},0);});
 $("cartBody").addEventListener("change",e=>{const s=e.target.closest(".psel");if(!s)return;const ci=s.closest(".ci"),it=state.cart.find(x=>x.id===ci.dataset.id);if(!it)return;
-  it.product=s.value;saveDraft();renderCart();if(state.pickTab==="track")renderTrack();queueTrackSave();});
-$("pfSel").addEventListener("change",e=>{state.pf=e.target.value;if(state.pickTab==="track")renderTrack();});
+  it.product=s.value;saveDraft();renderCart();if(state.pickTab!=="lib")renderTrack();queueTrackSave();});
+$("pfSel").addEventListener("change",e=>{state.pf=e.target.value;if(state.pickTab!=="lib")renderTrack();});
 
 // ---------- campaign requests: the campaigns team asks for a campaign, then it becomes one ----------
 const REQ={new:"جديد",done:"أُنشئت الحملة",cancel:"ملغي"};
@@ -2884,6 +3189,7 @@ const show=(el,msg)=>{el.textContent=msg||"";el.hidden=!msg;};
 if(!window.supabase){show($("gErr"),"تعذّر تحميل خدمة الدخول. تأكد من الإنترنت ثم حدّث الصفحة.");$("gGo").disabled=true;return;}
 const sb=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"inf-auth"}});
 let setup=false,me=null,connected=false;
+const ROLES={admin:"مدير",member:"فريق المؤثرين",viewer:"عضو"};
 window.__infMe=()=>me;
 
 // ---------- team database: the page's collection/doc store backed by the Supabase "docs" table ----------
@@ -2897,7 +3203,8 @@ function teamDb(){
   const soon=col=>{clearTimeout(timers.get(col));timers.set(col,setTimeout(()=>emit(col),150));};
   const newId=()=>"c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const ref=(col,id)=>({id,
-    async set(data){const {error}=await sb.from("docs").upsert({collection:col,id,data,updated_at:new Date().toISOString(),updated_by:me&&me.username});if(error)throw error;soon(col);},
+    async set(data){const row={collection:col,id,data,updated_at:new Date().toISOString(),updated_by:me&&me.username},t=sb.from("docs");
+      const {error}=await(me&&me.role==="viewer"?t.insert(row):t.upsert(row));if(error)throw error;soon(col);},
     async delete(){const {error}=await sb.from("docs").delete().eq("collection",col).eq("id",id);if(error)throw error;soon(col);},
     onSnapshot(ok,err){return coll(col).onSnapshot(snap=>{const d=snap.docs.find(x=>x.id===id);ok({exists:!!d,data:()=>d&&d.data()});},err);}});
   const coll=col=>({doc:id=>ref(col,id||newId()),
@@ -2906,7 +3213,11 @@ function teamDb(){
   sb.channel("docs-live").on("postgres_changes",{event:"*",schema:"public",table:"docs"},
     p=>{const c=(p.new&&p.new.collection)||(p.old&&p.old.collection);if(c)soon(c);else subs.forEach((_,k)=>soon(k));}).subscribe();
   window.addEventListener("focus",()=>subs.forEach((_,k)=>soon(k)));
-  return {collection:coll,doc:path=>{const [c,i]=path.split("/");return ref(c,i);},rpc:(fn,args)=>sb.rpc(fn,args)};
+  return {collection:coll,doc:path=>{const [c,i]=path.split("/");return ref(c,i);},rpc:(fn,args)=>sb.rpc(fn,args),
+    files:{ // private bucket: members only, opened through a link that lasts 5 minutes
+      async put(path,file){const {error}=await sb.storage.from("inf-files").upload(path,file,{contentType:file.type,upsert:false});if(error)throw error;},
+      async url(path){const {data,error}=await sb.storage.from("inf-files").createSignedUrl(path,300);if(error)throw error;return data.signedUrl;},
+      async del(path){const {error}=await sb.storage.from("inf-files").remove([path]);if(error)throw error;}}};
 }
 
 function authErr(e){const m=String(e&&e.message||e||"");
@@ -2944,17 +3255,26 @@ $("gForm").addEventListener("submit",async e=>{
   finally{go.disabled=false;go.textContent=label;}
 });
 
-async function enter(session){
+// a dropped connection never signs anyone out: it tries again by itself. Only a removed user or a refused session does.
+let enterRun=0,enterT=null,enterAgain=null;
+const refused=(e,st)=>st===401||st===403||/^PGRST30/.test(e&&e.code||"")||(e&&e.code)==="42501";
+async function enter(session,tries=0){
+  const run=++enterRun;clearTimeout(enterT);enterAgain=null;
   if(!session){me=null;document.body.classList.add("locked");$("gate").hidden=false;checkSetup();return;}
   const email=(session.user.email||"").toLowerCase();
-  const {data,error}=await sb.from("app_users").select("username,role").eq("email",email).maybeSingle();
+  const {data,error,status}=await sb.from("app_users").select("username,role").eq("email",email).maybeSingle();
+  if(run!==enterRun)return; // a newer sign-in or sign-out took over
+  if(error&&!refused(error,status)){
+    if(!me)show($("gErr"),"الاتصال ضعيف أو مقطوع. نحاول إدخالك تلقائيًا…");
+    enterAgain=()=>enter(session,tries+1);enterT=setTimeout(enterAgain,Math.min(2000*(tries+1),15000));return;}
   if(error||!data){await sb.auth.signOut();show($("gErr"),error?authErr(error):"لم يعد هذا المستخدم مسموحًا له بالدخول.");return;}
-  me=data;$("meName").textContent=me.username;$("meName").title=me.role==="admin"?"مسؤول":"عضو";
+  me=data;document.body.classList.toggle("viewer",me.role==="viewer");$("viewNote").hidden=me.role!=="viewer";$("meName").textContent=me.username;$("meName").title=ROLES[me.role]||"";
   $("openUsers").hidden=me.role!=="admin";
   document.body.classList.remove("locked");$("gate").hidden=true;$("gPass").value="";$("gPass2").value="";show($("gErr"));
   if(!connected&&window.__infConnect){connected=true;window.__infConnect(teamDb());}
 }
-sb.auth.onAuthStateChange((ev,session)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT")setTimeout(()=>enter(session),0);});
+window.addEventListener("online",()=>enterAgain&&enterAgain());
+sb.auth.onAuthStateChange((ev,session)=>{if(ev==="INITIAL_SESSION"||ev==="SIGNED_IN"||ev==="SIGNED_OUT"||(ev==="TOKEN_REFRESHED"&&!me))setTimeout(()=>enter(session),0);});
 $("signOut").addEventListener("click",async()=>{await sb.auth.signOut();location.reload();}); // reload drops the team data from memory
 
 // ---------- users panel (admins only; the database enforces it too) ----------
@@ -2970,7 +3290,7 @@ async function loadUsers(){
   show($("uErr"));
   $("uList").innerHTML=data.map(u=>{const self=me&&u.username===me.username;
     return `<div class="urow" data-user="${esc(u.username)}"><span class="em">${esc(u.username)}${self?' <small style="color:var(--muted);font-weight:500">(أنت)</small>':""}</span>
-      <span class="role${u.role==="admin"?" admin":""}">${u.role==="admin"?"مسؤول":"عضو"}</span>
+      ${self?`<span class="role admin">${ROLES[u.role]||""}</span>`:`<select class="sel rsel" data-act="role" aria-label="صلاحية ${esc(u.username)}">${Object.entries(ROLES).map(([k,l])=>`<option value="${k}"${u.role===k?" selected":""}>${l}</option>`).join("")}</select>`}
       <button class="btn sm ghost" data-act="pw">تغيير كلمة المرور</button>
       <button class="btn sm ghost danger" data-act="del"${self?" disabled title=\"لا يمكنك حذف نفسك\"":""}>حذف</button></div>`;}).join("");
 }
@@ -2986,19 +3306,24 @@ $("uForm").addEventListener("submit",async e=>{
     const ins=await sb.from("app_users").insert({username:user,role,added_by:me&&me.username});
     if(ins.error)throw /duplicate|unique/i.test(ins.error.message)?new Error("اسم المستخدم هذا موجود بالفعل."):ins.error;
     const r=await maker().auth.signUp({email:toEmail(user),password:pass});
-    if(r.error){await sb.from("app_users").delete().eq("username",user);throw r.error;}
+    if(r.error){await sb.rpc("admin_undo_new_user",{target:user});throw r.error;}
     $("uMade").innerHTML=`أُنشئ المستخدم. أعطه هذه البيانات: <span>اسم المستخدم <code>${esc(user)}</code></span><span>كلمة المرور <code>${esc(pass)}</code></span>`;$("uMade").hidden=false;
-    $("uName").value="";$("uPass").value=genPass();$("uRole").value="member";loadUsers();
+    $("uName").value="";$("uPass").value=genPass();$("uRole").value="viewer";loadUsers();
   }catch(x){show($("uErr"),/^[؀-ۿ]/.test(x.message||"")?x.message:"تعذّرت الإضافة: "+authErr(x));}
   finally{b.disabled=false;b.textContent="إضافة مستخدم";}
 });
 function armed(btn,label,armedLabel){
   if(btn.dataset.armed&&Date.now()-btn.dataset.armed<3000){delete btn.dataset.armed;btn.textContent=label;return true;}
   btn.dataset.armed=Date.now();btn.textContent=armedLabel;setTimeout(()=>{if(btn.dataset.armed){delete btn.dataset.armed;btn.textContent=label;}},3000);return false;}
+$("uList").addEventListener("change",async e=>{const s=e.target.closest("[data-act=role]");if(!s)return;const user=s.closest(".urow").dataset.user;
+  show($("uErr"));show($("uMade"));s.disabled=true;
+  const {data,error}=await sb.from("app_users").update({role:s.value}).eq("username",user).select("username");s.disabled=false;
+  if(error||!data||!data.length){await loadUsers();return show($("uErr"),"تعذّر تغيير الصلاحية"+(error?": "+error.message:"."));}
+  $("uMade").textContent=`صلاحية ${user} الآن: ${ROLES[s.value]}. تظهر له بعد تحديث الصفحة.`;$("uMade").hidden=false;});
 $("uList").addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b)return;const row=b.closest(".urow"),user=row.dataset.user;
   if(b.dataset.act==="del"){if(!armed(b,"حذف","متأكد؟ اضغط مجددًا"))return;
-    const {error}=await sb.from("app_users").delete().eq("username",user);
+    const {error}=await sb.rpc("admin_remove_user",{target:user}); // the only way to remove a person (supabase-guard.sql)
     if(error)return show($("uErr"),"تعذّر الحذف: "+error.message);show($("uMade"));loadUsers();}
   else if(b.dataset.act==="pw"){
     const open=row.querySelector(".pw");if(open){open.remove();return;}
