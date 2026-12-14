@@ -418,6 +418,16 @@ case 'import': {
   out(['imported' => $n]);
 }
 
+// ---------- full backup, only while config has an import token ----------
+case 'export': {
+  global $CFG;
+  $tok = (string)($CFG['import_token'] ?? '');
+  if ($tok === '' || !hash_equals($tok, (string)($_SERVER['HTTP_X_IMPORT'] ?? ''))) fail('not found', 404);
+  $p = db(); $o = ['exported_at' => date('c')];
+  foreach (['inf_users', 'inf_docs', 'inf_links', 'inf_files'] as $t) $o[$t] = $p->query("SELECT * FROM $t")->fetchAll();
+  out($o);
+}
+
 default:
   fail('unknown action', 404);
 }
