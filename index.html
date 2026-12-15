@@ -658,7 +658,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .dlvcard h3,.sech h3{margin:0;font-size:15px}.dlvcard .hint,.sech .hint{margin:0}.sech{display:grid;gap:4px;margin:18px 2px 10px}.dlvcard .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .dlvcard .lrow{display:flex;gap:6px;align-items:center}.dlvcard .lrow .inp{flex:1}
 .dlvcard .inp{color:var(--ink);font-weight:400}
-.ttab.xtab{min-width:980px}.xtab .inp{width:100%;min-width:130px}.xtab .inp.loc{min-width:230px}.xtab .inp.iban{min-width:250px;direction:ltr;text-align:left}
+.ttab.xtab{min-width:1130px}.xtab .inp{width:100%;min-width:130px}.xtab .inp.loc{min-width:230px}.xtab .inp.holder{min-width:280px}.xtab .inp.iban{min-width:250px;direction:ltr;text-align:left}
 .ttab .ibw{display:flex;gap:6px;align-items:center}.xtab .bad{display:block;color:var(--danger);font-size:12px;margin-top:3px}
 .pay{font-weight:600;min-width:138px}.pay-urgent{background:var(--danger-soft)!important;color:var(--danger)!important}.pay-due{background:var(--gold-soft)!important;color:var(--gold)!important}.pay-paid{background:var(--accent-soft)!important;color:var(--accent)!important}
 .xfile{display:inline-flex;align-items:center;gap:6px}.xfile .btn{cursor:pointer}.xfile .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
@@ -3111,7 +3111,7 @@ function paySpec(){ // internal sheet for finance: the most pressing first
   const f=payF(),name=state.open.name.trim(),items=expItems().filter(f[2]);
   const rank=i=>PAY_ORDER.indexOf(payOf(i));items.sort((a,b)=>rank(a)-rank(b)||((a.pay||{}).date||"9").localeCompare((b.pay||{}).date||"9"));
   const cols=layoutCols([{k:"no",l:"#",w:.4,a:"center"},{k:"name",l:"اسم المؤثر",w:1.5,a:"start",b:true,wrap:true},{k:"st",l:"حالة الحوالة",w:1.15,a:"center",wrap:true},{k:"date",l:"الموعد",w:1.15,a:"center",wrap:true},
-    {k:"bank",l:"البنك",w:1,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب",w:1.45,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.35,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.95,a:"end",n:true}]);
+    {k:"bank",l:"البنك",w:1,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب البنكي",w:1.45,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.35,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.95,a:"end",n:true}]);
   const C={urgent:"#C2335F",due:"#C9521C",later:PDF.muted,none:PDF.muted,paid:PDF.brand};
   const rows=items.map((i,k)=>{const b=state.banks[i.id]||{},st=payOf(i),d=(i.pay||{})[st==="paid"?"on":"date"];
     return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",h:PDF.rowH};});
@@ -3132,12 +3132,12 @@ function renderFin(){
     <div class="trk-tools"><div class="chips" id="payChips" role="group" aria-label="تصفية حسب حالة الحوالة">${PF.map(([k,l,fn])=>`<button class="chip" data-pay="${k}" aria-pressed="${f[0]===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
       <div class="frow">${saveLine()}<button class="btn primary" data-act="payPdf">${f[0]==="all"?"كشف الحوالات للمالية PDF":`كشف «${f[1]}» PDF`}</button></div></div>
     <p class="hint" style="margin:0 2px 10px">الحساب البنكي محفوظ على المؤثر نفسه في «قائمة المؤثرين»، فيظهر هنا وفي كل حملاته بدون إدخاله مرة أخرى. داخلي فقط: لا يظهر للعميل في أي ملف أو رابط. الحوالة المؤجلة تتحول إلى «حان موعد السداد» تلقائيًا في يومها.</p>
-    <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>البنك</th><th>صاحب الحساب</th><th>الآيبان</th><th>تأكيد الحساب</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
+    <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>البنك</th><th>صاحب الحساب البنكي</th><th>الآيبان</th><th>تأكيد الحساب</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td class="c-num num">${costHtml(i)}</td>
         <td><select class="psel pay pay-${ps}" data-p="st" aria-label="حالة حوالة ${nm}">${["none","due","urgent","later","paid"].map(k=>`<option value="${k}"${k===ps?" selected":""}>${PAY[k]}</option>`).join("")}</select></td>
         <td>${ps==="paid"?(pd.on?`<span class="dday">${esc(dayStr(pd.on))}</span>`:DASH):`<input class="inp" type="date" data-p="date" value="${esc(pd.date||"")}" aria-label="موعد تحويل ${nm}">${pd.date?`<span class="dday">${esc(dayStr(pd.date))}</span>`:""}`}</td>
         <td><input class="inp" data-b="bank" value="${esc(b.bank||"")}" placeholder="مثال: الراجحي" aria-label="بنك ${nm}"></td>
-        <td><input class="inp" data-b="holder" value="${esc(b.holder||"")}" aria-label="صاحب حساب ${nm}"></td>
+        <td><input class="inp holder" data-b="holder" value="${esc(b.holder||"")}" title="${esc(b.holder||"")}" aria-label="صاحب الحساب البنكي لـ ${nm}"></td>
         <td><span class="ibw"><input class="inp iban num" data-b="iban" autocapitalize="characters" spellcheck="false" autocomplete="off" value="${esc(ibanFmt(b.iban))}" placeholder="SA00 0000 0000 0000 0000 0000" aria-label="آيبان ${nm}"><button class="btn sm ghost" data-act="ibcopy"${b.iban?"":" hidden"}>نسخ</button></span><span class="bad"${b.iban&&!ibanOk(b.iban)?"":" hidden"}>رقم الآيبان غير صحيح، راجعه</span></td>
         <td class="okc">${bankOkCell(i)}</td><td>${fileCell(i,"quote")}</td><td>${fileCell(i,"receipt")}</td></tr>`;}).join("")}</tbody></table></div></div>`;
   const ts=el.querySelector(".tscroll");if(ts&&sx)ts.scrollLeft=sx;
