@@ -897,7 +897,6 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <button class="tab" role="tab" data-v="track" aria-selected="false">متابعة الإعلانات <span class="c num" id="ptTrack">0</span></button>
         <button class="tab" role="tab" data-v="dlv" aria-selected="false">التوصيل</button>
         <button class="tab internal" role="tab" data-v="fin" aria-selected="false">الحسابات والإيصالات (داخلي)</button>
-        <button class="tab internal" role="tab" data-v="mon" aria-selected="false">الترويج والفواتير (داخلي)</button>
       </div>
 
       <div id="viewLib">
@@ -1425,7 +1424,6 @@ function renderCamps(){
       ${trkMini(items)}
       ${payMini(items)}
       ${apprMini(c)}
-      ${moneyMini(c)}
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
@@ -2748,7 +2746,7 @@ const TF=[["all","الكل",()=>true],["none","لم يُنسّق",i=>trkOf(i)===
 function trackTabCount(){const n=trkCounts(state.cart),pt=$("ptTrack");pt.textContent=fmt(state.cart.length);pt.classList.toggle("hot",n.late+n.today>0);}
 function trkSaveState(cls,msg){state.trkSave={cls,msg};document.querySelectorAll("#trkSave,[data-ts]").forEach(el=>{el.className="trk-save"+(cls?" "+cls:"");el.textContent=msg;});}
 function renderTrack(){
-  if((state.pickTab==="fin"||state.pickTab==="mon")&&!state.internal)state.pickTab="lib";
+  if(state.pickTab==="mon"||(state.pickTab==="fin"&&!state.internal))state.pickTab="lib";
   if(viewer()&&!libMode()&&(state.pickTab==="lib"||state.pickTab==="fin"||state.pickTab==="mon"))state.pickTab="track";
   const tv=state.pickTab==="track";
   $("pickTabs").querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.v===state.pickTab));
