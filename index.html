@@ -660,8 +660,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .dlvcard .inp{color:var(--ink);font-weight:400}
 .ttab.xtab{min-width:1130px}.xtab .inp{width:100%;min-width:130px}.xtab .inp.loc{min-width:230px}.xtab .inp.holder{min-width:280px}.xtab .inp.iban{min-width:250px;direction:ltr;text-align:left}
 .ttab .ibw{display:flex;gap:6px;align-items:center}.xtab .bad{display:block;color:var(--danger);font-size:12px;margin-top:3px}
-.pay{font-weight:600;min-width:138px}.pay-urgent{background:var(--danger-soft)!important;color:var(--danger)!important}.pay-due{background:var(--gold-soft)!important;color:var(--gold)!important}.pay-paid{background:var(--accent-soft)!important;color:var(--accent)!important}
-.xfile{display:inline-flex;align-items:center;gap:6px}.xfile .btn{cursor:pointer}.xfile .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
+.pay{font-weight:600;min-width:138px}.pcell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:300px}.ppart{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:2px 4px 2px 10px;font-weight:600}.ppart .x{border:0;background:none;color:inherit;cursor:pointer;padding:2px;display:inline-flex}.prem{font-size:13px;color:var(--muted)}.prem b{color:var(--ink,inherit)}.ppay{display:inline-flex;gap:4px;align-items:center;flex-wrap:nowrap}.ppay .inp[data-pa=amt]{width:92px}.ppay .inp[data-pa=on]{width:138px}.pay-urgent{background:var(--danger-soft)!important;color:var(--danger)!important}.pay-due{background:var(--gold-soft)!important;color:var(--gold)!important}.pay-paid{background:var(--accent-soft)!important;color:var(--accent)!important}
+.xfile{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:330px}.xfile .xf,.xfile .xadd{display:inline-flex;align-items:center;gap:4px}.xfile .btn{cursor:pointer}.xfile .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
 .xfile .inp.lk{min-width:110px;width:120px;direction:ltr;text-align:left}
 .ttab .ibw [hidden],.dlvcard [hidden],.xtab [hidden]{display:none!important}
 .ptabs{max-width:100%;overflow-x:auto}.ptabs .tab{white-space:nowrap}
@@ -3092,16 +3092,22 @@ async function saveBank(id,patch){
   try{if(state.db)await state.db.collection("settings").doc(BANK_PRE+id).set(b);else store.set("inf-banks",state.banks);trkSaveState("ok",b.okAt&&!old.okAt?"أُكّد الحساب البنكي":"حُفظ الحساب البنكي");return true;}
   catch(x){console.error(x);trkSaveState("err",saveErr(x));toast("تعذّر حفظ الحساب البنكي. حاول مجددًا.");return false;}}
 const FILE_L={quote:"عرض السعر",receipt:"الإيصال"},FILE_MAX=10*1024*1024;
-function fileCell(i,k){const f=i[k],nm=esc(i.name),l=FILE_L[k];
-  if(f&&(f.path||f.url))return `<span class="xfile" data-k="${k}"><button class="btn sm" data-act="fopen" title="${esc(f.name||f.url||"")}">فتح ${UI.ext}</button><button class="x" data-act="fdel" aria-label="إزالة ${l} ${nm}">${UI.x}</button></span>`;
-  return `<span class="xfile" data-k="${k}"><label class="btn sm">رفع ملف<input type="file" data-up="${k}" accept="image/*,application/pdf" hidden aria-label="رفع ${l} ${nm}"></label><input class="inp lk" type="url" data-lk="${k}" placeholder="أو رابط" aria-label="رابط ${l} ${nm}"></span>`;}
+// a quote or a receipt can be several files: older campaigns hold one object, newer ones a list
+const filesOf=(i,k)=>(Array.isArray(i[k])?i[k]:i[k]?[i[k]]:[]).filter(f=>f&&(f.path||f.url));
+function fileCell(i,k){const fs=filesOf(i,k),nm=esc(i.name),l=FILE_L[k];
+  return `<span class="xfile" data-k="${k}">${fs.map((f,n)=>`<span class="xf" data-n="${n}"><button class="btn sm" data-act="fopen" title="${esc(f.name||f.url||"")}">${fs.length>1?`فتح ${n+1}`:"فتح"} ${UI.ext}</button><button class="x" data-act="fdel" aria-label="إزالة ${l} ${fs.length>1?n+1:""} لـ ${nm}">${UI.x}</button></span>`).join("")}<span class="xadd"><label class="btn sm${fs.length?" ghost":""}">${fs.length?"+ ملف آخر":"رفع ملف"}<input type="file" data-up="${k}" accept="image/*,application/pdf" multiple hidden aria-label="رفع ${l} ${nm}"></label><input class="inp lk" type="url" data-lk="${k}" placeholder="أو رابط" aria-label="رابط ${l} ${nm}"></span></span>`;}
 // ---------- transfers: what finance has to pay now, what is urgent and what is put off ----------
 const PAY={urgent:"عاجلة",due:"حان موعد السداد",later:"مؤجلة",none:"لم تُحدَّد",paid:"تم التحويل"},PAY_ORDER=["urgent","due","later","none","paid"];
 // a put-off transfer becomes due by itself once its date arrives
-const payOf=i=>{const p=i.pay||{};return p.st==="later"&&p.date&&p.date<=today()?"due":PAY[p.st]?p.st:"none";};
+// partial payments: pay.parts = [{amt, on}]; the status (urgent / due / later) is about what is still owed
+const payParts=i=>((i.pay||{}).parts||[]).filter(p=>+p.amt>0);
+const payPaid=i=>payParts(i).reduce((s,p)=>s+Math.round(+p.amt*100),0)/100;
+const payRem=i=>isDeal(i)||i.cost==null?0:Math.max(0,Math.round((+i.cost||0)*100-Math.round(payPaid(i)*100))/100);
+const fmtM=n=>Number.isInteger(n)?fmt(n):n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const payOf=i=>{const p=i.pay||{};if(p.st==="paid")return"paid";return p.st==="later"&&p.date&&p.date<=today()?"due":PAY[p.st]?p.st:"none";};
 const payNow=i=>["urgent","due"].includes(payOf(i));
-const payCost=items=>items.reduce((s,i)=>s+(isDeal(i)?0:+i.cost||0),0);
-const PF=[["all","الكل",()=>true],["now","المطلوب الآن",payNow],...["urgent","due","later","none","paid"].map(k=>[k,PAY[k],i=>payOf(i)===k])];
+const payCost=items=>items.reduce((s,i)=>s+(isDeal(i)?0:payOf(i)==="paid"?+i.cost||0:payRem(i)),0); // what is still owed (full cost once paid)
+const PF=[["all","الكل",()=>true],["now","المطلوب الآن",payNow],...["urgent","due","later","none"].map(k=>[k,PAY[k],i=>payOf(i)===k]),["part","سداد جزئي",i=>payParts(i).length>0&&payOf(i)!=="paid"],["paid",PAY.paid,i=>payOf(i)==="paid"]];
 const payF=()=>PF.find(x=>x[0]===state.payf)||PF[0];
 function payMini(items){if(viewer())return"";const n=items.filter(payNow),u=n.filter(i=>payOf(i)==="urgent").length;
   return n.length?`<div class="trk-mini internal"><span class="late">حوالات مطلوبة الآن <span class="num">${n.length}</span></span>${u?`<span>منها عاجلة <span class="num">${u}</span></span>`:""}</div>`:"";}
@@ -3109,31 +3115,37 @@ function paySpec(){ // internal sheet for finance: the most pressing first
   const f=payF(),name=state.open.name.trim(),items=expItems().filter(f[2]);
   const rank=i=>PAY_ORDER.indexOf(payOf(i));items.sort((a,b)=>rank(a)-rank(b)||((a.pay||{}).date||"9").localeCompare((b.pay||{}).date||"9"));
   const cols=layoutCols([{k:"no",l:"#",w:.4,a:"center"},{k:"name",l:"اسم المؤثر",w:1.5,a:"start",b:true,wrap:true},{k:"st",l:"حالة الحوالة",w:1.15,a:"center",wrap:true},{k:"date",l:"الموعد",w:1.15,a:"center",wrap:true},
-    {k:"bank",l:"البنك",w:1,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب البنكي",w:1.45,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.35,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.95,a:"end",n:true}]);
+    {k:"bank",l:"البنك",w:.9,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب البنكي",w:1.3,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.2,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.9,a:"end",n:true},{k:"paid",l:"المدفوع (ر.س)",w:.9,a:"end",n:true},{k:"rem",l:"المتبقي (ر.س)",w:.9,a:"end",n:true}]);
   const C={urgent:"#C2335F",due:"#C9521C",later:PDF.muted,none:PDF.muted,paid:PDF.brand};
   const rows=items.map((i,k)=>{const b=state.banks[i.id]||{},st=payOf(i),d=(i.pay||{})[st==="paid"?"on":"date"];
-    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",h:PDF.rowH};});
+    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",paid:isDeal(i)?"":st==="paid"?(i.cost!=null?i.cost:""):payParts(i).length?payPaid(i):"",rem:isDeal(i)||i.cost==null?"":st==="paid"?0:payRem(i),h:PDF.rowH};});
   const now=items.filter(payNow),rest=items.filter(i=>!payNow(i)&&payOf(i)!=="paid"),paid=items.filter(i=>payOf(i)==="paid");
-  if(now.length)rows.push({t:"total",name:`المطلوب الآن (${now.length})`,cost:payCost(now),h:PDF.rowH});
-  if(rest.length)rows.push({t:"sub",name:`غير مستعجل (${rest.length})`,cost:payCost(rest),h:PDF.rowH});
-  if(paid.length)rows.push({t:"sub",name:`تم تحويله (${paid.length})`,cost:payCost(paid),h:PDF.rowH});
+  if(now.length)rows.push({t:"total",name:`المطلوب الآن (${now.length})`,rem:payCost(now),h:PDF.rowH});
+  if(rest.length)rows.push({t:"sub",name:`غير مستعجل (${rest.length})`,rem:payCost(rest),h:PDF.rowH});
+  if(paid.length)rows.push({t:"sub",name:`تم تحويله (${paid.length})`,paid:payCost(paid),h:PDF.rowH});
   const meta=[`${items.length} مؤثر`];if((state.open.client||"").trim())meta.unshift(`العميل: ${state.open.client.trim()}`);
   if(state.pf!=="all")meta.unshift(`المنتج: ${pfLabel()}`);
-  const n=k=>items.filter(i=>payOf(i)===k).length,sum=[];if(n("urgent"))sum.push(`عاجلة ${n("urgent")}`);if(n("due"))sum.push(`حان موعدها ${n("due")}`);if(n("later"))sum.push(`مؤجلة ${n("later")}`);
+  const n=k=>items.filter(i=>payOf(i)===k).length,sum=[];if(n("urgent"))sum.push(`عاجلة ${n("urgent")}`);if(n("due"))sum.push(`حان موعدها ${n("due")}`);if(n("later"))sum.push(`مؤجلة ${n("later")}`);{const pn=items.filter(i=>payParts(i).length&&payOf(i)!=="paid").length;if(pn)sum.push(`سداد جزئي ${pn}`);}
   return {compact:true,cols,rows,title:`كشف الحوالات${name?" — "+name:""}${f[0]!=="all"?" — "+f[1]:""}`,tag:"داخلي: للإدارة المالية",meta,summary:sum.join("   ·   ")};
 }
+function partsCell(i){if(isDeal(i))return DASH;const ps=payParts(i),st=payOf(i),nm=esc(i.name),all=(i.pay||{}).parts||[];
+  const list=ps.map(p=>`<span class="ppart"><span class="num">${fmtM(+p.amt)}</span>${p.on?` <span class="dday">${esc(dayStr(p.on))}</span>`:""}<button class="x" data-act="pdel" data-n="${all.indexOf(p)}" aria-label="حذف دفعة ${fmtM(+p.amt)} لـ ${nm}">${UI.x}</button></span>`).join("");
+  const sumL=ps.length&&i.cost!=null?`<span class="prem">${st==="paid"?"سُدد بالكامل":`المتبقي <b class="num">${fmtM(payRem(i))}</b>`}</span>`:"";
+  const add=st==="paid"||i.cost==null?"":`<span class="ppay"><input class="inp num" type="number" min="0" step="0.01" inputmode="decimal" data-pa="amt" placeholder="مبلغ" aria-label="مبلغ دفعة جزئية لـ ${nm}"><input class="inp" type="date" data-pa="on" value="${today()}" aria-label="تاريخ الدفعة لـ ${nm}"><button class="btn sm" data-act="padd">+ دفعة</button></span>`;
+  return `<span class="pcell">${list}${sumL}${add}</span>`;}
 function renderFin(){
   const el=$("viewFin"),items=expItems();if(!state.cart.length){el.innerHTML=emptyCart;return;}
   const f=payF(),now=items.filter(payNow),rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i)),sx=(el.querySelector(".tscroll")||{}).scrollLeft||0;
-  const has=k=>items.filter(i=>i[k]&&(i[k].path||i[k].url)).length,ib=items.filter(i=>(state.banks[i.id]||{}).iban).length;const okn=items.filter(i=>bankOk(state.banks[i.id])).length;
+  const has=k=>items.filter(i=>filesOf(i,k).length).length,ib=items.filter(i=>(state.banks[i.id]||{}).iban).length;const okn=items.filter(i=>bankOk(state.banks[i.id])).length;
   el.innerHTML=`<div class="trk-head"><div class="strip">${[["المؤثرون",items.length],["لهم آيبان",ib],["حسابات مؤكدة",okn],["عروض الأسعار",has("quote")],["الإيصالات",has("receipt")],["تكلفة المؤثرين (ر.س)",totals(items).cost],["حوالات مطلوبة الآن",now.length,now.length?" bad":""],["مبلغ المطلوب الآن (ر.س)",payCost(now)]].map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v num">${fmt(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="payChips" role="group" aria-label="تصفية حسب حالة الحوالة">${PF.map(([k,l,fn])=>`<button class="chip" data-pay="${k}" aria-pressed="${f[0]===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
       <div class="frow">${saveLine()}<button class="btn primary" data-act="payPdf">${f[0]==="all"?"كشف الحوالات للمالية PDF":`كشف «${f[1]}» PDF`}</button></div></div>
     <p class="hint" style="margin:0 2px 10px">الحساب البنكي محفوظ على المؤثر نفسه في «قائمة المؤثرين»، فيظهر هنا وفي كل حملاته بدون إدخاله مرة أخرى. داخلي فقط: لا يظهر للعميل في أي ملف أو رابط. الحوالة المؤجلة تتحول إلى «حان موعد السداد» تلقائيًا في يومها.</p>
-    <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>البنك</th><th>صاحب الحساب البنكي</th><th>الآيبان</th><th>تأكيد الحساب</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
+    <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>المدفوع</th><th>البنك</th><th>صاحب الحساب البنكي</th><th>الآيبان</th><th>تأكيد الحساب</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td class="c-num num">${costHtml(i)}</td>
         <td><select class="psel pay pay-${ps}" data-p="st" aria-label="حالة حوالة ${nm}">${["none","due","urgent","later","paid"].map(k=>`<option value="${k}"${k===ps?" selected":""}>${PAY[k]}</option>`).join("")}</select></td>
         <td>${ps==="paid"?(pd.on?`<span class="dday">${esc(dayStr(pd.on))}</span>`:DASH):`<input class="inp" type="date" data-p="date" value="${esc(pd.date||"")}" aria-label="موعد تحويل ${nm}">${pd.date?`<span class="dday">${esc(dayStr(pd.date))}</span>`:""}`}</td>
+        <td class="pparts">${partsCell(i)}</td>
         <td><input class="inp" data-b="bank" value="${esc(b.bank||"")}" placeholder="مثال: الراجحي" aria-label="بنك ${nm}"></td>
         <td><input class="inp holder" data-b="holder" value="${esc(b.holder||"")}" title="${esc(b.holder||"")}" aria-label="صاحب الحساب البنكي لـ ${nm}"></td>
         <td><span class="ibw"><input class="inp iban num" data-b="iban" autocapitalize="characters" spellcheck="false" autocomplete="off" value="${esc(ibanFmt(b.iban))}" placeholder="SA00 0000 0000 0000 0000 0000" aria-label="آيبان ${nm}"><button class="btn sm ghost" data-act="ibcopy"${b.iban?"":" hidden"}>نسخ</button></span><span class="bad"${b.iban&&!ibanOk(b.iban)?"":" hidden"}>رقم الآيبان غير صحيح، راجعه</span></td>
@@ -3146,28 +3158,32 @@ $("viewFin").addEventListener("change",async e=>{const t=e.target,row=t.closest(
     trkSaveState("","جارٍ الحفظ…");await saveBank(it.id,{[k]:v});const oc=row.querySelector(".okc");if(oc)oc.innerHTML=bankOkCell(it);return;}
   if(t.dataset.p){const p=Object.assign({},it.pay);
     if(t.dataset.p==="st"){p.st=t.value==="none"?"":t.value;
-      if(p.st==="paid")p.on=p.on||today();else delete p.on;
+      if(p.st==="paid")p.on=p.on||today();else{delete p.on;delete p.byParts;}
       if(p.st==="later"&&p.date&&p.date<=today())p.date="";} // put off again: the old date has passed, so pick a new one
     else{p.date=t.value||"";if(p.date&&!p.st)p.st="later";}
     it.pay=p;touch(it.id+"|pay");renderFin();
     if(t.dataset.p==="st"&&p.st==="later"&&!p.date){const d=$("viewFin").querySelector(`.irow[data-id="${CSS.escape(it.id)}"] [data-p=date]`);if(d)d.focus();}
     return;}
   if(t.dataset.lk){const l=cleanLink(t.value);if(!l){if(t.value.trim())toast("الرابط غير صحيح. الصقه كاملًا ويبدأ بـ https://");return;}
-    it[t.dataset.lk]={url:l};touch(it.id+"|"+t.dataset.lk);renderFin();return;}
-  if(t.dataset.up&&t.files&&t.files[0])await uploadFile(it,t.dataset.up,t.files[0],t.closest("label"));});
-async function uploadFile(it,k,file,lab){
+    const k=t.dataset.lk;it[k]=[...filesOf(it,k),{url:l}];touch(it.id+"|"+k);renderFin();return;}
+  if(t.dataset.up&&t.files&&t.files.length){const fs=[...t.files];t.value="";await uploadFiles(it,t.dataset.up,fs,t.closest("label"));}});
+async function uploadFiles(it,k,files,lab){
   if(viewer())return;
   if(!state.open.id){toast("احفظ الحملة أولًا، ثم ارفع الملف.");return;}
   if(!state.db||!state.db.files){toast("رفع الملفات يحتاج تسجيل الدخول بحساب الفريق.");return;}
-  if(file.size>FILE_MAX){toast("حجم الملف أكبر من 10 ميجا.");return;}
-  if(!/^image\/|^application\/pdf$/.test(file.type)){toast("ارفع صورة أو ملف PDF.");return;}
-  const camp=state.open.id;lab.firstChild.textContent="جارٍ الرفع…";lab.style.pointerEvents="none";
-  const ext=(/\.([a-z0-9]{2,5})$/i.exec(file.name)||[,file.type.split("/")[1]||"bin"])[1].toLowerCase(),path=`${camp}/${k}-${newKey()}.${ext}`;
-  try{await state.db.files.put(path,file);
-    const now=state.open.id===camp&&state.cart.find(x=>x.id===it.id);
-    if(!now){await state.db.files.del(path).catch(()=>{});toast("أُغلقت الحملة قبل اكتمال الرفع. أعد رفع الملف.");return;}
-    now[k]={path,name:file.name.slice(0,120)};touch(it.id+"|"+k);toast(`رُفع ${FILE_L[k]} لـ ${it.name}`);}
-  catch(x){console.error(x);toast(/bucket/i.test(x&&x.message||"")?"مساحة الملفات غير مفعّلة بعد (supabase-files.sql). استخدم خانة الرابط مؤقتًا.":"تعذّر رفع الملف. حاول مجددًا.");}
+  const ok=files.filter(f=>{if(f.size>FILE_MAX){toast(`«${f.name}» أكبر من 10 ميجا.`);return false;}
+    if(!/^image\/|^application\/pdf$/.test(f.type)){toast(`«${f.name}» ليس صورة أو PDF.`);return false;}return true;});
+  if(!ok.length)return;
+  const camp=state.open.id;lab.firstChild.textContent=ok.length>1?`جارٍ رفع ${ok.length} ملفات…`:"جارٍ الرفع…";lab.style.pointerEvents="none";
+  let done=0;
+  for(const file of ok){
+    const ext=(/\.([a-z0-9]{2,5})$/i.exec(file.name)||[,file.type.split("/")[1]||"bin"])[1].toLowerCase(),path=`${camp}/${k}-${newKey()}.${ext}`;
+    try{await state.db.files.put(path,file);
+      const now=state.open.id===camp&&state.cart.find(x=>x.id===it.id);
+      if(!now){await state.db.files.del(path).catch(()=>{});toast("أُغلقت الحملة قبل اكتمال الرفع. أعد رفع الملف.");break;}
+      now[k]=[...filesOf(now,k),{path,name:file.name.slice(0,120)}];touch(it.id+"|"+k);done++;}
+    catch(x){console.error(x);toast(/bucket/i.test(x&&x.message||"")?"مساحة الملفات غير مفعّلة بعد (supabase-files.sql). استخدم خانة الرابط مؤقتًا.":`تعذّر رفع «${file.name}». حاول مجددًا.`);break;}}
+  if(done)toast(done>1?`رُفع ${done} ملفات (${FILE_L[k]}) لـ ${it.name}`:`رُفع ${FILE_L[k]} لـ ${it.name}`);
   renderFin();}
 $("viewFin").addEventListener("click",async e=>{
   const pc=e.target.closest("#payChips .chip");if(pc){state.payf=pc.dataset.pay;renderFin();return;}
@@ -3176,11 +3192,22 @@ $("viewFin").addEventListener("click",async e=>{
   if(a==="profile"){openProfile(it.id);return;}
   if(a==="ibcopy"){toast(await copyText(ibanNorm((state.banks[it.id]||{}).iban))?`نُسخ آيبان ${it.name}`:"تعذّر النسخ");return;}
   if(a==="bkok"||a==="bkunok"){const on=a==="bkok";if(await saveBank(it.id,on?{okBy:meUser(),okAt:new Date().toISOString()}:{okBy:"",okAt:""})){toast(on?`أُكّد حساب ${it.name}`:`أُلغي تأكيد حساب ${it.name}`);renderFin();}return;}
-  const k=b.closest(".xfile")?.dataset.k,f=k&&it[k];if(!f)return;
+  if(a==="padd"){const w=b.closest(".ppay"),amt=Math.round(+w.querySelector("[data-pa=amt]").value*100)/100,on=w.querySelector("[data-pa=on]").value||today(),rem=payRem(it);
+    if(!(amt>0)){toast("اكتب مبلغ الدفعة.");w.querySelector("[data-pa=amt]").focus();return;}
+    if(amt>rem){toast(`المبلغ أكبر من المتبقي (${fmtM(rem)} ر.س).`);return;}
+    if(on>today()){toast("تاريخ الدفعة لا يكون في المستقبل.");return;}
+    const p=Object.assign({},it.pay);p.parts=[...(p.parts||[]),{amt,on}];
+    if(Math.round(amt*100)===Math.round(rem*100)){p.st="paid";p.on=on;p.byParts=true;delete p.date;} // last part: the transfer is complete
+    it.pay=p;touch(it.id+"|pay");renderFin();toast(p.st==="paid"?`اكتمل سداد ${it.name}`:`سُجّلت دفعة ${fmtM(amt)} ر.س لـ ${it.name}`);return;}
+  if(a==="pdel"){if(!armed(b,"✕","حذف؟"))return;const p=Object.assign({},it.pay),n=+b.dataset.n,old=(p.parts||[])[n];if(!old)return;
+    p.parts=p.parts.filter((_,j)=>j!==n);if(!p.parts.length)delete p.parts;
+    if(p.st==="paid"&&p.byParts){p.st="";delete p.on;delete p.byParts;} // it was completed by the parts: it is open again
+    it.pay=p;touch(it.id+"|pay");renderFin();toast(`حُذفت دفعة ${fmtM(+old.amt)} ر.س لـ ${it.name}`);return;}
+  const k=b.closest(".xfile")?.dataset.k,n=+(b.closest(".xf")?.dataset.n||0),fs=k?filesOf(it,k):[],f=fs[n];if(!f)return;
   if(a==="fopen"){if(f.url){window.open(cleanLink(f.url),"_blank","noopener");return;}
     const w=window.open("","_blank"); // opened before waiting, or Safari blocks it
     try{const u=await state.db.files.url(f.path);if(w){w.opener=null;w.location.replace(u);}else location.href=u;}catch(x){console.error(x);if(w)w.close();toast("تعذّر فتح الملف. حاول مجددًا.");}return;}
-  if(a==="fdel"){if(!armed(b,"✕","حذف؟"))return;it[k]=null;touch(it.id+"|"+k);renderFin();
+  if(a==="fdel"){if(!armed(b,"✕","حذف؟"))return;const rest=fs.filter((_,j)=>j!==n);it[k]=rest.length?rest:null;touch(it.id+"|"+k);renderFin();
     if(f.path&&state.db&&state.db.files)state.db.files.del(f.path).catch(x=>console.error(x));toast(`أُزيل ${FILE_L[k]} لـ ${it.name}`);}});
 
 // ---------- products: a seasonal campaign can hold several products; each influencer belongs to one ----------
