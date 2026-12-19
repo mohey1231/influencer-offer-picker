@@ -997,9 +997,12 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <div class="acts">
           <button class="btn primary wide" id="saveCamp">حفظ الحملة</button>
           <button class="btn" id="expClient">PDF للعميل</button>
+          <button class="btn" id="expClientX">Excel للعميل</button>
           <button class="btn internal" id="expInternal">PDF داخلي</button>
+          <button class="btn internal" id="expInternalX">Excel داخلي</button>
           <button class="btn" id="expTrack">تقرير المتابعة PDF</button>
-          <button class="btn" id="copyTable">نسخ كجدول</button>
+          <button class="btn" id="expTrackX">تقرير المتابعة Excel</button>
+          <button class="btn wide" id="copyTable">نسخ كجدول</button>
           <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
           <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والربح، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
@@ -1480,7 +1483,7 @@ function renderCart(){
     <div class="internal muted"><span>تكلفة المؤثرين</span><span class="num">${fmt(t.cost)}</span></div>
     <div class="internal"><span class="muted">الربح</span><span class="profit"><span class="num">${fmt(t.profit)}</span> · نسبة الربح <span class="num">${pct}%</span></span></div>`+prodTotals(items);
   renderProds();renderPf();
-  ["expClient","expInternal","expTrack","copyTable","clearCart"].forEach(id=>$(id).disabled=!items.length);
+  ["expClient","expInternal","expTrack","expClientX","expInternalX","expTrackX","copyTable","clearCart"].forEach(id=>$(id).disabled=!items.length);
   trackTabCount();
   $("saveCamp").disabled=!items.length||(state.open.id&&!dirty);
   $("saveCamp").textContent=state.open.id?(dirty?"حفظ التعديلات":"الحملة محفوظة"):"حفظ الحملة";
@@ -1680,7 +1683,7 @@ async function makeApprLink(btn,sc){
   try{
     const key=newKey(),id=linkId(),t=totals(items),sec=platSections(items),inr=sc==="internal";
     // client: [id,name,cat,region,type,sell,accounts,platform,product]; internal adds [cost, official price from the list]
-    const it=sec.flatMap(([plat,list])=>list.map(i=>{const row=[i.id,i.name,i.category||"",i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
+    const it=sec.flatMap(([plat,list])=>list.map(i=>{const row=[i.id,i.name,i.category||"",inr?regionOf(i):i.region||"",i.prices?TYPES[i.type||firstType(i)]:"",isDeal(i)?-1:(i.sell??null),
       accountsOf(i).filter(a=>cleanLink(a.link)).map(a=>[a.platform,cleanLink(a.link)]),plat===NOACC?"":plat,i.product||""];
       if(inr)row.push(isDeal(i)?null:(i.cost??null),isDeal(i)?null:(basePrice(i).sell??null));return row;}));
     const offer={v:1,c:c.id,k:key,n:c.name||"",cl:c.client||"",b:state.pf==="all"?(c.budget??null):null,p:state.pf!=="all"?pfLabel():"",d:today(),t:t.sell,it};
@@ -2715,6 +2718,9 @@ $("delExp").addEventListener("click",e=>{const ids=state.delSel;
 $("expClient").addEventListener("click",e=>exportPdf("client",e.currentTarget));
 $("expInternal").addEventListener("click",e=>exportPdf("internal",e.currentTarget));
 $("expTrack").addEventListener("click",e=>exportPdf("track",e.currentTarget));
+$("expClientX").addEventListener("click",e=>exportXlsx("client",e.currentTarget));
+$("expInternalX").addEventListener("click",e=>exportXlsx("internal",e.currentTarget));
+$("expTrackX").addEventListener("click",e=>exportXlsx("track",e.currentTarget));
 $("copyTable").addEventListener("click",()=>{
   const items=expItems(),t=totals(items),internal=state.internal,pc=showProdCol();
   if(!items.length){toast("لا يوجد مؤثرون لهذا المنتج");return;}
@@ -2765,7 +2771,7 @@ function renderTrack(){
   const ss=state.trkSave||{cls:"",msg:""};
   el.innerHTML=pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
-      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button></div></div>
+      <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button><button class="btn" data-act="trkXlsx">${f[0]==="all"?"تقرير المتابعة Excel":"تقرير «"+f[1]+"» Excel"}</button></div></div>
     <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>كود المؤثر</th><th>رابط البريف</th><th>المنطقة</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
@@ -2817,6 +2823,7 @@ $("viewTrack").addEventListener("change",e=>{const inp=e.target.closest("[data-f
 $("viewTrack").addEventListener("click",e=>{
   const ch=e.target.closest("#trkChips .chip");if(ch){state.tf=ch.dataset.t;renderTrack();return;}
   const pch=e.target.closest("#trkProd .chip");if(pch){state.pf=pch.dataset.pf;renderTrack();renderPf();return;}
+  const tx=e.target.closest("[data-act=trkXlsx]");if(tx){exportXlsx("track",tx);return;}
   if(e.target.closest("[data-act=trkPdf]")){exportPdf("track",e.target.closest("[data-act=trkPdf]"));return;}
   const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
 // money spent so far = the ad value of every influencer whose ad is out (product deals count as 0)
@@ -2840,7 +2847,7 @@ function trackSpec(){
   const SC={posted:PDF.brand,late:"#C2335F",today:"#C9521C",sched:PDF.ink,coord:PDF.ink,none:PDF.muted};
   const rows=items.map((i,k)=>{const accs=platLinks(i),st=trkOf(i),l=cleanLink(i.adLink);
     return {t:"item",no:String(k+1),name:i.name,prod:i.product||"—",region:regionOf(i)||"—",code:i.code||"—",accs,h:Math.max(PDF.rowH,14+Math.max(1,accs.length)*PDF.lineH),type:i.prices?TYPES[i.type||firstType(i)]:"",
-      coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},date:i.coord&&i.adDate?{t:dayStr(i.adDate).replace(/(\d) /g,"$1\u00a0"),c:SC[st]===PDF.muted?null:SC[st]}:"—",
+      coord:{t:i.coord?"نعم":"لا",c:i.coord?PDF.brand:PDF.muted},iso:i.coord&&i.adDate?i.adDate:"",date:i.coord&&i.adDate?{t:dayStr(i.adDate).replace(/(\d) /g,"$1\u00a0"),c:SC[st]===PDF.muted?null:SC[st]}:"—",
       posted:{t:i.posted?"نعم":"لا",c:i.posted?PDF.brand:PDF.muted},link:i.posted&&l?{t:"فتح الإعلان",url:l,word:true}:"—",st:{t:TRK[st],c:SC[st]},
       sell:isDeal(i)?DEAL_TXT:(i.sell!=null?i.sell:"—")};});
   const spent=spentOf(items),open=items.filter(i=>!i.posted),rest=totals(open.filter(i=>!isDeal(i))).sell;
@@ -3031,7 +3038,7 @@ function renderDlv(){
   if(d.by!=="client"){el.innerHTML=card+`<div class="list"><div class="empty">${d.by==="us"?"التوصيل عن طريقنا. بيانات العميل أعلاه لاستلام المنتجات منه.":viewer()?"لم تُحدَّد طريقة التوصيل بعد.":"اختر طريقة التوصيل. إذا كانت عن طريق العميل تظهر هنا بيانات كل مؤثر: الموقع والعنوان الوطني ورقم التواصل والوقت المناسب."}</div></div>`;return;}
   const done=items.filter(dlvDone).length;
   el.innerHTML=card+`<div class="sech"><h3>2. بيانات المؤثرين</h3><p class="hint">العناوين التي تصل إليها المنتجات، عنوان لكل مؤثر. هذه البيانات هي التي تظهر في كشف التوصيل.</p></div>
-    <div class="trk-tools"><span class="trk-save">اكتملت بيانات <b class="num" id="dlvDone">${fmt(done)}</b> من <span class="num">${fmt(items.length)}</span></span><button class="btn primary" data-act="dlvPdf">كشف التوصيل للعميل PDF</button></div>
+    <div class="trk-tools"><span class="trk-save">اكتملت بيانات <b class="num" id="dlvDone">${fmt(done)}</b> من <span class="num">${fmt(items.length)}</span></span><div class="frow"><button class="btn primary" data-act="dlvPdf">كشف التوصيل للعميل PDF</button><button class="btn" data-act="dlvXlsx">كشف التوصيل للعميل Excel</button></div></div>
     <div class="list"><div class="tscroll"><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>المنتج</th><th>المنطقة</th><th>الموقع (اللوكيشن)</th><th>العنوان الوطني</th><th>رقم التواصل</th><th>الوقت المناسب للتوصيل</th></tr></thead><tbody>${items.map((i,k)=>{const x=i.dlv||{},nm=esc(i.name),l=cleanLink(x.loc);
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k+1}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td>${i.product?esc(i.product):DASH}</td><td>${regionOf(i)?esc(regionOf(i)):DASH}</td>
         <td><span class="ibw"><input class="inp loc" data-x="loc" value="${esc(x.loc||"")}" placeholder="رابط خرائط Google أو الوصف" aria-label="موقع ${nm}"><a class="opn" href="${esc(l)}" target="_blank" rel="noopener noreferrer" title="فتح الموقع"${l?"":" hidden"}>${UI.ext}</a></span></td>
@@ -3052,6 +3059,7 @@ $("viewDlv").addEventListener("change",e=>{const t=e.target;
   touch(it.id+"|dlv");});
 $("viewDlv").addEventListener("click",e=>{const b=e.target.closest("[data-by]");
   if(b){state.open.delivery=Object.assign({},state.open.delivery,{by:b.dataset.by});touch("c|delivery");renderDlv();return;}
+  const px=e.target.closest("[data-act=dlvXlsx]");if(px){exportXlsx("dlv",px);return;}
   const p=e.target.closest("[data-act=dlvPdf]");if(p){exportPdf("dlv",p);return;}
   const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
 // the sheet the client's courier works from: no prices, nothing internal
@@ -3135,40 +3143,51 @@ function partsCell(i){if(isDeal(i))return DASH;const ps=payParts(i),st=payOf(i),
   const add=st==="paid"||i.cost==null?"":`<span class="ppay"><input class="inp num" type="number" min="0" step="0.01" inputmode="decimal" data-pa="amt" placeholder="مبلغ" aria-label="مبلغ دفعة جزئية لـ ${nm}"><input class="inp" type="date" data-pa="on" value="${today()}" aria-label="تاريخ الدفعة لـ ${nm}"><button class="btn sm" data-act="padd">+ دفعة</button></span>`;
   return `<span class="pcell">${list}${sumL}${add}</span>`;}
 // the same sheet as Excel, for finance to copy from: built from paySpec, so its rows, columns and filter always match the PDF
-async function payWorkbook(){
-  const ExcelJS=await loadExcelJs(),spec=paySpec(),cols=spec.cols,d=new Date();
+// the Excel copy of a PDF report: same columns and rows, read from the same spec
+async function specWorkbook(spec,sheet){
+  const ExcelJS=await loadExcelJs(),d=new Date(),nAcc=Math.max(1,...spec.rows.map(r=>(r.accs||[]).length));
+  const cols=spec.cols.flatMap(c=>c.k!=="accs"?[c]:Array.from({length:nAcc},(_,n)=>({k:"accs",n:false,i:n,l:nAcc>1?`${c.l} ${n+1}`:c.l}))); // Excel allows one link per cell, so each account gets its own
   const wb=new ExcelJS.Workbook();wb.creator="OutMark";
-  const ws=wb.addWorksheet("كشف الحوالات",{views:[{rightToLeft:true,state:"frozen",ySplit:3}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
-  const W={no:6,name:26,st:18,date:15,bank:18,holder:30,iban:32,cost:15,paid:15,rem:15},font=o=>Object.assign({name:"Arial",size:11,color:{argb:XL.ink}},o);
+  const ws=wb.addWorksheet(sheet,{views:[{rightToLeft:true,state:"frozen",ySplit:3}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const W={no:6,name:26,st:18,date:15,bank:18,holder:30,iban:32,cost:15,paid:15,rem:15,prod:24,accs:spec.compact?16:36,cat:9,region:17,type:13,followers:12,sell:19,profit:15,code:18,coord:12,posted:12,link:16,loc:24,addr:26,phone:18,time:28},font=o=>Object.assign({name:"Arial",size:11,color:{argb:XL.ink}},o);
   const fill=argb=>({type:"pattern",pattern:"solid",fgColor:{argb}}),thin={style:"thin",color:{argb:XL.line}},border={top:thin,left:thin,bottom:thin,right:thin};
   cols.forEach((c,j)=>{ws.getColumn(j+1).width=W[c.k]||16;});
   const top=(t,f,h)=>{const r=ws.addRow([t]);r.height=h;r.getCell(1).font=f;r.getCell(1).alignment={horizontal:"right",vertical:"middle",readingOrder:"rtl"};};
   top(spec.title,font({size:15,bold:true}),28);
-  top([spec.tag,`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,...spec.meta,spec.summary].filter(Boolean).join("   ·   "),font({color:{argb:"FF625E70"}}),22);
+  top([spec.tag.replace(/[a-z]$/i,"$&\u200f"),`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,...spec.meta,spec.summary].filter(Boolean).join("   ·   "),font({color:{argb:"FF625E70"}}),22);
   const hr=ws.addRow(cols.map(c=>c.l));hr.height=32;
   hr.eachCell(cell=>{cell.font=font({bold:true});cell.fill=fill(XL.head);cell.border=border;cell.alignment={horizontal:"center",vertical:"middle",wrapText:true,readingOrder:"rtl"};});
   for(const r of spec.rows){
-    const item=r.t==="item",row=ws.addRow([]);row.height=cols.some(c=>c.wrap&&c.k!=="date"&&String((r[c.k]&&r[c.k].t)||r[c.k]||"").length>W[c.k]-2)?36:24;
-    cols.forEach((c,j)=>{const cell=row.getCell(j+1);let v=r[c.k],col=null;if(v&&typeof v==="object"){col=v.c;v=v.t;}
+    const item=r.t==="item",row=ws.addRow([]),wraps=c=>!!c.wrap||c.k==="name"||c.k==="prod";
+    const lines=Math.max(1,...cols.filter(c=>wraps(c)&&c.k!=="date").map(c=>Math.ceil(String((r[c.k]&&r[c.k].t)||r[c.k]||"").length/(W[c.k]-2))));row.height=lines>1?18*lines:24;
+    cols.forEach((c,j)=>{const cell=row.getCell(j+1);let v=r[c.k],col=r.t==="over"?"#C2335F":null,url="";
+      if(c.k==="accs"){const a=(r.accs||[])[c.i];url=a&&a.url||"";v=!a?"":a.word?a.label:url?shortUrl(url):`${a.label} (بدون رابط)`;}
+      else if(v&&typeof v==="object"){col=v.c||null;url=v.url||"";v=v.t;}
+      if(r.t==="sec"&&c.k==="name")v=`${r.name} (${r.count} مؤثر)`;
       if(v==null||v==="—")v="";
-      cell.font=font({bold:!item||c.k==="name"||!!col,...(col?{color:{argb:"FF"+col.slice(1)}}:{})});cell.border=border;if(!item)cell.fill=fill(r.t==="total"?XL.cost:XL.zebra);
-      cell.alignment={horizontal:c.k==="name"?"right":"center",vertical:"middle",wrapText:!!c.wrap,readingOrder:c.code?"ltr":"rtl"};
+      if(typeof v==="string")v=v.replace(/[\u2066-\u2069]/g,""); // the PDF's direction marks
+      cell.font=font({bold:!item||c.k==="name"||!!col,...(col?{color:{argb:"FF"+col.slice(1)}}:{})});cell.border=border;if(!item)cell.fill=fill(r.t==="total"?XL.cost:r.t==="sec"?XL.cat.A:XL.zebra);
+      cell.alignment={horizontal:c.k==="name"?"right":"center",vertical:"middle",wrapText:wraps(c),readingOrder:c.code||c.k==="phone"||(url&&c.k==="accs"&&!spec.compact)?"ltr":"rtl"};
       if(c.k==="no"&&v)v=+v;
       else if(c.k==="date"&&/^\d{4}-\d{2}-\d{2}$/.test(r.iso||"")){v=new Date(r.iso+"T00:00:00Z");cell.numFmt="yyyy-mm-dd";}
-      else if(c.code){v=ibanNorm(v);cell.numFmt="@";} // text without spaces, like the «نسخ» button, ready for the bank's site
-      else if(c.n){const n=parseNum(v);if(n!=null){v=n;cell.numFmt=Number.isInteger(n)?"#,##0":"#,##0.00";}}
+      else if(c.code||c.k==="phone"){if(c.k==="iban")v=ibanNorm(v);cell.numFmt="@";} // text without spaces, like the «نسخ» button, ready for the bank's site
+      else if(c.n){const n=typeof v==="number"?v:parseNum(v);if(n!=null){v=n;cell.numFmt=Number.isInteger(n)?"#,##0":"#,##0.00";if(n<0)cell.alignment.readingOrder="ltr";}} // the minus sign stays on the left
+      if(url&&v!==""){cell.font=font({bold:!item||c.k==="name",underline:true,color:{argb:XL.link}});v={text:String(v),hyperlink:url};}
       cell.value=v===""?null:v;});}
-  ws.autoFilter={from:{row:3,column:1},to:{row:3+spec.rows.filter(r=>r.t==="item").length,column:cols.length}};
+  if(!spec.rows.some(r=>r.t==="sec"))ws.autoFilter={from:{row:3,column:1},to:{row:3+spec.rows.filter(r=>r.t==="item").length,column:cols.length}};
   return wb.xlsx.writeBuffer();
 }
-async function exportPayXlsx(btn){
-  const f=payF(),label=btn.textContent;
-  if(!expItems().some(f[2])){toast("لا توجد حوالات بهذه الحالة");return;}
+async function exportXlsx(kind,btn){ // the same kinds, checks and file names as exportPdf
+  const f=kind==="pay"?payF():kind==="track"?TF.find(x=>x[0]===state.tf)||TF[0]:["all"],label=btn.textContent;
+  if(!expItems().length){toast("لا يوجد مؤثرون لهذا المنتج");return;}
+  if(f[2]&&!expItems().some(f[2])){toast(kind==="pay"?"لا توجد حوالات بهذه الحالة":"لا يوجد مؤثرون بهذه الحالة");return;}
+  const [sheet,title,spec]={client:["عرض المؤثرين","عرض مؤثرين",()=>offerSpec(false)],internal:["نسخة داخلية","داخلي مؤثرين",()=>offerSpec(true)],
+    track:["متابعة الإعلانات","متابعة إعلانات",trackSpec],dlv:["كشف التوصيل","كشف توصيل",dlvSpec],pay:["كشف الحوالات","داخلي كشف حوالات",paySpec]}[kind];
   btn.disabled=true;btn.textContent="جارٍ تجهيز ملف Excel…";
   try{
     const clean=(t,n)=>t.replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,n);
-    const filename=`داخلي كشف حوالات - ${clean(state.open.name||"",60)||"مسودة"}${state.pf!=="all"?" - "+clean(pfLabel(),40):""}${f[0]!=="all"?" - "+f[1]:""} - ${today()}.xlsx`;
-    let data;try{data=await payWorkbook();}catch(e){console.error(e);toast("تعذّر تجهيز ملف Excel. حدّث الصفحة وحاول مجددًا.");return;}
+    const filename=`${title} - ${clean(state.open.name||"",60)||"مسودة"}${state.pf!=="all"?" - "+clean(pfLabel(),40):""}${f[0]!=="all"?" - "+f[1]:""} - ${today()}.xlsx`;
+    let data;try{data=await specWorkbook(spec(),sheet);}catch(e){console.error(e);toast("تعذّر تجهيز ملف Excel. حدّث الصفحة وحاول مجددًا.");return;}
     const dl=await getDownloads();
     if(dl){try{await dl.save({filename,data});toast("حُفظ ملف Excel");}
       catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
@@ -3176,7 +3195,7 @@ async function exportPayXlsx(btn){
     try{const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
       const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
       toast("حُفظ ملف Excel");}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
-  }finally{btn.textContent=label;btn.disabled=false;}
+  }finally{btn.textContent=label;btn.disabled=!state.cart.length;}
 }
 function renderFin(){
   const el=$("viewFin"),items=expItems();if(!state.cart.length){el.innerHTML=emptyCart;return;}
@@ -3233,7 +3252,7 @@ async function uploadFiles(it,k,files,lab){
 $("viewFin").addEventListener("click",async e=>{
   const pc=e.target.closest("#payChips .chip");if(pc){state.payf=pc.dataset.pay;renderFin();return;}
   const pp=e.target.closest("[data-act=payPdf]");if(pp){exportPdf("pay",pp);return;}
-  const px=e.target.closest("[data-act=payXlsx]");if(px){exportPayXlsx(px);return;}
+  const px=e.target.closest("[data-act=payXlsx]");if(px){exportXlsx("pay",px);return;}
   const b=e.target.closest("[data-act]"),row=e.target.closest(".irow"),it=row&&state.cart.find(x=>x.id===row.dataset.id);if(!b||!it)return;const a=b.dataset.act;
   if(a==="profile"){openProfile(it.id);return;}
   if(a==="ibcopy"){toast(await copyText(ibanNorm((state.banks[it.id]||{}).iban))?`نُسخ آيبان ${it.name}`:"تعذّر النسخ");return;}
