@@ -3118,7 +3118,7 @@ function paySpec(){ // internal sheet for finance: the most pressing first
     {k:"bank",l:"البنك",w:.9,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب البنكي",w:1.3,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.2,a:"center",code:true},{k:"cost",l:"المبلغ (ر.س)",w:.9,a:"end",n:true},{k:"paid",l:"المدفوع (ر.س)",w:.9,a:"end",n:true},{k:"rem",l:"المتبقي (ر.س)",w:.9,a:"end",n:true}]);
   const C={urgent:"#C2335F",due:"#C9521C",later:PDF.muted,none:PDF.muted,paid:PDF.brand};
   const rows=items.map((i,k)=>{const b=state.banks[i.id]||{},st=payOf(i),d=(i.pay||{})[st==="paid"?"on":"date"];
-    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",paid:isDeal(i)?"":st==="paid"?(i.cost!=null?i.cost:""):payParts(i).length?payPaid(i):"",rem:isDeal(i)||i.cost==null?"":st==="paid"?0:payRem(i),h:PDF.rowH};});
+    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",paid:isDeal(i)?"":st==="paid"?(i.cost!=null?i.cost:""):payParts(i).length?payPaid(i):"",rem:isDeal(i)||i.cost==null?"":st==="paid"?0:payRem(i),iso:d||"",h:PDF.rowH};});
   const now=items.filter(payNow),rest=items.filter(i=>!payNow(i)&&payOf(i)!=="paid"),paid=items.filter(i=>payOf(i)==="paid");
   if(now.length)rows.push({t:"total",name:`المطلوب الآن (${now.length})`,rem:payCost(now),h:PDF.rowH});
   if(rest.length)rows.push({t:"sub",name:`غير مستعجل (${rest.length})`,rem:payCost(rest),h:PDF.rowH});
@@ -3133,13 +3133,57 @@ function partsCell(i){if(isDeal(i))return DASH;const ps=payParts(i),st=payOf(i),
   const sumL=ps.length&&i.cost!=null?`<span class="prem">${st==="paid"?"سُدد بالكامل":`المتبقي <b class="num">${fmtM(payRem(i))}</b>`}</span>`:"";
   const add=st==="paid"||i.cost==null?"":`<span class="ppay"><input class="inp num" type="number" min="0" step="0.01" inputmode="decimal" data-pa="amt" placeholder="مبلغ" aria-label="مبلغ دفعة جزئية لـ ${nm}"><input class="inp" type="date" data-pa="on" value="${today()}" aria-label="تاريخ الدفعة لـ ${nm}"><button class="btn sm" data-act="padd">+ دفعة</button></span>`;
   return `<span class="pcell">${list}${sumL}${add}</span>`;}
+// the same sheet as Excel, for finance to copy from: built from paySpec, so its rows, columns and filter always match the PDF
+async function payWorkbook(){
+  const ExcelJS=await loadExcelJs(),spec=paySpec(),cols=spec.cols,d=new Date();
+  const wb=new ExcelJS.Workbook();wb.creator="OutMark";
+  const ws=wb.addWorksheet("كشف الحوالات",{views:[{rightToLeft:true,state:"frozen",ySplit:3}],pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
+  const W={no:6,name:26,st:18,date:15,bank:18,holder:30,iban:32,cost:15,paid:15,rem:15},font=o=>Object.assign({name:"Arial",size:11,color:{argb:XL.ink}},o);
+  const fill=argb=>({type:"pattern",pattern:"solid",fgColor:{argb}}),thin={style:"thin",color:{argb:XL.line}},border={top:thin,left:thin,bottom:thin,right:thin};
+  cols.forEach((c,j)=>{ws.getColumn(j+1).width=W[c.k]||16;});
+  const top=(t,f,h)=>{const r=ws.addRow([t]);r.height=h;r.getCell(1).font=f;r.getCell(1).alignment={horizontal:"right",vertical:"middle",readingOrder:"rtl"};};
+  top(spec.title,font({size:15,bold:true}),28);
+  top([spec.tag,`${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`,...spec.meta,spec.summary].filter(Boolean).join("   ·   "),font({color:{argb:"FF625E70"}}),22);
+  const hr=ws.addRow(cols.map(c=>c.l));hr.height=32;
+  hr.eachCell(cell=>{cell.font=font({bold:true});cell.fill=fill(XL.head);cell.border=border;cell.alignment={horizontal:"center",vertical:"middle",wrapText:true,readingOrder:"rtl"};});
+  for(const r of spec.rows){
+    const item=r.t==="item",row=ws.addRow([]);row.height=cols.some(c=>c.wrap&&c.k!=="date"&&String((r[c.k]&&r[c.k].t)||r[c.k]||"").length>W[c.k]-2)?36:24;
+    cols.forEach((c,j)=>{const cell=row.getCell(j+1);let v=r[c.k],col=null;if(v&&typeof v==="object"){col=v.c;v=v.t;}
+      if(v==null||v==="—")v="";
+      cell.font=font({bold:!item||c.k==="name"||!!col,...(col?{color:{argb:"FF"+col.slice(1)}}:{})});cell.border=border;if(!item)cell.fill=fill(r.t==="total"?XL.cost:XL.zebra);
+      cell.alignment={horizontal:c.k==="name"?"right":"center",vertical:"middle",wrapText:!!c.wrap,readingOrder:c.code?"ltr":"rtl"};
+      if(c.k==="no"&&v)v=+v;
+      else if(c.k==="date"&&/^\d{4}-\d{2}-\d{2}$/.test(r.iso||"")){v=new Date(r.iso+"T00:00:00Z");cell.numFmt="yyyy-mm-dd";}
+      else if(c.code){v=ibanNorm(v);cell.numFmt="@";} // text without spaces, like the «نسخ» button, ready for the bank's site
+      else if(c.n){const n=parseNum(v);if(n!=null){v=n;cell.numFmt=Number.isInteger(n)?"#,##0":"#,##0.00";}}
+      cell.value=v===""?null:v;});}
+  ws.autoFilter={from:{row:3,column:1},to:{row:3+spec.rows.filter(r=>r.t==="item").length,column:cols.length}};
+  return wb.xlsx.writeBuffer();
+}
+async function exportPayXlsx(btn){
+  const f=payF(),label=btn.textContent;
+  if(!expItems().some(f[2])){toast("لا توجد حوالات بهذه الحالة");return;}
+  btn.disabled=true;btn.textContent="جارٍ تجهيز ملف Excel…";
+  try{
+    const clean=(t,n)=>t.replace(/[\\/:*?"<>|]+/g," ").trim().slice(0,n);
+    const filename=`داخلي كشف حوالات - ${clean(state.open.name||"",60)||"مسودة"}${state.pf!=="all"?" - "+clean(pfLabel(),40):""}${f[0]!=="all"?" - "+f[1]:""} - ${today()}.xlsx`;
+    let data;try{data=await payWorkbook();}catch(e){console.error(e);toast("تعذّر تجهيز ملف Excel. حدّث الصفحة وحاول مجددًا.");return;}
+    const dl=await getDownloads();
+    if(dl){try{await dl.save({filename,data});toast("حُفظ ملف Excel");}
+      catch(e){const c=e&&e.code;toast(c==="declined"?"أُلغي الحفظ":c==="rate_limited"?"يوجد طلب حفظ مفتوح، انتظر لحظة ثم حاول مجددًا":"الحفظ غير متاح هنا.");}
+      return;}
+    try{const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+      const a=document.createElement("a");a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+      toast("حُفظ ملف Excel");}catch(e){console.error(e);toast("الحفظ غير متاح هنا.");}
+  }finally{btn.textContent=label;btn.disabled=false;}
+}
 function renderFin(){
   const el=$("viewFin"),items=expItems();if(!state.cart.length){el.innerHTML=emptyCart;return;}
   const f=payF(),now=items.filter(payNow),rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i)),sx=(el.querySelector(".tscroll")||{}).scrollLeft||0;
   const has=k=>items.filter(i=>filesOf(i,k).length).length,ib=items.filter(i=>(state.banks[i.id]||{}).iban).length;const okn=items.filter(i=>bankOk(state.banks[i.id])).length;
   el.innerHTML=`<div class="trk-head"><div class="strip">${[["المؤثرون",items.length],["لهم آيبان",ib],["حسابات مؤكدة",okn],["عروض الأسعار",has("quote")],["الإيصالات",has("receipt")],["تكلفة المؤثرين (ر.س)",totals(items).cost],["حوالات مطلوبة الآن",now.length,now.length?" bad":""],["مبلغ المطلوب الآن (ر.س)",payCost(now)]].map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v num">${fmt(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="payChips" role="group" aria-label="تصفية حسب حالة الحوالة">${PF.map(([k,l,fn])=>`<button class="chip" data-pay="${k}" aria-pressed="${f[0]===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
-      <div class="frow">${saveLine()}<button class="btn primary" data-act="payPdf">${f[0]==="all"?"كشف الحوالات للمالية PDF":`كشف «${f[1]}» PDF`}</button></div></div>
+      <div class="frow">${saveLine()}<button class="btn primary" data-act="payPdf">${f[0]==="all"?"كشف الحوالات للمالية PDF":`كشف «${f[1]}» PDF`}</button><button class="btn" data-act="payXlsx">${f[0]==="all"?"كشف الحوالات للمالية Excel":`كشف «${f[1]}» Excel`}</button></div></div>
     <p class="hint" style="margin:0 2px 10px">الحساب البنكي محفوظ على المؤثر نفسه في «قائمة المؤثرين»، فيظهر هنا وفي كل حملاته بدون إدخاله مرة أخرى. داخلي فقط: لا يظهر للعميل في أي ملف أو رابط. الحوالة المؤجلة تتحول إلى «حان موعد السداد» تلقائيًا في يومها.</p>
     <div class="list">${rows.length?"":`<div class="empty">لا توجد حوالات بهذه الحالة.</div>`}<div class="tscroll"${rows.length?"":" hidden"}><table class="itab ttab xtab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th class="c-num">التكلفة</th><th>حالة الحوالة</th><th>موعد التحويل</th><th>المدفوع</th><th>البنك</th><th>صاحب الحساب البنكي</th><th>الآيبان</th><th>تأكيد الحساب</th><th>عرض السعر</th><th>الإيصال</th></tr></thead><tbody>${rows.map(([i,k])=>{const b=state.banks[i.id]||{},nm=esc(i.name),ps=payOf(i),pd=i.pay||{};
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td><td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button></td><td class="c-num num">${costHtml(i)}</td>
@@ -3188,6 +3232,7 @@ async function uploadFiles(it,k,files,lab){
 $("viewFin").addEventListener("click",async e=>{
   const pc=e.target.closest("#payChips .chip");if(pc){state.payf=pc.dataset.pay;renderFin();return;}
   const pp=e.target.closest("[data-act=payPdf]");if(pp){exportPdf("pay",pp);return;}
+  const px=e.target.closest("[data-act=payXlsx]");if(px){exportPayXlsx(px);return;}
   const b=e.target.closest("[data-act]"),row=e.target.closest(".irow"),it=row&&state.cart.find(x=>x.id===row.dataset.id);if(!b||!it)return;const a=b.dataset.act;
   if(a==="profile"){openProfile(it.id);return;}
   if(a==="ibcopy"){toast(await copyText(ibanNorm((state.banks[it.id]||{}).iban))?`نُسخ آيبان ${it.name}`:"تعذّر النسخ");return;}
