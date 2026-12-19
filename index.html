@@ -732,8 +732,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       </div>
     </div>
     <div class="top-actions">
-      <label class="switch" title="أوقفه عند مشاركة الشاشة مع العميل لإخفاء التكلفة والربح">
-        <input type="checkbox" id="internal" checked> عرض التكلفة والربح
+      <label class="switch" title="أوقفه عند مشاركة الشاشة مع العميل لإخفاء التكلفة والهامش">
+        <input type="checkbox" id="internal" checked> عرض التكلفة والهامش
       </label>
       <span class="who-me" id="meName"></span>
       <button class="btn" id="openLib" title="كل المؤثرين بأسعارهم وبياناتهم، للبحث والفلترة والتعديل من غير فتح حملة">
@@ -1004,7 +1004,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn" id="expTrackX">تقرير المتابعة Excel</button>
           <button class="btn wide" id="copyTable">نسخ كجدول</button>
           <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
-          <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والربح، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
+          <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والهامش، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
       </div>
@@ -1430,7 +1430,7 @@ function renderCamps(){
       ${apprMini(c)}
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
-        <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">ربح <span class="num">${fmt(t.profit)}</span></span></div>
+        <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">هامش <span class="num">${fmt(t.profit)}</span></span></div>
       ${c.budget!=null&&c.budget>0?`<div class="meter"><div class="bar"><span style="width:${Math.min(100,t.sell/c.budget*100)}%"></span></div>
         <div class="mt" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>ميزانية <span class="num">${fmt(c.budget)}</span></span><span style="${over?"color:var(--danger);font-weight:600":""}">${over?"زيادة":"متبقي"} <span class="num">${fmt(Math.abs(rem))}</span></span></div></div>`:""}
       <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">${viewer()?"فتح الحملة":"فتح واختيار المؤثرين"}</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
@@ -1481,7 +1481,7 @@ function renderCart(){
   const pct=t.cost?Math.round(t.profit/t.cost*100):0;
   $("totals").innerHTML=`<div><span>إجمالي العرض للعميل</span><span class="big num">${fmt(t.sell)} <small style="font-size:13px;font-weight:500">ر.س</small></span></div>
     <div class="internal muted"><span>تكلفة المؤثرين</span><span class="num">${fmt(t.cost)}</span></div>
-    <div class="internal"><span class="muted">الربح</span><span class="profit"><span class="num">${fmt(t.profit)}</span> · نسبة الربح <span class="num">${pct}%</span></span></div>`+prodTotals(items);
+    <div class="internal"><span class="muted">الهامش</span><span class="profit"><span class="num">${fmt(t.profit)}</span> · نسبة الهامش <span class="num">${pct}%</span></span></div>`+prodTotals(items);
   renderProds();renderPf();
   ["expClient","expInternal","expTrack","expClientX","expInternalX","expTrackX","copyTable","clearCart"].forEach(id=>$(id).disabled=!items.length);
   trackTabCount();
@@ -1535,7 +1535,7 @@ function renderProfile(){
       ${lib.prices?priceTable(lib)+(fol?`<div class="stats"><div class="stat"><div class="k">عدد المتابعين</div><div class="v num">${esc(fol)}</div></div></div>`:""):`<div class="stats">
         <div class="stat"><div class="k">سعر البيع</div><div class="v num">${sellHtml(lib)}</div></div>
         <div class="stat internal"><div class="k">التكلفة${lib.costSrc==="derived"?" (تقديري)":""}</div><div class="v num">${costHtml(lib)}</div></div>
-        <div class="stat internal"><div class="k">الربح</div><div class="v gold"><span class="num">${fmt(profit)}</span> <small style="font-size:12px">${pct}%</small></div></div>
+        <div class="stat internal"><div class="k">الهامش</div><div class="v gold"><span class="num">${fmt(profit)}</span> <small style="font-size:12px">${pct}%</small></div></div>
         ${fol?`<div class="stat"><div class="k">عدد المتابعين</div><div class="v num">${esc(fol)}</div></div>`:""}
       </div>`}
       <div class="dr-acts">
@@ -1634,7 +1634,7 @@ function renderApprBox(sc){
       <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c[f.pin]||"")}</b></div>
       <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${open?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
   const form=open?`<div class="pform"><label class="fld">${f.form} (4 إلى 8 أرقام)<input class="inp num" data-pin inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
-      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة عن الرابط.${sc==="internal"?" الرابط الداخلي فيه التكلفة والربح، فلا ترسله للعميل.":""}${c[f.id]?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
+      <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة عن الرابط.${sc==="internal"?" الرابط الداخلي فيه التكلفة والهامش، فلا ترسله للعميل.":""}${c[f.id]?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
       <div class="frow"><button class="btn sm primary" data-ap="create">إنشاء الرابط ونسخه</button><button class="btn sm ghost" data-ap="cancel">إلغاء</button></div></div>`:"";
   if(!a){el.innerHTML=`<div class="h"><b class="t">${f.title}</b>${c[f.key]?`<span class="apb wait">${f.wait}</span>`:""}</div>${link}${form}
     ${c[f.key]?`<div class="note">أُنشئ الرابط ${c[f.at]?esc(dayStr(new Date(c[f.at]).toISOString().slice(0,10),true)):""}. يظهر الرد هنا أول ما يُرسل.</div>`:""}`;return;}
@@ -2056,7 +2056,7 @@ $("wipeLib").addEventListener("click",e=>{const n=state.lib.length;if(!n){toast(
   openImport(false);removeFromLib(state.lib.map(i=>i.id));});
 
 function priceTable(i){
-  return `<table class="ptab"><thead><tr><th></th><th>السعر الرسمي</th><th class="internal">سعر أوت مارك</th><th class="internal">الربح</th></tr></thead><tbody>${Object.keys(TYPES).map(t=>{
+  return `<table class="ptab"><thead><tr><th></th><th>السعر الرسمي</th><th class="internal">سعر أوت مارك</th><th class="internal">الهامش</th></tr></thead><tbody>${Object.keys(TYPES).map(t=>{
     const p=i.prices[t],pr=p.sell!=null&&p.cost!=null?p.sell-p.cost:null;
     return `<tr${hasType(i,t)?"":' class="off"'}><th>${TYPES[t]}</th><td class="num">${p.sell!=null?fmt(p.sell):MISSING}</td><td class="num internal">${p.cost!=null?fmt(p.cost):MISSING}</td><td class="num internal gold">${pr!=null?fmt(pr):"—"}</td></tr>`;}).join("")}</tbody></table>`;}
 function telOf(ph){const d=String(ph||"").replace(/[^\d+]/g,"");return /^(\+?966|0)?5\d{8}$/.test(d)?d:"";}
@@ -2435,7 +2435,7 @@ function pdfColumns(internal,items){
   if(items.some(i=>i.prices))cols.push({k:"type",l:"نوع الإعلان",w:.75,a:"center"});
   if(items.some(i=>fmtFollowers(i.followers)))cols.push({k:"followers",l:"المتابعين",w:.85,a:"center"});
   cols.push({k:"sell",l:"قيمة الإعلان (ر.س)",w:1.25,a:"end",n:true});
-  if(internal)cols.push({k:"cost",l:"التكلفة",w:1.05,a:"end",n:true},{k:"profit",l:"الربح",w:1,a:"end",n:true});
+  if(internal)cols.push({k:"cost",l:"التكلفة",w:1.05,a:"end",n:true},{k:"profit",l:"الهامش",w:1,a:"end",n:true});
   const tw=PDF.W-2*PDF.M,sum=cols.reduce((s,c)=>s+c.w,0);let x=PDF.W-PDF.M; // RTL: first column on the right
   cols.forEach(c=>{c.px=tw*c.w/sum;c.x1=x;c.x0=x-c.px;x=c.x0;});
   return cols;

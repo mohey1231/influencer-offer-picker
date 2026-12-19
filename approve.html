@@ -177,8 +177,8 @@ function finHtml(i){if(i.sell===-1)return `<div class="fin"><div><span class="k"
   return `<div class="fin"><div><span class="k">التكلفة</span><b>${c!=null?fmt(c):"—"}</b></div>
     <div><span class="k">السعر الرسمي</span><b>${i.base!=null?fmt(i.base):s!=null?fmt(s):"—"}</b></div>
     <div><span class="k">السعر النهائي</span><b>${s!=null?fmt(s):"—"}</b>${cut?`<s>${fmt(i.base)}</s>`:""}</div>
-    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">الفرق (الربح)</span><b>${p!=null?fmt(p):"—"}</b></div>
-    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">نسبة الربح</span><b>${m!=null?m+"%":"—"}</b></div></div>`;}
+    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">الفرق (الهامش)</span><b>${p!=null?fmt(p):"—"}</b></div>
+    <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">نسبة الهامش</span><b>${m!=null?m+"%":"—"}</b></div></div>`;}
 function finTotals(){let s=0,c=0,b=0;for(const i of items()){if(i.sell===-1)continue;s+=i.sell||0;c+=i.cost||0;b+=(i.base??i.sell)||0;}return {s,c,b,p:s-c,m:pct(s-c,c)};}
 // internal view: how many influencers and how much money per city, and what is approved so far (final price, like the totals above and the bar below)
 const CITY_NONE="غير محددة";
@@ -204,8 +204,8 @@ function render(){
   $("app").innerHTML=`<section class="card">
       ${IN?`<span class="intag">اعتماد داخلي · للإدارة فقط</span>`:""}<h1>${esc(O.n||"عرض المؤثرين")}</h1>
       <div class="meta">${O.cl?`<span>العميل: <b>${esc(O.cl)}</b></span>`:""}${O.p?`<span>المنتج: <b>${esc(O.p)}</b></span>`:""}<span><b>${fmt(its.length)}</b> مؤثر</span>
-        ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الربح) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
-      <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والربح. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
+        ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الهامش) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
+      <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والهامش. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
     </section>
     ${IN?`<section class="card cities" id="cities"></section>`:""}
     <div class="tools"><span class="meta" id="progress"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" data-all="ok">اعتماد الكل</button><button class="btn sm ghost" type="button" data-all="clear">مسح الاختيارات</button></span></div>
