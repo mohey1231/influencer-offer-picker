@@ -1288,8 +1288,9 @@ function renderFilters(){
   $("tagChips").innerHTML=tags.map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${state.f.tags.includes(t)}">${esc(t)} <span class="c num">${fmt(state.lib.filter(i=>(i.tags||[]).includes(t)).length)}</span></button>`).join("");
   const bt=$("bulkTag"),keep=bt.value;bt.innerHTML=tags.map(t=>`<option>${esc(t)}</option>`).join("")+`<option value="__new">تصنيف جديد…</option>`;if(keep&&tags.includes(keep))bt.value=keep;
 }
-function campBadge(list){
-  if(!list||!list.length)return"";
+function campBadge(list){ // running campaigns only: drafts, sent and executed ones do not count here
+  list=(list||[]).filter(x=>x.camp.status==="approved");
+  if(!list.length)return"";
   const names=list.map(x=>x.camp.name||"حملة بدون اسم");
   const label=list.length===1?`في «${esc(names[0].length>18?names[0].slice(0,18)+"…":names[0])}»`:`في ${list.length} حملات`;
   return `<span class="inCamp" title="${esc(names.join("، "))}">${UI.folder}${label}</span>`;

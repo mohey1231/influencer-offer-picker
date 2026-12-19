@@ -107,6 +107,16 @@ textarea.inp{resize:vertical;min-height:70px}
 .fin .pr b{color:var(--ok)}.fin .neg b{color:var(--danger)}
 .fin s{color:var(--muted);font-weight:400;font-size:12px}
 .intag{display:inline-block;font-size:12px;font-weight:700;color:#7A5200;background:#FBF1DC;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+/* internal only: influencers and money per city */
+.cities{margin-top:14px}.cities h2{font-family:var(--f-display);font-size:17px;font-weight:700;margin:0 0 8px}
+.cities table{width:100%;border-collapse:collapse;font-size:14px}
+.cities th{color:var(--muted);font-size:12.5px;font-weight:500;text-align:start;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:bottom}
+.cities td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.cities td:first-child{font-weight:600;overflow-wrap:anywhere}.cities td b{font-family:var(--f-display)}
+.cities .ap b{color:var(--ok)}.cities small{display:block;color:var(--muted);font-size:12px}
+.cities tfoot td{border-bottom:0;background:var(--sunken);font-weight:700}
+.cities tfoot td:first-child{border-radius:0 10px 10px 0}.cities tfoot td:last-child{border-radius:10px 0 0 10px}
+@media (max-width:540px){.cities th,.cities td{padding-inline:5px}}
 .foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
 @media (max-width:560px){.wrap{padding-top:16px}h1{font-size:21px}}
 </style>
@@ -170,6 +180,18 @@ function finHtml(i){if(i.sell===-1)return `<div class="fin"><div><span class="k"
     <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">الفرق (الربح)</span><b>${p!=null?fmt(p):"—"}</b></div>
     <div class="${p!=null&&p<0?"neg":"pr"}"><span class="k">نسبة الربح</span><b>${m!=null?m+"%":"—"}</b></div></div>`;}
 function finTotals(){let s=0,c=0,b=0;for(const i of items()){if(i.sell===-1)continue;s+=i.sell||0;c+=i.cost||0;b+=(i.base??i.sell)||0;}return {s,c,b,p:s-c,m:pct(s-c,c)};}
+// internal view: how many influencers and how much money per city, and what is approved so far (final price, like the totals above and the bar below)
+const CITY_NONE="غير محددة";
+const cityKey=r=>r.replace(/[أإآ]/g,"ا").replace(/ه$/,"ة"); // «جده» and «جدة» are one city
+function cities(){const m=new Map();
+  for(const i of items()){const r=String(i.region||"").replace(/\s+/g," ").trim(),name=!r||r==="غير محدد"?CITY_NONE:r,k=cityKey(name);
+    if(!m.has(k))m.set(k,{name,n:0,sum:0,okN:0,ok:0});
+    const c=m.get(k),v=i.sell>0?i.sell:0;c.n++;c.sum+=v;if(D[i.id]&&D[i.id].ok){c.okN++;c.ok+=v;}}
+  return [...m.values()].sort((a,b)=>(a.name===CITY_NONE)-(b.name===CITY_NONE)||b.sum-a.sum||b.n-a.n);}
+function citiesHtml(){const cs=cities(),t=cs.reduce((a,c)=>({n:a.n+c.n,sum:a.sum+c.sum,okN:a.okN+c.okN,ok:a.ok+c.ok}),{n:0,sum:0,okN:0,ok:0});
+  const row=c=>`<td>${esc(c.name)}</td><td><b>${fmt(c.n)}</b></td><td><b>${fmt(c.sum)}</b></td><td class="ap"><b>${fmt(c.ok)}</b><small>${fmt(c.okN)} من ${fmt(c.n)}</small></td>`;
+  return `<h2>ملخص المدن</h2><table><thead><tr><th>المدينة</th><th>المؤثرون</th><th>السعر النهائي (ر.س)</th><th>المعتمد (ر.س)</th></tr></thead>
+    <tbody>${cs.map(c=>`<tr>${row(c)}</tr>`).join("")}</tbody><tfoot><tr>${row({...t,name:"الإجمالي"})}</tr></tfoot></table>`;}
 function saveLocal(){try{localStorage.setItem(KEY(),JSON.stringify({D,by:($("by")||{}).value||"",notes:($("notes")||{}).value||"",sentAt}));}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(KEY())||"null");if(x){D=x.D||{};sentAt=x.sentAt||null;return x;}}catch(e){}return null;}
 function counts(){let ok=0,no=0,sum=0;for(const i of items()){const d=D[i.id];if(!d)continue;if(d.ok){ok++;sum+=i.sell>0?i.sell:0;}else no++;}return {ok,no,sum,wait:O.it.length-ok-no};}
@@ -185,6 +207,7 @@ function render(){
         ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الربح) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
       <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والربح. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
     </section>
+    ${IN?`<section class="card cities" id="cities"></section>`:""}
     <div class="tools"><span class="meta" id="progress"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" data-all="ok">اعتماد الكل</button><button class="btn sm ghost" type="button" data-all="clear">مسح الاختيارات</button></span></div>
     ${[...secs].map(([plat,list])=>`<section class="sec">${split||plat?`<h2><span class="dot d-${PK[plat]||"x"}"></span>${plat?`مؤثرو ${esc(plat)}`:"مؤثرون آخرون"}<span class="n">${fmt(list.length)} مؤثر</span></h2>`:""}
       <div class="rows">${list.map(rowHtml).join("")}</div></section>`).join("")}
@@ -213,6 +236,7 @@ function rowHtml(i){const d=D[i.id],st=d?(d.ok?"ok":"no"):"";
   </article>`;}
 function upd(){const n=counts();
   $("barNums").innerHTML=`<span class="k-ok">معتمد <b>${fmt(n.ok)}</b>${n.sum?` · ${fmt(n.sum)} ر.س`:""}</span><span class="k-no">غير معتمد <b>${fmt(n.no)}</b></span>${n.wait?`<span class="k-wait">بلا قرار <b>${fmt(n.wait)}</b></span>`:""}`;
+  const ct=$("cities");if(ct)ct.innerHTML=citiesHtml();
   const p=$("progress");if(p)p.innerHTML=n.wait?`حُدّد <b>${fmt(O.it.length-n.wait)}</b> من <b>${fmt(O.it.length)}</b>`:`<b>حُدّد الكل</b>`;}
 function redrawRow(id){const el=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`);if(!el)return;const i=items().find(x=>x.id===id);
   el.outerHTML=rowHtml(i);}
@@ -261,7 +285,7 @@ function showDone(by){const n=counts();$("bar").hidden=true;
   $("app").innerHTML=`<section class="card done"><div class="big">✓</div><h1>وصلنا اعتمادك، شكرًا لك${by?" "+esc(by):""}</h1>
     <p class="meta" style="justify-content:center">${esc(O.n||"")}</p>
     <div class="sum"><span>معتمد <b>${fmt(n.ok)}</b></span><span>غير معتمد <b>${fmt(n.no)}</b></span><span>قيمة المعتمد <b>${fmt(n.sum)}</b> ر.س</span></div>
-    <button class="btn ghost" type="button" id="again">تعديل الرد</button></section>`;
+    <button class="btn ghost" type="button" id="again">تعديل الرد</button></section>${IN?`<section class="card cities">${citiesHtml()}</section>`:""}`;
   $("again").onclick=()=>{sentAt=null;saveLocal();render();window.scrollTo(0,0);};}
 
 (async()=>{
