@@ -679,6 +679,11 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .xfile .inp.lk{min-width:110px;width:120px;direction:ltr;text-align:left}
 .ttab .ibw [hidden],.dlvcard [hidden],.xtab [hidden]{display:none!important}
 .ttab .ball{border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--accent);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.ttab .ball:hover{background:var(--accent-soft)}
+.brf.wait{background:#EEF0F2;color:#4F5864}.brf.warn{background:#FFF1CC;color:#7A5600}
+.mcap{font-size:12.5px;color:var(--danger,#B4321A);font-weight:600;line-height:1.6}
+.mbud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:var(--accent-soft,#F1ECFD);font-size:13px}.mbud b{font-size:15px}.mbud.over{background:var(--danger-soft,#FBE7E2);color:var(--danger,#B4321A)}
+.mfil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.mfil .k{font-size:12px;color:var(--muted);margin-inline-end:2px}.mfil button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer}.mfil button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mreg{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.mreg th,.mreg td{padding:5px 6px;border-top:1px solid var(--line);text-align:start}.mreg th{font-weight:600;color:var(--muted);font-size:12px}.mreg tfoot td{font-weight:700}
 .brf{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;border:0;font-family:inherit;background:var(--danger-soft,#FBE7E2);color:var(--danger,#B4321A)}.brf.on{background:#E3F5EA;color:#17733F}button.brf{cursor:pointer}button.brf:hover{filter:brightness(.96)}
 .ptabs{max-width:100%;overflow-x:auto}.ptabs .tab{white-space:nowrap}
 .trk-prod .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -840,6 +845,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <label class="fld grow">اسم الحملة<input class="inp" id="nmName" placeholder="مثال: حملة رمضان" autocomplete="off"></label>
         <label class="fld">العميل (اختياري)<input class="inp" id="nmClient" placeholder="اسم الشركة أو العلامة التجارية" autocomplete="off"></label>
         <label class="fld">الميزانية (ر.س)<input class="inp num" id="nmBudget" inputmode="numeric" placeholder="200,000" autocomplete="off"></label>
+        <label class="fld">تاريخ البريف (اختياري)<input class="inp" type="date" id="nmBrief" autocomplete="off"></label>
         <button type="submit" class="btn primary" id="nmGo">إنشاء الحملة واختيار المؤثرين</button>
       </form>
       <p class="err" id="nmErr" hidden></p>
@@ -988,7 +994,9 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <div class="two">
           <label class="fld">اسم الحملة<input class="inp" id="client" placeholder="مثال: حملة رمضان"></label>
           <label class="fld">العميل<input class="inp" id="cClient" placeholder="اختياري"></label>
-          <label class="fld">ميزانية العميل (ر.س)<input class="inp num" id="budget" inputmode="numeric" placeholder="200,000"></label>
+          <label class="fld">قيمة الحملة المتفق عليها (ر.س)<input class="inp num" id="budget" inputmode="numeric" placeholder="200,000"></label>
+          <label class="fld">هامش الاختيار (%)<input class="inp num" id="marginPct" inputmode="numeric" placeholder="20" title="يُضاف إلى قيمة الحملة عند اختيار المؤثرين، لأن العميل قد يلغي أسماء. العميل يعتمد حتى قيمة الحملة فقط."></label>
+          <label class="fld">تاريخ البريف<input class="inp" type="date" id="briefDue"></label>
           <label class="fld">المرحلة
             <select class="sel" id="status">
               <option value="auto">تلقائي</option>
@@ -1005,6 +1013,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <div class="apprbox" id="apprBox" hidden></div>
         <div class="apprbox internal inappr" id="inApprBox" hidden></div>
         <div class="meter" id="meter" hidden>
+          <div class="mcap" id="mCap"></div>
           <div class="bar"><span id="barFill"></span></div>
           <div class="mt"><span>المصروف <b class="num" id="mUsed"></b></span><span class="rem">المتبقي <b class="num" id="mRem"></b></span></div>
         </div>
@@ -1094,9 +1103,23 @@ function stageOf(c){if(!c)return "names";if(c.status==="done")return "done";if(c
 const openCampObj=()=>({...(state.camps.find(c=>c.id===state.open.id)||{}),id:state.open.id,status:state.open.status,stage:state.open.stage||"",items:state.cart});
 const stageBadge=k=>`<span class="status sg-${k}">${esc(STAGES[k])}</span>`;
 // «بريف» (owner request, 2026-12-21): red until the campaign manager marks inside the campaign that the brief has arrived, then green
-const briefTip=b=>b?`وصل البريف${b.by?" · "+b.by:""}${b.at?" · "+dateStr(b.at):""}`:"لم يصل البريف بعد";
-const briefBadge=(b,click)=>click?`<button type="button" class="brf${b?" on":""}" data-act="briefIn" aria-pressed="${!!b}" title="${esc(briefTip(b))} · اضغط للتغيير">${b?"بريف ✓":"بريف"}</button>`
-  :`<span class="brf${b?" on":""}" title="${esc(briefTip(b))}">${b?"بريف ✓":"بريف"}</span>`;
+// 2026-12-21 (Outmark voice note): a brief date set when the campaign is created. Grey with the date, yellow 5 days before,
+// red from the day itself until «استلمت البريف» is pressed, then green with the day it arrived.
+const BRIEF_WARN=5;
+const isoOf=ts=>{const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+const briefDays=due=>{const [y,m,d]=String(due||"").split("-").map(Number);if(!y||!m||!d)return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-n)/864e5);};
+const briefCls=(b,due)=>{if(b)return " on";const k=briefDays(due);return k==null||k<=0?"":k<=BRIEF_WARN?" warn":" wait";};
+const briefTip=(b,due)=>b?`استُلم البريف${b.at?" يوم "+dayStr(isoOf(b.at),true):""}${b.by?" · "+b.by:""}${due?` · موعده ${dayStr(due,true)}`:""}`
+  :due?(()=>{const k=briefDays(due);return `موعد البريف ${dayStr(due,true)} · ${k>0?`باقي ${k} ${k===1?"يوم":k===2?"يومان":k<=10?"أيام":"يومًا"}`:k===0?"اليوم":`متأخر ${-k} ${-k===1?"يوم":-k===2?"يومان":-k<=10?"أيام":"يومًا"}`}`;})():"لم يصل البريف بعد";
+const shortDay=iso=>{const [y,m,d]=String(iso||"").split("-").map(Number);return y&&m&&d?`${d} ${MONTHS[m-1]}`:"";};
+const briefLbl=(b,due)=>b?`بريف ✓${b.at?" · "+shortDay(isoOf(b.at)):""}`:`بريف${due?" · "+shortDay(due):""}`;
+const briefBadge=(b,click,due)=>click?`<button type="button" class="brf${briefCls(b,due)}" data-act="briefIn" aria-pressed="${!!b}" title="${esc(briefTip(b,due))} · اضغط ${b?"لإلغاء الاستلام":"عند استلام البريف"}">${esc(briefLbl(b,due))}</button>`
+  :`<span class="brf${briefCls(b,due)}" title="${esc(briefTip(b,due))}">${esc(briefLbl(b,due))}</span>`;
+// selection margin (Outmark, 2026-12-21): the team picks up to the campaign value + 20% (clients often drop names); the client approves up to the campaign value only
+const MARGIN_DEF=20;
+const marginOf=o=>{const m=o&&o.margin;return m!=null&&isFinite(m)&&m>=0?+m:MARGIN_DEF;};
+const capOf=(b,o)=>b!=null&&b>0?Math.round(b*(1+marginOf(o)/100)):null;
+const pickCap=()=>capOf(state.budget,state.open);
 const PAGE=200, CHUNK=400;
 
 // ---------- platform icons (simple glyphs, currentColor) ----------
@@ -1210,7 +1233,7 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null,briefIn:null});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null,briefIn:null,briefDue:"",margin:null});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
   pickTab:"lib",banks:{},tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
@@ -1278,7 +1301,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 })();
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
-const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status,state.open.stage||"",state.open.approver||""]);
+const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status,state.open.stage||"",state.open.approver||"",state.open.briefDue||"",state.open.margin??null]);
 const isDirty=()=>viewer()?false:state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
@@ -1294,7 +1317,7 @@ function membership(){const m=new Map();
 const libMode=()=>state.view==="lib";
 function filtered(){
   const f=state.f,q=f.q.trim(),inCart=inCartSet();
-  const rem=!libMode()&&state.budget!=null?state.budget-totals(state.cart).sell:null;
+  const rem=!libMode()&&pickCap()!=null?pickCap()-totals(state.cart).sell:null;
   const a=state.lib.filter(i=>{
     if(q&&!i.name.includes(q)&&!(i.phone||"").includes(q))return false;
     if(f.platform!=="all"&&!platsOf(i).includes(f.platform))return false;
@@ -1378,7 +1401,7 @@ function renderLibStrip(){
     CATS.map(c=>cell(`الفئة ${c}`,L.filter(i=>i.category===c).length,`data-ls="c" data-v="${c}"`,f.cat===c)).join("");}
 function renderList(){
   const lm=libMode(),rows=filtered(),inCart=lm?new Set():inCartSet(),rc=regionColor(),mem=membership();
-  const rem=!lm&&state.budget!=null?state.budget-totals(state.cart).sell:null,addCol=!lm||state.delMode;
+  const rem=!lm&&pickCap()!=null?pickCap()-totals(state.cart).sell:null,addCol=!lm||state.delMode;
   renderLibStrip();
   const notIn=rows.filter(i=>!inCart.has(i.id)).length;
   const byBudget=state.f.fit&&rem!=null;
@@ -1456,10 +1479,10 @@ function renderCamps(){
   if(!camps.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">لا توجد حملات مطابقة للبحث.</div>`;return;}
   el.innerHTML=camps.map(c=>{
     const items=c.items||[],t=totals(items),g=groups(items);
-    const rem=c.budget!=null?c.budget-t.sell:null,over=rem!=null&&rem<0;
+    const cap=capOf(c.budget,c),rem=cap!=null?cap-t.sell:null,over=rem!=null&&rem<0;
     return `<article class="camp${over?" over":""}" data-id="${esc(c.id)}">
-      <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
-        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:nowrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}${briefBadge(c.briefIn)}</span></div>
+      <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px">
+        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:wrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}${briefBadge(c.briefIn,false,c.briefDue)}</span></div>
       ${c.client?`<div class="client">${esc(c.client)}</div>`:""}
       <div class="meta"><span><span class="num">${items.length}</span> مؤثر</span><span>آخر تعديل <span class="num">${dateStr(c.updatedAt)}</span></span></div>
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
@@ -1470,8 +1493,8 @@ function renderCamps(){
       ${items.length?`<div class="plats">${[...g].map(([c,arr])=>`<span class="catn">${catBadge(c)}<span class="num">${arr.length}</span></span>`).join("")}</div>`:`<div class="meta">لم يُختر أي مؤثر بعد</div>`}
       <div class="money"><span class="big num">${fmt(t.sell)} <small style="font-size:12px;font-weight:500">ر.س</small></span>
         <span class="internal" style="color:var(--gold);font-size:13px;font-weight:600">هامش <span class="num">${fmt(t.profit)}</span></span></div>
-      ${c.budget!=null&&c.budget>0?`<div class="meter"><div class="bar"><span style="width:${Math.min(100,t.sell/c.budget*100)}%"></span></div>
-        <div class="mt" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>ميزانية <span class="num">${fmt(c.budget)}</span></span><span style="${over?"color:var(--danger);font-weight:600":""}">${over?"زيادة":"متبقي"} <span class="num">${fmt(Math.abs(rem))}</span></span></div></div>`:""}
+      ${c.budget!=null&&c.budget>0?`<div class="meter"><div class="bar"><span style="width:${Math.min(100,t.sell/cap*100)}%"></span></div>
+        <div class="mt" style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>القيمة <span class="num">${fmt(c.budget)}</span> + ${marginOf(c)}%</span><span style="${over?"color:var(--danger);font-weight:600":""}">${over?"زيادة":"متبقي"} <span class="num">${fmt(Math.abs(rem))}</span></span></div></div>`:""}
       <div class="acts" style="display:flex;gap:8px"><button class="btn sm primary" data-act="open">${viewer()?"فتح الحملة":"فتح واختيار المؤثرين"}</button><button class="btn sm ghost danger" data-act="del">حذف</button></div>
     </article>`;}).join("");
 }
@@ -1480,7 +1503,7 @@ function renderPickbar(){
   if(libMode()){$("pbName").textContent="قائمة المؤثرين";
     $("pbMeta").innerHTML=`<span>كل مؤثري الفريق بأسعارهم وبياناتهم. ابحث وفلتر، واضغط على أي اسم لعرض ملفه أو ✎ لتعديله.</span>`;return;}
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
-  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${briefBadge(state.open.briefIn,!viewer())}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
+  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${briefBadge(state.open.briefIn,!viewer(),state.open.briefDue)}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
     (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
     (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"")+
     (state.open.req&&state.open.req.split&&Object.keys(state.open.req.split).length?`<span>توزيع الميزانية: ${esc(splitText(state.open.req.split,state.budget))}</span>`:"");
@@ -1496,6 +1519,8 @@ function renderCart(){
   if(document.activeElement!==$("client"))$("client").value=state.open.name;
   if(document.activeElement!==$("cClient"))$("cClient").value=state.open.client||"";
   if(document.activeElement!==$("budget"))$("budget").value=state.budget!=null?fmt(state.budget):"";
+  if(document.activeElement!==$("marginPct"))$("marginPct").value=String(marginOf(state.open));
+  if(document.activeElement!==$("briefDue"))$("briefDue").value=state.open.briefDue||"";
   { // «المرحلة»: the first option names the stage the approvals give; the other three are picked by hand
     const sel=$("status"),o=openCampObj(),cur=stageOf(o);
     sel.options[0].textContent=`${STAGES[autoStage({...o,status:o.status==="done"?"approved":o.status})]} (تلقائي)`;
@@ -1509,9 +1534,11 @@ function renderCart(){
   ss.innerHTML=state.open.id?(dirty?"<i></i>تعديلات غير محفوظة":"<i></i>محفوظة"):(items.length?"<i></i>جديدة، غير محفوظة":"");
   const meter=$("meter");
   if(state.budget!=null&&state.budget>0){
-    meter.hidden=false;const rem=state.budget-t.sell,over=rem<0;
+    const cap=pickCap(),m=marginOf(state.open);
+    meter.hidden=false;const rem=cap-t.sell,over=rem<0;
     meter.classList.toggle("over",over);
-    $("barFill").style.width=Math.min(100,t.sell/state.budget*100)+"%";
+    $("mCap").textContent=`قيمة الحملة المتفق عليها ${fmt(state.budget)} ر.س + هامش ${m}% (${fmt(cap-state.budget)}) = ${fmt(cap)} ر.س للاختيار · العميل يعتمد حتى ${fmt(state.budget)} فقط`;
+    $("barFill").style.width=Math.min(100,t.sell/cap*100)+"%";
     $("mUsed").textContent=fmt(t.sell);$("mRem").textContent=over?`(${fmt(-rem)}) زيادة`:fmt(rem);
   }else meter.hidden=true;
   if(!items.length){
@@ -1675,14 +1702,31 @@ function renderAppr(){renderApprBox("client");renderApprBox("internal");}
 // The campaign names its approver (a «مدير حملات» account); «طلب الاعتماد الداخلي» gives it a new key, the approver
 // sees «تحتاج اعتمادك», opens it and marks each influencer; the answer is an approval doc on that key, as before.
 function mDraft(c){state.mDec=state.mDec||{};const k=c.id+"|"+c[AP.internal.key];return state.mDec[k]||(state.mDec[k]={dec:{},notes:""});}
-function managerForm(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length;
+// 2026-12-21 (Outmark voice note): the approver sees what is left of the campaign value as he approves, can filter by A/B/C and region,
+// and sees each region's share of the approved names (e.g. الرياض 70% · الشرقية 30%). Approving past the campaign value is refused.
+const mVal=i=>isDeal(i)?0:(+i.sell||0);
+const mOkSum=(d,items)=>items.reduce((s,i)=>s+(d.dec[i.id]&&d.dec[i.id].ok?mVal(i):0),0);
+const mReg=i=>regionOf(i)||"غير محددة";
+const mShow=i=>(!state.mCat||state.mCat==="all"||(i.category||"—")===state.mCat)&&(!state.mRegF||state.mRegF==="all"||mReg(i)===state.mRegF);
+function mRegions(d,items){const m=new Map();let okN=0,okS=0;
+  for(const i of items){const r=mReg(i);if(!m.has(r))m.set(r,{r,n:0,okN:0,okS:0});const x=m.get(r);x.n++;if(d.dec[i.id]&&d.dec[i.id].ok){x.okN++;x.okS+=mVal(i);okN++;okS+=mVal(i);}}
+  const rows=[...m.values()].sort((a,b)=>b.okS-a.okS||b.n-a.n),p=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+  return `<table class="mreg"><thead><tr><th>المنطقة</th><th>المرشحون</th><th>المعتمدون</th><th>قيمة المعتمد</th><th>النسبة من المعتمد</th></tr></thead>
+    <tbody>${rows.map(x=>`<tr><td>${esc(x.r)}</td><td class="num">${fmt(x.n)} · ${p(x.n,items.length)}</td><td class="num">${fmt(x.okN)}</td><td class="num">${fmt(x.okS)}</td><td class="num"><b>${p(x.okS,okS)}</b>${okN?` <span class="muted">(${p(x.okN,okN)} بالعدد)</span>`:""}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>الإجمالي</td><td class="num">${fmt(items.length)}</td><td class="num">${fmt(okN)}</td><td class="num">${fmt(okS)}</td><td></td></tr></tfoot></table>`;}
+function managerForm(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length,B=c.budget>0?c.budget:null,used=mOkSum(d,items);
+  const cats=[...new Set(items.map(i=>i.category||"—"))].sort(),regs=[...new Set(items.map(mReg))].sort();
+  const chips=(k,v,list,lbl)=>`<div class="mfil"><span class="k">${lbl}</span><button data-mf="${k}" data-v="all" aria-pressed="${!v||v==="all"}">الكل</button>${list.map(x=>`<button data-mf="${k}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)} <small>${fmt(items.filter(i=>(k==="cat"?i.category||"—":mReg(i))===x).length)}</small></button>`).join("")}</div>`;
   return `<div class="h"><b class="t">اعتمادك الداخلي</b><span class="need-me">تحتاج اعتمادك</span></div>
     <p class="muted" style="margin:4px 0 8px">اعتمد كل مؤثر أو ارفضه مع السبب، ثم اضغط «إرسال الاعتماد».</p>
-    <div class="mappr">${items.map(i=>{const x=d.dec[i.id],t=i.prices?TYPES[i.type||firstType(i)]:"";
+    ${B?`<div class="mbud${used>B?" over":""}"><span>قيمة الحملة <b class="num">${fmt(B)}</b> ر.س</span><span>المعتمد <b class="num">${fmt(used)}</b></span><span>باقي عليك <b class="num">${fmt(Math.max(0,B-used))}</b> ر.س</span></div>`:""}
+    ${cats.length>1?chips("cat",state.mCat,cats,"الفئة"):""}${regs.length>1?chips("reg",state.mRegF,regs,"المنطقة"):""}
+    <div class="mappr">${items.filter(mShow).map(i=>{const x=d.dec[i.id],t=i.prices?TYPES[i.type||firstType(i)]:"";
       return `<div class="mrow" data-id="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>
         <span class="fig">${t?esc(t)+" · ":""}${isDeal(i)?"اتفاق خاص":`سعر <b class="num">${fmt(i.sell||0)}</b>${i.cost!=null?` · تكلفة <b class="num">${fmt(i.cost)}</b> · هامش <b class="num">${fmt((i.sell||0)-(i.cost||0))}</b>`:""}`}</span>
         <span class="tg"><button class="btn sm ok" data-ma="ok" aria-pressed="${!!(x&&x.ok)}">✓ معتمد</button><button class="btn sm no" data-ma="no" aria-pressed="${!!(x&&!x.ok)}">✗ غير معتمد</button></span>
         ${x&&!x.ok?`<input class="inp why" data-mwhy placeholder="سبب الرفض (اختياري)" value="${esc(x.why||"")}">`:""}</div>`;}).join("")}</div>
+    <div style="margin-top:10px"><b style="font-size:13.5px">نسبة المناطق</b>${mRegions(d,items)}</div>
     <label class="fld" style="margin-top:8px">ملاحظة (اختياري)<input class="inp" data-mnotes value="${esc(d.notes)}"></label>
     <div class="frow" style="margin-top:8px"><button class="btn sm ghost" data-ma="all">اعتماد الكل</button>
       <button class="btn sm primary" data-ma="send">إرسال الاعتماد (${fmt(done)} من ${fmt(items.length)})</button></div>`;}
@@ -1752,12 +1796,20 @@ async function requestInternal(btn){
   catch(x){console.error(x);toast(saveErr(x));}
   finally{if(btn){btn.disabled=false;btn.textContent=label;}}}
 // the campaign manager's own answer, given inside the platform
+$("inApprBox").addEventListener("click",e=>{const f=e.target.closest("[data-mf]");if(!f)return;if(f.dataset.mf==="cat")state.mCat=f.dataset.v;else state.mRegF=f.dataset.v;renderAppr();});
 $("inApprBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ma]");if(!b||!isManager())return;
   const c=state.camps.find(x=>x.id===state.open.id);if(!c||c.approver!==myName()||!c[AP.internal.key])return;
-  const d=mDraft(c),k=b.dataset.ma,row=b.closest(".mrow");
-  if(k==="ok"||k==="no"){const id=row.dataset.id,x=d.dec[id];d.dec[id]=k==="ok"?{ok:true}:{ok:false,why:x&&!x.ok?x.why||"":""};renderAppr();return;}
-  if(k==="all"){for(const i of state.cart)if(!d.dec[i.id])d.dec[i.id]={ok:true};renderAppr();return;}
-  if(k==="send"){const left=state.cart.filter(i=>!d.dec[i.id]).length;
+  const d=mDraft(c),k=b.dataset.ma,row=b.closest(".mrow"),B=c.budget>0?c.budget:null;
+  if(k==="ok"||k==="no"){const id=row.dataset.id,x=d.dec[id];
+    if(k==="ok"&&B&&!(x&&x.ok)){const it=state.cart.find(i=>i.id===id),used=mOkSum(d,state.cart);
+      if(it&&used+mVal(it)>B){toast(`لا يمكن اعتماد ${it.name}: وصلت قيمة الحملة (${fmt(B)}). الباقي ${fmt(Math.max(0,B-used))} ر.س.`);return;}}
+    d.dec[id]=k==="ok"?{ok:true}:{ok:false,why:x&&!x.ok?x.why||"":""};renderAppr();return;}
+  if(k==="all"){let used=mOkSum(d,state.cart),skip=0;
+    for(const i of state.cart.filter(mShow))if(!d.dec[i.id]){if(B&&used+mVal(i)>B){skip++;continue;}d.dec[i.id]={ok:true};used+=mVal(i);}
+    renderAppr();if(skip)toast(`اعتُمد حتى اكتمال قيمة الحملة. بقي ${fmt(skip)} بلا قرار.`);return;}
+  if(k==="send"){
+    if(B){let used=mOkSum(d,state.cart);for(const i of state.cart)if(!d.dec[i.id]&&used+mVal(i)>B)d.dec[i.id]={ok:false,why:"اكتملت قيمة الحملة"};}
+    const left=state.cart.filter(i=>!d.dec[i.id]).length;
     if(left){toast(`بقي ${fmt(left)} مؤثر بلا قرار. اعتمده أو ارفضه أولًا.`);return;}
     b.disabled=true;b.textContent="جارٍ الإرسال…";
     try{const id="a"+Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
@@ -1895,6 +1947,9 @@ $("status").addEventListener("change",e=>{const v=e.target.value,o=state.open;
   saveDraft();renderCart();});
 $("cClient").addEventListener("input",e=>{state.open.client=e.target.value;saveDraft();renderCart();});
 $("approver").addEventListener("change",e=>{state.open.approver=e.target.value;saveDraft();renderCart();});
+$("briefDue").addEventListener("change",e=>{state.open.briefDue=e.target.value||"";saveDraft();renderCart();renderCamps();});
+$("marginPct").addEventListener("input",e=>{const v=parseNum(e.target.value);state.open.margin=v!=null&&v>=0&&v<=200?v:null;saveDraft();renderCart();renderList();});
+$("marginPct").addEventListener("blur",e=>{e.target.value=String(marginOf(state.open));});
 
 // ---------- navigation: campaigns home <-> picker ----------
 function goHome(){state.view="home";closeProfile();if(state.delMode)setDelMode(false);renderAll();window.scrollTo(0,0);}
@@ -1923,9 +1978,9 @@ $("newForm").addEventListener("submit",async e=>{
   err.hidden=true;
   const go=$("nmGo");go.disabled=true;go.textContent="جارٍ إنشاء الحملة…";
   try{
-    const now=Date.now(),body={name,client,budget:budget??null,status:"draft",items:[],total:0,cost:0,count:0,createdAt:now,updatedAt:now};
+    const now=Date.now(),body={name,client,budget:budget??null,briefDue:$("nmBrief").value||"",margin:MARGIN_DEF,status:"draft",items:[],total:0,cost:0,count:0,createdAt:now,updatedAt:now};
     const id=await campStore.save(null,body);
-    $("nmName").value="";$("nmClient").value="";$("nmBudget").value="";
+    $("nmName").value="";$("nmClient").value="";$("nmBudget").value="";$("nmBrief").value="";
     openCampaign(Object.assign({id},body),{quiet:true});
     toast(`أُنشئت «${name}». اختر المؤثرين ثم اضغط «حفظ الحملة».`);
   }catch(x){toast(saveErr(x));}
@@ -2008,7 +2063,7 @@ function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
   return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",stage:state.open.stage||"",approver:state.open.approver||"",items,
     total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),
-    delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,updatedAt:Date.now()};
+    delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,briefDue:state.open.briefDue||"",margin:state.open.margin??null,updatedAt:Date.now()};
 }
 $("saveCamp").addEventListener("click",async()=>{
   const btn=$("saveCamp");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
@@ -2027,7 +2082,7 @@ $("saveCamp").addEventListener("click",async()=>{
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
   state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",stage:c.stage||"",approver:c.approver||"",savedSig:null,req:c.request||null,
-    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null,briefIn:c.briefIn?{...c.briefIn}:null};
+    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null,briefIn:c.briefIn?{...c.briefIn}:null,briefDue:c.briefDue||"",margin:c.margin??null};
   touched.clear();
   state.curProduct=state.open.products[0]||"";state.pf="all";
   state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";state.payf="all";trkSaveState("","");
@@ -2925,7 +2980,7 @@ $("pickTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!
 $("pbMeta").addEventListener("click",e=>{if(!e.target.closest("[data-act=briefIn]")||viewer())return;
   if(!state.open.id||!state.camps.some(c=>c.id===state.open.id)){toast("احفظ الحملة أولًا، ثم علّم وصول البريف.");return;}
   state.open.briefIn=state.open.briefIn?null:{by:myName(),at:Date.now()};touch("c|briefIn");renderPickbar();
-  toast(state.open.briefIn?"تم: وصل البريف (أصبحت «بريف» خضراء).":"أُلغيت علامة وصول البريف.");});
+  toast(state.open.briefIn?`تم: استُلم البريف اليوم (أصبحت «بريف» خضراء).`:"أُلغيت علامة استلام البريف.");});
 $("viewTrack").addEventListener("input",e=>{const inp=e.target.closest("[data-f=brief]");if(!inp)return;const ba=inp.parentNode.querySelector(".ball");if(ba)ba.hidden=!inp.value.trim();});
 // «للكل»: one brief link for every influencer shown (owner request, 2026-12-21); a different link already set is kept unless asked
 function briefAll(src){

@@ -117,6 +117,8 @@ textarea.inp{resize:vertical;min-height:70px}
 .cities tfoot td{border-bottom:0;background:var(--sunken);font-weight:700}
 .cities tfoot td:first-child{border-radius:0 10px 10px 0}.cities tfoot td:last-child{border-radius:10px 0 0 10px}
 @media (max-width:540px){.cities th,.cities td{padding-inline:5px}}
+.bmsg{position:fixed;inset-inline:12px;bottom:84px;max-width:560px;margin:0 auto;z-index:30;background:#2A1F3D;color:#fff;border-radius:12px;padding:11px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.k-rem b{color:inherit}.k-rem.full{color:var(--danger)}
 .foot{margin-top:26px;text-align:center;font-size:13px;color:var(--muted)}
 @media (max-width:560px){.wrap{padding-top:16px}h1{font-size:21px}}
 </style>
@@ -127,6 +129,7 @@ textarea.inp{resize:vertical;min-height:70px}
   <div id="app"><div class="card empty">جارٍ فتح العرض…</div></div>
   <p class="foot">OutMark · outmark.sa</p>
 </div>
+<div class="bmsg" id="bmsg" role="status" hidden></div>
 <div class="bar" id="bar" hidden><div class="in"><div class="nums" id="barNums"></div><button class="btn sm" id="barGo" type="button">مراجعة وإرسال</button></div></div>
 <script>
 (function(){
@@ -195,6 +198,11 @@ function citiesHtml(){const cs=cities(),t=cs.reduce((a,c)=>({n:a.n+c.n,sum:a.sum
 function saveLocal(){try{localStorage.setItem(KEY(),JSON.stringify({D,by:($("by")||{}).value||"",notes:($("notes")||{}).value||"",sentAt}));}catch(e){}}
 function loadLocal(){try{const x=JSON.parse(localStorage.getItem(KEY())||"null");if(x){D=x.D||{};sentAt=x.sentAt||null;return x;}}catch(e){}return null;}
 function counts(){let ok=0,no=0,sum=0;for(const i of items()){const d=D[i.id];if(!d)continue;if(d.ok){ok++;sum+=i.sell>0?i.sell:0;}else no++;}return {ok,no,sum,wait:O.it.length-ok-no};}
+// 2026-12-21 (Outmark): the offer may hold more names than the budget (the team adds a margin); the approver approves up to the budget only
+const BUD=()=>O&&O.b>0?O.b:null;
+const val=i=>i.sell>0?i.sell:0;
+let msgT=null;
+function say(t){const m=$("bmsg");m.textContent=t;m.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>{m.hidden=true;},5200);}
 
 function render(){
   const its=items(),secs=new Map();
@@ -205,7 +213,7 @@ function render(){
       ${IN?`<span class="intag">اعتماد داخلي · للإدارة فقط</span>`:""}<h1>${esc(O.n||"عرض المؤثرين")}</h1>
       <div class="meta">${O.cl?`<span>العميل: <b>${esc(O.cl)}</b></span>`:""}${O.p?`<span>المنتج: <b>${esc(O.p)}</b></span>`:""}<span><b>${fmt(its.length)}</b> مؤثر</span>
         ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الهامش) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
-      <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والهامش. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».</p>
+      <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والهامش. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».${O.b>0?` <b>يُعتمد حتى الميزانية (${fmt(O.b)} ر.س) فقط</b>، والعداد في الأسفل يبيّن المتبقي.`:""}</p>
     </section>
     ${IN?`<section class="card cities" id="cities"></section>`:""}
     <div class="tools"><span class="meta" id="progress"></span><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ghost" type="button" data-all="ok">اعتماد الكل</button><button class="btn sm ghost" type="button" data-all="clear">مسح الاختيارات</button></span></div>
@@ -235,7 +243,8 @@ function rowHtml(i){const d=D[i.id],st=d?(d.ok?"ok":"no"):"";
       ${st==="no"?`<input class="why" data-why maxlength="200" placeholder="سبب عدم الاعتماد" value="${esc(d.why||"")}" aria-label="سبب عدم اعتماد ${esc(i.name)}">`:""}</div>
   </article>`;}
 function upd(){const n=counts();
-  $("barNums").innerHTML=`<span class="k-ok">معتمد <b>${fmt(n.ok)}</b>${n.sum?` · ${fmt(n.sum)} ر.س`:""}</span><span class="k-no">غير معتمد <b>${fmt(n.no)}</b></span>${n.wait?`<span class="k-wait">بلا قرار <b>${fmt(n.wait)}</b></span>`:""}`;
+  const B=BUD(),rest=B?B-n.sum:null;
+  $("barNums").innerHTML=`${B?`<span class="k-rem${rest<=0?" full":""}">${rest<=0?"اكتملت الميزانية":`المتبقي من الميزانية <b>${fmt(rest)}</b> ر.س`}</span>`:""}<span class="k-ok">معتمد <b>${fmt(n.ok)}</b>${n.sum?` · ${fmt(n.sum)} ر.س`:""}</span><span class="k-no">غير معتمد <b>${fmt(n.no)}</b></span>${n.wait?`<span class="k-wait">بلا قرار <b>${fmt(n.wait)}</b></span>`:""}`;
   const ct=$("cities");if(ct)ct.innerHTML=citiesHtml();
   const p=$("progress");if(p)p.innerHTML=n.wait?`حُدّد <b>${fmt(O.it.length-n.wait)}</b> من <b>${fmt(O.it.length)}</b>`:`<b>حُدّد الكل</b>`;}
 function redrawRow(id){const el=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`);if(!el)return;const i=items().find(x=>x.id===id);
@@ -245,11 +254,14 @@ document.addEventListener("click",e=>{
   if(!O)return;
   const b=e.target.closest("[data-d]");
   if(b){const id=b.closest(".row").dataset.id,cur=D[id],want=b.dataset.d==="ok";
+    if(want&&!(cur&&cur.ok)&&BUD()){const i=items().find(x=>x.id===id),used=counts().sum;
+      if(i&&used+val(i)>BUD()){say(`لا يمكن اعتماد ${i.name}: وصلت الميزانية (${fmt(BUD())} ر.س). المتبقي ${fmt(Math.max(0,BUD()-used))} ر.س. ألغِ اعتماد مؤثر آخر أولًا.`);return;}}
     if(cur&&cur.ok===want)delete D[id];else D[id]=want?{ok:true}:{ok:false,why:(cur&&cur.why)||""};
     redrawRow(id);upd();saveLocal();
     if(!want&&D[id]){const w=document.querySelector(`.row[data-id="${CSS.escape(id)}"] [data-why]`);w&&w.focus();}return;}
   const a=e.target.closest("[data-all]");
-  if(a){if(a.dataset.all==="ok")for(const i of items()){if(!D[i.id])D[i.id]={ok:true};}else D={};render();saveLocal();return;}
+  if(a){let skip=0;if(a.dataset.all==="ok"){let used=counts().sum;for(const i of items()){if(D[i.id])continue;if(BUD()&&used+val(i)>BUD()){skip++;continue;}D[i.id]={ok:true};used+=val(i);}}else D={};
+    render();saveLocal();if(skip)say(`اعتُمد حتى اكتمال الميزانية. بقي ${fmt(skip)} مؤثر لا تتسع لهم الميزانية.`);return;}
   if(e.target.closest("#barGo")){$("send").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(()=>$("by").focus(),350);}
 });
 document.addEventListener("input",e=>{const w=e.target.closest("[data-why]");if(w){const id=w.closest(".row").dataset.id;if(D[id])D[id].why=w.value;w.classList.remove("bad");saveLocal();}
@@ -257,6 +269,8 @@ document.addEventListener("input",e=>{const w=e.target.closest("[data-why]");if(
 document.addEventListener("submit",async e=>{if(e.target.id!=="form")return;e.preventDefault();
   const err=$("err"),fail=(m,el)=>{err.textContent=m;err.hidden=false;if(el){el.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(()=>el.focus(),300);}};
   err.hidden=true;$("fallback").hidden=true;
+  if(BUD()){let used=counts().sum,auto=0;for(const i of items())if(!D[i.id]&&used+val(i)>BUD()){D[i.id]={ok:false,why:"اكتملت الميزانية"};auto++;}
+    if(auto){render();saveLocal();}}
   const n=counts();
   if(n.wait){const first=items().find(i=>!D[i.id]);return fail(`بقي ${fmt(n.wait)} مؤثر بلا قرار. حدّد لكل مؤثر: معتمد أو غير معتمد.`,document.querySelector(`.row[data-id="${CSS.escape(first.id)}"] [data-d=ok]`));}
   const noWhy=items().filter(i=>D[i.id]&&!D[i.id].ok&&!(D[i.id].why||"").trim());
