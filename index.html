@@ -678,6 +678,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .xfile{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px;max-width:330px}.xfile .xf,.xfile .xadd{display:inline-flex;align-items:center;gap:4px}.xfile .btn{cursor:pointer}.xfile .x{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px}
 .xfile .inp.lk{min-width:110px;width:120px;direction:ltr;text-align:left}
 .ttab .ibw [hidden],.dlvcard [hidden],.xtab [hidden]{display:none!important}
+.ttab .ball{border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--accent);border-radius:8px;padding:4px 8px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}.ttab .ball:hover{background:var(--accent-soft)}
+.brf{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;border:0;font-family:inherit;background:var(--danger-soft,#FBE7E2);color:var(--danger,#B4321A)}.brf.on{background:#E3F5EA;color:#17733F}button.brf{cursor:pointer}button.brf:hover{filter:brightness(.96)}
 .ptabs{max-width:100%;overflow-x:auto}.ptabs .tab{white-space:nowrap}
 .trk-prod .chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .camp .prodl{font-size:13px;color:var(--muted)} .camp .prodl b{color:var(--ink);font-weight:600}
@@ -1091,6 +1093,10 @@ function stageOf(c){if(!c)return "names";if(c.status==="done")return "done";if(c
 // the open campaign: its saved links and answers + what is on screen now
 const openCampObj=()=>({...(state.camps.find(c=>c.id===state.open.id)||{}),id:state.open.id,status:state.open.status,stage:state.open.stage||"",items:state.cart});
 const stageBadge=k=>`<span class="status sg-${k}">${esc(STAGES[k])}</span>`;
+// «بريف» (owner request, 2026-12-21): red until the campaign manager marks inside the campaign that the brief has arrived, then green
+const briefTip=b=>b?`وصل البريف${b.by?" · "+b.by:""}${b.at?" · "+dateStr(b.at):""}`:"لم يصل البريف بعد";
+const briefBadge=(b,click)=>click?`<button type="button" class="brf${b?" on":""}" data-act="briefIn" aria-pressed="${!!b}" title="${esc(briefTip(b))} · اضغط للتغيير">${b?"بريف ✓":"بريف"}</button>`
+  :`<span class="brf${b?" on":""}" title="${esc(briefTip(b))}">${b?"بريف ✓":"بريف"}</span>`;
 const PAGE=200, CHUNK=400;
 
 // ---------- platform icons (simple glyphs, currentColor) ----------
@@ -1204,7 +1210,7 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null,briefIn:null});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
   pickTab:"lib",banks:{},tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
@@ -1453,7 +1459,7 @@ function renderCamps(){
     const rem=c.budget!=null?c.budget-t.sell:null,over=rem!=null&&rem<0;
     return `<article class="camp${over?" over":""}" data-id="${esc(c.id)}">
       <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
-        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:nowrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}</span></div>
+        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:nowrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}${briefBadge(c.briefIn)}</span></div>
       ${c.client?`<div class="client">${esc(c.client)}</div>`:""}
       <div class="meta"><span><span class="num">${items.length}</span> مؤثر</span><span>آخر تعديل <span class="num">${dateStr(c.updatedAt)}</span></span></div>
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
@@ -1474,7 +1480,7 @@ function renderPickbar(){
   if(libMode()){$("pbName").textContent="قائمة المؤثرين";
     $("pbMeta").innerHTML=`<span>كل مؤثري الفريق بأسعارهم وبياناتهم. ابحث وفلتر، واضغط على أي اسم لعرض ملفه أو ✎ لتعديله.</span>`;return;}
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
-  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
+  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${briefBadge(state.open.briefIn,!viewer())}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
     (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
     (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"")+
     (state.open.req&&state.open.req.split&&Object.keys(state.open.req.split).length?`<span>توزيع الميزانية: ${esc(splitText(state.open.req.split,state.budget))}</span>`:"");
@@ -2002,7 +2008,7 @@ function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
   return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",stage:state.open.stage||"",approver:state.open.approver||"",items,
     total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),
-    delivery:state.open.delivery||null,money:state.open.money||null,updatedAt:Date.now()};
+    delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,updatedAt:Date.now()};
 }
 $("saveCamp").addEventListener("click",async()=>{
   const btn=$("saveCamp");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
@@ -2021,7 +2027,7 @@ $("saveCamp").addEventListener("click",async()=>{
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
   state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",stage:c.stage||"",approver:c.approver||"",savedSig:null,req:c.request||null,
-    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null};
+    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null,briefIn:c.briefIn?{...c.briefIn}:null};
   touched.clear();
   state.curProduct=state.open.products[0]||"";state.pf="all";
   state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";state.payf="all";trkSaveState("","");
@@ -2887,7 +2893,7 @@ function renderTrack(){
       return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
         <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button>${apprBadge(i.id)}</td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
         <td><input class="inp code" data-f="code" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SARA10" value="${esc(i.code||"")}" aria-label="كود ${nm}"></td>
-        <td><span class="ibw"><input class="inp alink" type="url" data-f="brief" dir="ltr" autocomplete="off" placeholder="https://" value="${esc(i.brief||"")}" aria-label="رابط بريف ${nm}"><a class="opn" href="${esc(cleanLink(i.brief))}" target="_blank" rel="noopener noreferrer" title="فتح البريف"${cleanLink(i.brief)?"":" hidden"}>${UI.ext}</a></span></td>
+        <td><span class="ibw"><input class="inp alink" type="url" data-f="brief" dir="ltr" autocomplete="off" placeholder="https://" value="${esc(i.brief||"")}" aria-label="رابط بريف ${nm}"><a class="opn" href="${esc(cleanLink(i.brief))}" target="_blank" rel="noopener noreferrer" title="فتح البريف"${cleanLink(i.brief)?"":" hidden"}>${UI.ext}</a>${rows.length>1&&!viewer()?`<button type="button" class="ball" data-act="briefAll" title="نسخ هذا الرابط لكل المؤثرين في الجدول"${cleanLink(i.brief)?"":" hidden"}>للكل</button>`:""}</span></td>
         <td>${regionOf(i)?esc(regionOf(i)):DASH}</td>
         <td><span class="pt">${platsOf(i).map(pico).join("")}</span></td>
         <td>${i.prices?esc(TYPES[i.type||firstType(i)]):DASH}</td>
@@ -2909,18 +2915,31 @@ async function saveTracking(){
   pullExtras();const sent=new Map(touched),byId=new Map(state.cart.map(i=>[i.id,i]));
   const {id:_omit,...rest}=c;
   const body=Object.assign({},rest,{items:(c.items||[]).map(it=>byId.has(it.id)?Object.assign({},it,trkFields(byId.get(it.id)),extraFields(byId.get(it.id))):it),
-    products:(state.open.products||[]).slice(),delivery:state.open.delivery||null,money:state.open.money||null,updatedAt:Date.now()});
+    products:(state.open.products||[]).slice(),delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,updatedAt:Date.now()});
   try{await campStore.save(id,body);settleTouched(sent);const cc=state.camps.find(x=>x.id===id);if(cc)Object.assign(cc,body);
     const unsaved=state.cart.some(i=>!(c.items||[]).some(x=>x.id===i.id));
     trkSaveState(unsaved?"err":"ok",unsaved?"حُفظت المتابعة · مؤثرون جدد لم يُحفظوا بعد، اضغط «حفظ التعديلات»":"حُفظت المتابعة");renderCamps();}
   catch(e){trkSaveState("err",saveErr(e));}
 }
 $("pickTabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;state.pickTab=b.dataset.v;renderTrack();});
+$("pbMeta").addEventListener("click",e=>{if(!e.target.closest("[data-act=briefIn]")||viewer())return;
+  if(!state.open.id||!state.camps.some(c=>c.id===state.open.id)){toast("احفظ الحملة أولًا، ثم علّم وصول البريف.");return;}
+  state.open.briefIn=state.open.briefIn?null:{by:myName(),at:Date.now()};touch("c|briefIn");renderPickbar();
+  toast(state.open.briefIn?"تم: وصل البريف (أصبحت «بريف» خضراء).":"أُلغيت علامة وصول البريف.");});
+$("viewTrack").addEventListener("input",e=>{const inp=e.target.closest("[data-f=brief]");if(!inp)return;const ba=inp.parentNode.querySelector(".ball");if(ba)ba.hidden=!inp.value.trim();});
+// «للكل»: one brief link for every influencer shown (owner request, 2026-12-21); a different link already set is kept unless asked
+function briefAll(src){
+  const f=TF.find(x=>x[0]===state.tf)||TF[0],l=src.brief,rows=expItems().filter(f[2]).filter(i=>i.id!==src.id);
+  const set=list=>{for(const i of list){const it=state.cart.find(x=>x.id===i.id);if(it){it.brief=l;touched.set(it.id+"|brief",++touchN);}}saveDraft();queueTrackSave();renderTrack();};
+  const free=rows.filter(i=>!i.brief||i.brief===l),other=rows.filter(i=>i.brief&&i.brief!==l);
+  set(free);
+  if(other.length)toast(`نُسخ الرابط إلى ${fmt(free.length)} مؤثر. لدى ${fmt(other.length)} رابط بريف مختلف لم يتغير.`,{label:"استبدلها أيضًا",run:()=>{set(other);toast(`نُسخ الرابط إلى ${fmt(other.length)} مؤثر آخر.`);}});
+  else toast(`نُسخ رابط البريف إلى ${fmt(free.length)} مؤثر. يمكنك تغيير أي واحد منهم في خانته.`);}
 $("viewTrack").addEventListener("change",e=>{const inp=e.target.closest("[data-f]"),row=e.target.closest(".irow");if(!inp||!row)return;
   const it=state.cart.find(x=>x.id===row.dataset.id);if(!it)return;const f=inp.dataset.f;
   if(f==="code"){it.code=inp.value.trim();inp.value=it.code;touch(it.id+"|code");return;} // no redraw: typing down the column keeps its place
   if(f==="brief"){const v=inp.value.trim(),l=cleanLink(v);if(v&&!l){toast("رابط البريف غير صحيح. الصق الرابط كاملًا ويبدأ بـ https://");return;}
-    it.brief=l;inp.value=l;const a=inp.parentNode.querySelector(".opn");a.hidden=!l;a.href=l;touch(it.id+"|brief");return;}
+    it.brief=l;inp.value=l;const a=inp.parentNode.querySelector(".opn");a.hidden=!l;a.href=l;const ba=inp.parentNode.querySelector(".ball");if(ba)ba.hidden=!l;touch(it.id+"|brief");return;}
   if(f==="coord"){it.coord=inp.checked;if(!it.coord)it.posted=false;}
   else if(f==="posted"){it.posted=inp.checked;if(it.posted){it.coord=true;it.postedOn=it.postedOn||today();if(!it.adDate)it.adDate=today();}else it.postedOn="";}
   else if(f==="adDate")it.adDate=inp.value||"";
@@ -2935,7 +2954,8 @@ $("viewTrack").addEventListener("click",e=>{
   const pch=e.target.closest("#trkProd .chip");if(pch){state.pf=pch.dataset.pf;renderTrack();renderPf();return;}
   const tx=e.target.closest("[data-act=trkXlsx]");if(tx){exportXlsx("track",tx);return;}
   if(e.target.closest("[data-act=trkPdf]")){exportPdf("track",e.target.closest("[data-act=trkPdf]"));return;}
-  const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);});
+  const row=e.target.closest(".irow");if(row&&e.target.closest("[data-act=profile]"))openProfile(row.dataset.id);
+  if(row&&e.target.closest("[data-act=briefAll]")){const it=state.cart.find(x=>x.id===row.dataset.id);if(it&&it.brief)briefAll(it);}});
 // money spent so far = the ad value of every influencer whose ad is out (product deals count as 0)
 const spentOf=items=>items.reduce((s,i)=>s+(i.posted&&!isDeal(i)?(+i.sell||0):0),0);
 const regionOf=i=>{const l=state.lib.find(x=>x.id===i.id),r=(l&&l.region!=="غير محدد"&&l.region)||i.region||"";return r==="غير محدد"?"":r;}; // the list's region, so a fix there shows here too
@@ -2974,7 +2994,7 @@ function trackSpec(){
 // ---------- extra campaign fields: influencer code and brief, delivery, price quote, receipt and transfer ----------
 // They save by themselves like the tracking. «touched» = changed here and not stored yet; everything else follows the team's copy,
 // so two people filling different cells never overwrite each other.
-const X_ITEM=["code","brief","dlv","quote","receipt","pay"],X_CAMP=["delivery","money"];
+const X_ITEM=["code","brief","dlv","quote","receipt","pay"],X_CAMP=["delivery","money","briefIn"];
 const touched=new Map();let touchN=0;
 const copyOf=v=>v==null?v:JSON.parse(JSON.stringify(v));
 const extraFields=i=>{const o={};for(const k of X_ITEM)if(i[k]!==undefined)o[k]=copyOf(i[k]);return o;};
