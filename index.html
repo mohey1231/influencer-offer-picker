@@ -363,6 +363,10 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
 .st-sent{background:var(--info-soft);color:var(--info)}
 .st-approved{background:var(--accent-soft);color:var(--accent)}
 .st-done{background:var(--gold-soft);color:var(--gold)}
+.sg-in_wait,.sg-cl_wait{background:var(--info-soft);color:var(--info)}
+.sg-in_ok,.sg-cl_ok{background:var(--accent-soft);color:var(--accent)}
+.sg-booking,.sg-ads{background:var(--warn-soft,#FFF4E0);color:var(--warn,#B26A00)}
+.sg-done{background:var(--gold-soft);color:var(--gold)}
 .camp-empty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:36px 16px;text-align:center;color:var(--muted)}
 
 /* cart */
@@ -561,6 +565,15 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .viewer #saveCamp,.viewer #clearCart,.viewer #apprLink,.viewer #inApprLink,.viewer #saveState,.viewer #prods .padd,.viewer #prods .px,
 .viewer .cart .ci .x,.viewer .cart .pedit,.viewer #list .edBtn,.viewer .apprbox [data-ap],.viewer .apprbox .lnk,.viewer .trk-save:empty,
 .viewer #drawer [data-act=toggle],.viewer #drawer [data-act=edit],.viewer #drawer .dr-del{display:none!important}
+.manager #homeTabs [data-h=reqs],.manager #reqsSec{display:none!important}
+.need-me{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:var(--warn-soft,#FFF4E0);color:var(--warn,#B26A00);white-space:nowrap}
+.mappr .mrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 0;border-top:1px solid var(--line)}
+.mappr .mrow .nm{flex:1 1 140px;font-weight:600}
+.mappr .mrow .fig{font-size:12px;color:var(--muted)}
+.mappr .mrow .tg{display:flex;gap:4px}
+.mappr .mrow .tg button[aria-pressed=true].ok{background:var(--accent);color:#fff;border-color:var(--accent)}
+.mappr .mrow .tg button[aria-pressed=true].no{background:#C0392B;color:#fff;border-color:#C0392B}
+.mappr .mrow .why{flex:1 1 100%}
 .viewer :is(#viewTrack,#viewDlv,#cart) :is(input,select):disabled{opacity:1;color:var(--ink);cursor:default}
 .viewer #pickView input:disabled::placeholder{color:transparent}
 .viewnote{background:var(--accent-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 14px}
@@ -804,7 +817,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
     <form class="uform" id="uForm" novalidate autocomplete="off">
       <label class="fld">اسم المستخدم<input class="inp" id="uName" dir="ltr" placeholder="ahmed" autocapitalize="none" spellcheck="false" autocomplete="off"></label>
       <label class="fld">كلمة المرور<span class="pwbox"><input class="inp" id="uPass" dir="ltr" autocomplete="new-password"><button class="gen" type="button" id="uGen">توليد</button></span></label>
-      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="viewer">عضو (يشاهد ويطلب فقط)</option><option value="member">فريق المؤثرين</option><option value="admin">مدير</option></select></label>
+      <label class="fld">الصلاحية<select class="sel" id="uRole"><option value="viewer">عضو (يشاهد ويطلب فقط)</option><option value="manager">مدير حملات (يعتمد حملاته داخليًا)</option><option value="member">فريق المؤثرين</option><option value="admin">مدير</option></select></label>
       <button class="btn primary" id="uAdd" type="submit">إضافة مستخدم</button>
     </form>
     <p class="err" id="uErr" hidden></p>
@@ -845,7 +858,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
       <div class="strip" id="campStats"></div>
     </div>
     <div class="home-tools">
-      <div class="chips" id="statusChips" role="group" aria-label="الحالة"></div>
+      <div class="chips" id="statusChips" role="group" aria-label="المرحلة"></div>
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="cq" type="search" placeholder="ابحث باسم الحملة أو العميل" autocomplete="off">
@@ -974,13 +987,16 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <label class="fld">اسم الحملة<input class="inp" id="client" placeholder="مثال: حملة رمضان"></label>
           <label class="fld">العميل<input class="inp" id="cClient" placeholder="اختياري"></label>
           <label class="fld">ميزانية العميل (ر.س)<input class="inp num" id="budget" inputmode="numeric" placeholder="200,000"></label>
-          <label class="fld">الحالة
+          <label class="fld">المرحلة
             <select class="sel" id="status">
-              <option value="draft">مسودة</option>
-              <option value="sent">أُرسلت للعميل</option>
-              <option value="approved">معتمدة</option>
-              <option value="done">منفّذة</option>
+              <option value="auto">تلقائي</option>
+              <option value="booking">مرحلة حجز المواعيد</option>
+              <option value="ads">مرحلة الإعلانات</option>
+              <option value="done">منفذ</option>
             </select>
+          </label>
+          <label class="fld internal">المعتمد الداخلي
+            <select class="sel" id="approver"><option value="">— اختر مدير الحملة —</option></select>
           </label>
         </div>
         <div class="prods" id="prods"></div>
@@ -1005,7 +1021,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <button class="btn" id="expTrackX">تقرير المتابعة Excel</button>
           <button class="btn wide" id="copyTable">نسخ كجدول</button>
           <button class="btn appr-btn wide" id="apprLink" title="رابط يفتحه العميل ويحدد فيه لكل مؤثر: معتمد أو غير معتمد">رابط اعتماد للعميل</button>
-          <button class="btn appr-btn wide internal" id="inApprLink" title="رابط للإدارة فيه التكلفة والسعر الرسمي والهامش، تعتمد فيه كل مؤثر أو ترفضه مع السبب">رابط اعتماد داخلي (الإدارة)</button>
+          <button class="btn appr-btn wide internal" id="inApprLink" title="تظهر الحملة للمعتمد الداخلي في حسابه مكتوبًا عليها «تحتاج اعتمادك»، ويعتمد فيها كل مؤثر أو يرفضه مع السبب">طلب الاعتماد الداخلي</button>
           <button class="btn ghost danger" id="clearCart">تفريغ</button>
         </div>
       </div>
@@ -1059,6 +1075,22 @@ const DEMO_CATS="ABCABACBCAABCBACABCCABAB";
 const CATS=["A","B","C"];
 const REGION_COLORS=["#2E9A6B","#7C4DDB","#D98A0B","#1F8FD1","#D3428A","#6E9E1A","#D2483A","#14A0A0","#8A6D3B","#5865C8"];
 const STATUS={draft:"مسودة",sent:"أُرسلت للعميل",approved:"معتمدة",done:"منفّذة"};
+// Campaign stages (owner request, 2026-12-21). The first five follow the approval links and their answers by themselves;
+// the last three are picked by hand in «المرحلة». `status` (draft / sent / approved / done) stays as it was for prices,
+// counts and reports: booking and ads keep it «approved», «منفذ» is «done».
+const STAGES={names:"جمع أسماء المؤثرين",in_wait:"مرحلة الاعتماد الداخلي",in_ok:"معتمد داخلي",cl_wait:"مرحلة اعتماد العميل",cl_ok:"معتمد من العميل",booking:"مرحلة حجز المواعيد",ads:"مرحلة الإعلانات",done:"منفذ"};
+const MANUAL_STAGES=["booking","ads","done"];
+function autoStage(c){
+  const okAns=sc=>{const a=apprOf(c,sc);return !!a&&apprCounts(a,c.items||[]).ok>0;};
+  if((c.status||"draft")==="approved"||okAns("client"))return "cl_ok";
+  if(c[AP.client.key]||c.status==="sent")return "cl_wait";
+  if(okAns("internal"))return "in_ok";
+  if(c[AP.internal.key])return "in_wait";
+  return "names";}
+function stageOf(c){if(!c)return "names";if(c.status==="done")return "done";if(c.stage==="booking"||c.stage==="ads")return c.stage;return autoStage(c);}
+// the open campaign: its saved links and answers + what is on screen now
+const openCampObj=()=>({...(state.camps.find(c=>c.id===state.open.id)||{}),id:state.open.id,status:state.open.status,stage:state.open.stage||"",items:state.cart});
+const stageBadge=k=>`<span class="status sg-${k}">${esc(STAGES[k])}</span>`;
 const PAGE=200, CHUNK=400;
 
 // ---------- platform icons (simple glyphs, currentColor) ----------
@@ -1172,7 +1204,7 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",savedSig:null,req:null,products:[],delivery:null,money:null});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
   pickTab:"lib",banks:{},tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
@@ -1240,7 +1272,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 })();
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
-const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status]);
+const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status,state.open.stage||"",state.open.approver||""]);
 const isDirty=()=>viewer()?false:state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
@@ -1397,8 +1429,8 @@ function renderCamps(){
     ["قيمة المعتمد (ر.س)",fmt(sumOf(by("approved").concat(by("done"))))]
   ].map(([k,v])=>`<div class="s"><span class="k">${k}</span><span class="v num">${v}</span></div>`).join(""):"";
   // status chips
-  const counts={all:all.length};for(const k in STATUS)counts[k]=by(k).length;
-  $("statusChips").innerHTML=[["all","الكل"],...Object.entries(STATUS)].map(([k,l])=>
+  const counts={all:all.length};for(const k in STAGES)counts[k]=0;for(const c of all)counts[stageOf(c)]++;
+  $("statusChips").innerHTML=[["all","الكل"],...Object.entries(STAGES)].map(([k,l])=>
     `<button class="chip" data-s="${k}" aria-pressed="${state.cf.status===k}">${l} <span class="c num">${counts[k]}</span></button>`).join("");
   // where it's stored
   const ln=$("localNote");
@@ -1413,15 +1445,15 @@ function renderCamps(){
   const el=$("campList"),q=state.cf.q.trim();
   if(!all.length){
     el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${state.dbState==="loading"?"جارٍ تحميل الحملات…":state.dbState==="slow"?"لم تصل الحملات بعد، وقد يكون الاتصال بطيئًا.":"لا توجد حملات بعد."+(viewer()?"":"<br>ابدأ أول حملة من الخانة أعلاه: أدخل اسمها وميزانيتها، ثم اضغط «إنشاء الحملة».")}</div>`;return;}
-  const camps=all.filter(c=>(state.cf.status==="all"||(c.status||"draft")===state.cf.status)&&(!q||(c.name||"").includes(q)||(c.client||"").includes(q)))
-    .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+  const camps=all.filter(c=>(state.cf.status==="all"||stageOf(c)===state.cf.status)&&(!q||(c.name||"").includes(q)||(c.client||"").includes(q)))
+    .sort((a,b)=>(needsMyAppr(b)-needsMyAppr(a))||(b.updatedAt||0)-(a.updatedAt||0));
   if(!camps.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">لا توجد حملات مطابقة للبحث.</div>`;return;}
   el.innerHTML=camps.map(c=>{
     const items=c.items||[],t=totals(items),g=groups(items);
     const rem=c.budget!=null?c.budget-t.sell:null,over=rem!=null&&rem<0;
     return `<article class="camp${over?" over":""}" data-id="${esc(c.id)}">
       <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:nowrap">
-        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="status st-${esc(c.status||"draft")}">${esc(STATUS[c.status]||STATUS.draft)}</span></div>
+        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:nowrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}</span></div>
       ${c.client?`<div class="client">${esc(c.client)}</div>`:""}
       <div class="meta"><span><span class="num">${items.length}</span> مؤثر</span><span>آخر تعديل <span class="num">${dateStr(c.updatedAt)}</span></span></div>
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
@@ -1442,8 +1474,7 @@ function renderPickbar(){
   if(libMode()){$("pbName").textContent="قائمة المؤثرين";
     $("pbMeta").innerHTML=`<span>كل مؤثري الفريق بأسعارهم وبياناتهم. ابحث وفلتر، واضغط على أي اسم لعرض ملفه أو ✎ لتعديله.</span>`;return;}
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
-  const st=state.open.status||"draft";
-  $("pbMeta").innerHTML=`<span class="status st-${esc(st)}">${esc(STATUS[st])}</span>${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
+  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
     (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
     (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"")+
     (state.open.req&&state.open.req.split&&Object.keys(state.open.req.split).length?`<span>توزيع الميزانية: ${esc(splitText(state.open.req.split,state.budget))}</span>`:"");
@@ -1459,7 +1490,13 @@ function renderCart(){
   if(document.activeElement!==$("client"))$("client").value=state.open.name;
   if(document.activeElement!==$("cClient"))$("cClient").value=state.open.client||"";
   if(document.activeElement!==$("budget"))$("budget").value=state.budget!=null?fmt(state.budget):"";
-  $("status").value=state.open.status||"draft";
+  { // «المرحلة»: the first option names the stage the approvals give; the other three are picked by hand
+    const sel=$("status"),o=openCampObj(),cur=stageOf(o);
+    sel.options[0].textContent=`${STAGES[autoStage({...o,status:o.status==="done"?"approved":o.status})]} (تلقائي)`;
+    sel.value=MANUAL_STAGES.includes(cur)?cur:"auto";}
+  { const ap=$("approver"),cur=state.open.approver||"",list=[...new Set([...(state.managers||[]),...(cur?[cur]:[])])];
+    const html=`<option value="">— اختر مدير الحملة —</option>`+list.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    if(ap.dataset.h!==html){ap.innerHTML=html;ap.dataset.h=html;}ap.value=cur;}
   renderPickbar();renderAppr();
   const ss=$("saveState"),dirty=isDirty();
   ss.className="savestate"+(state.open.id&&!dirty?" saved":dirty&&items.length?" dirty":"");
@@ -1573,7 +1610,7 @@ function histHtml(mem){
       ${last?`<span>آخر إعلان <b>${esc(dayStr(last,true))}</b></span>`:""}${spent?`<span class="internal">قيمة المعتمد <b class="num">${fmt(spent)}</b> ر.س</span>`:""}</div>
     <div class="hist">${rows.map(r=>{const {camp,item}=r,st=trkOf(item),l=cleanLink(item.adLink),d=when(r);
       return `<div class="hrow" role="button" tabindex="0" data-act="openCamp" data-cid="${esc(camp.id)}">
-        <div class="t"><b>${esc(camp.name||"حملة بدون اسم")}</b><span class="status st-${esc(camp.status||"draft")}">${esc(STATUS[camp.status]||STATUS.draft)}</span></div>
+        <div class="t"><b>${esc(camp.name||"حملة بدون اسم")}</b>${stageBadge(stageOf(camp))}</div>
         <div class="m">${camp.client?`<span>${esc(camp.client)}</span>`:""}${item.product?`<span>المنتج: <b>${esc(item.product)}</b></span>`:""}
           <span class="num">${sellHtml(item)}${item.prices?" · "+esc(TYPES[item.type||firstType(item)]):""}</span>
           <span class="tst tst-${st}">${TRK[st]}</span>${d?`<span>${esc(dayStr(d,true))}</span>`:""}
@@ -1605,7 +1642,7 @@ function freshenCart(){
 const AP={
   client:{box:"apprBox",id:"apprId",pin:"apprPin",key:"apprKey",at:"apprAt",who:"العميل",title:"اعتماد العميل",reply:"رد العميل",wait:"بانتظار رد العميل",form:"رمز الدخول للعميل"},
   internal:{box:"inApprBox",id:"inApprId",pin:"inApprPin",key:"inApprKey",at:"inApprAt",who:"الإدارة",title:"الاعتماد الداخلي (الإدارة)",reply:"رد الإدارة",wait:"بانتظار رد الإدارة",form:"رمز الدخول للإدارة"}};
-const APPR_KEEP=Object.values(AP).flatMap(f=>[f.key,f.at,f.id,f.pin]);
+const APPR_KEEP=Object.values(AP).flatMap(f=>[f.key,f.at,f.id,f.pin]).concat("inApprTo");
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(9)),x=>x.toString(36).padStart(2,"0")).join("").slice(0,14);
 const scopeOf=a=>a&&a.scope==="internal"?"internal":"client";
 // the latest answer for a campaign and scope (only answers to its current link)
@@ -1618,6 +1655,7 @@ function apprBadge(id){const a=curAppr();if(!a)return"";const d=(a.decisions||{}
 function apprCounts(a,items){let ok=0,no=0,okSum=0;for(const i of items){const d=(a.decisions||{})[i.id];if(!d)continue;if(d.ok){ok++;okSum+=isDeal(i)?0:(+i.sell||0);}else no++;}
   return {ok,no,okSum,rest:items.length-ok-no};}
 function apprMiniOne(c,sc){const f=AP[sc],a=apprOf(c,sc),cls=sc==="internal"?"apm internal":"apm";
+  if(!a&&sc==="internal"&&c[f.key]&&c.inApprTo)return `<div class="${cls}">${isManager()&&c.inApprTo===myName()?"طُلب منك الاعتماد الداخلي، بانتظار اعتمادك":`طُلب الاعتماد الداخلي من ${esc(c.inApprTo)}، بانتظار اعتماده`}</div>`;
   if(!a)return c[f.key]?`<div class="${cls}">أُرسل رابط ${sc==="internal"?"الاعتماد الداخلي للإدارة":"الاعتماد للعميل"}، ${f.wait}</div>`:"";
   const n=apprCounts(a,c.items||[]);
   return `<div class="${cls}">${f.reply}: <b>${fmt(n.ok)} معتمد</b>${n.no?` · <span class="no">${fmt(n.no)} غير معتمد</span>`:""}${a.by?` · ${esc(a.by)}`:""}</div>`;}
@@ -1627,14 +1665,36 @@ const randPin=()=>String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%90
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){}
   try{const ta=document.createElement("textarea");ta.value=t;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;top:0;opacity:0";document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);const ok=document.execCommand("copy");ta.remove();return ok;}catch(e){return false;}}
 function renderAppr(){renderApprBox("client");renderApprBox("internal");}
+// Internal approval by account (owner request, 2026-12-21: no more internal links, one went to a client by mistake).
+// The campaign names its approver (a «مدير حملات» account); «طلب الاعتماد الداخلي» gives it a new key, the approver
+// sees «تحتاج اعتمادك», opens it and marks each influencer; the answer is an approval doc on that key, as before.
+function mDraft(c){state.mDec=state.mDec||{};const k=c.id+"|"+c[AP.internal.key];return state.mDec[k]||(state.mDec[k]={dec:{},notes:""});}
+function managerForm(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length;
+  return `<div class="h"><b class="t">اعتمادك الداخلي</b><span class="need-me">تحتاج اعتمادك</span></div>
+    <p class="muted" style="margin:4px 0 8px">اعتمد كل مؤثر أو ارفضه مع السبب، ثم اضغط «إرسال الاعتماد».</p>
+    <div class="mappr">${items.map(i=>{const x=d.dec[i.id],t=i.prices?TYPES[i.type||firstType(i)]:"";
+      return `<div class="mrow" data-id="${esc(i.id)}"><span class="nm">${esc(i.name)}</span>
+        <span class="fig">${t?esc(t)+" · ":""}${isDeal(i)?"اتفاق خاص":`سعر <b class="num">${fmt(i.sell||0)}</b>${i.cost!=null?` · تكلفة <b class="num">${fmt(i.cost)}</b> · هامش <b class="num">${fmt((i.sell||0)-(i.cost||0))}</b>`:""}`}</span>
+        <span class="tg"><button class="btn sm ok" data-ma="ok" aria-pressed="${!!(x&&x.ok)}">✓ معتمد</button><button class="btn sm no" data-ma="no" aria-pressed="${!!(x&&!x.ok)}">✗ غير معتمد</button></span>
+        ${x&&!x.ok?`<input class="inp why" data-mwhy placeholder="سبب الرفض (اختياري)" value="${esc(x.why||"")}">`:""}</div>`;}).join("")}</div>
+    <label class="fld" style="margin-top:8px">ملاحظة (اختياري)<input class="inp" data-mnotes value="${esc(d.notes)}"></label>
+    <div class="frow" style="margin-top:8px"><button class="btn sm ghost" data-ma="all">اعتماد الكل</button>
+      <button class="btn sm primary" data-ma="send">إرسال الاعتماد (${fmt(done)} من ${fmt(items.length)})</button></div>`;}
 function renderApprBox(sc){
   const f=AP[sc],el=$(f.box),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c,sc),open=state.apprForm===sc;
+  if(sc==="internal"){
+    if(!c||!c[f.key]){el.hidden=true;return;}el.hidden=false;
+    if(!a&&isManager()&&c.approver===myName()){el.innerHTML=managerForm(c);return;}
+    if(!a){const to=c.inApprTo;
+      el.innerHTML=`<div class="h"><b class="t">الاعتماد الداخلي</b><span class="apb wait">${to?`بانتظار اعتماد ${esc(to)}`:f.wait}</span></div>
+        <div class="note">${to?`طُلب الاعتماد من ${esc(to)} ${c[f.at]?esc(dayStr(new Date(c[f.at]).toISOString().slice(0,10),true)):""}. تظهر له الحملة مكتوبًا عليها «تحتاج اعتمادك»، ويظهر رده هنا أول ما يعتمد.`:"طُلب الاعتماد الداخلي برابط قديم. اختر «المعتمد الداخلي» واحفظ الحملة، ثم اضغط «طلب الاعتماد الداخلي»."}</div>`;return;}
+  }
   if(!c||(!c[f.key]&&!open)){el.hidden=true;return;}el.hidden=false;
   // the link and its PIN (members only), and the form for a new one
-  const link=c[f.id]?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c,sc).replace(/^https?:\/\//,""))}</span></div>
+  const link=sc==="internal"?"":c[f.id]?`<div class="lnk"><div class="lr"><span class="k">الرابط</span><span class="u" dir="ltr">${esc(apprUrl(c,sc).replace(/^https?:\/\//,""))}</span></div>
       <div class="lr"><span class="k">الرمز</span><b class="pin num" dir="ltr">${esc(c[f.pin]||"")}</b></div>
       <div class="frow"><button class="btn sm" data-ap="copyUrl">نسخ الرابط</button><button class="btn sm" data-ap="copyPin">نسخ الرمز</button>${navigator.share?`<button class="btn sm ghost" data-ap="share">مشاركة الرابط</button>`:""}${open?"":`<button class="btn sm ghost" data-ap="new">رابط جديد</button>`}</div></div>`:"";
-  const form=open?`<div class="pform"><label class="fld">${f.form} (4 إلى 8 أرقام)<input class="inp num" data-pin inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
+  const form=sc!=="internal"&&open?`<div class="pform"><label class="fld">${f.form} (4 إلى 8 أرقام)<input class="inp num" data-pin inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" value="${esc(state.apprPinDraft||randPin())}"></label>
       <p class="muted">الرابط لا يفتح إلا بهذا الرمز. أرسل الرمز ${sc==="internal"?"للإدارة":"للعميل"} في رسالة منفصلة عن الرابط.${sc==="internal"?" الرابط الداخلي فيه التكلفة والهامش، فلا ترسله للعميل.":""}${c[f.id]?" <b>إنشاء رابط جديد يلغي الرابط السابق ورده.</b>":""}</p>
       <div class="frow"><button class="btn sm primary" data-ap="create">إنشاء الرابط ونسخه</button><button class="btn sm ghost" data-ap="cancel">إلغاء</button></div></div>`:"";
   if(!a){el.innerHTML=`<div class="h"><b class="t">${f.title}</b>${c[f.key]?`<span class="apb wait">${f.wait}</span>`:""}</div>${link}${form}
@@ -1644,7 +1704,7 @@ function renderApprBox(sc){
   el.innerHTML=`<div class="h"><b class="t">${f.reply}</b><span>${esc(a.by||"")}${when?` · ${esc(dayStr(when.toISOString().slice(0,10),true))}`:""}</span></div>
     <div class="nums"><span class="ok">${fmt(n.ok)} معتمد</span><span class="no">${fmt(n.no)} غير معتمد</span>${n.rest?`<span>${fmt(n.rest)} بلا رد</span>`:""}<span>قيمة المعتمد <b class="num">${fmt(n.okSum)}</b> ر.س</span></div>
     ${why}${a.notes?`<div class="note">ملاحظة ${f.who}: ${esc(a.notes)}</div>`:""}
-    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${sc==="client"&&(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}</div>${link}${form}`;}
+    <div class="frow">${n.no?`<button class="btn sm ghost danger" data-ap="drop">إزالة غير المعتمدين (${fmt(n.no)})</button>`:""}${sc==="client"&&(state.open.status||"draft")!=="approved"&&(state.open.status||"draft")!=="done"&&n.ok?`<button class="btn sm primary" data-ap="approve">اعتماد الحملة</button>`:""}${sc==="internal"?`<button class="btn sm ghost" data-ap="reask">طلب اعتماد داخلي جديد</button>`:""}</div>${link}${form}`;}
 for(const sc of Object.keys(AP)){const box=$(AP[sc].box);
   box.addEventListener("input",e=>{if(e.target.matches("[data-pin]")){e.target.value=e.target.value.replace(/[^0-9٠-٩]/g,"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));state.apprPinDraft=e.target.value;}});
   box.addEventListener("keydown",e=>{if(e.target.matches("[data-pin]")&&e.key==="Enter"){e.preventDefault();const b=box.querySelector("[data-ap=create]");b&&b.click();}});
@@ -1655,11 +1715,12 @@ for(const sc of Object.keys(AP)){const box=$(AP[sc].box);
     if(k==="new"){state.apprForm=sc;state.apprPinDraft=randPin();renderAppr();const p=box.querySelector("[data-pin]");if(p){p.focus();p.select();}return;}
     if(k==="cancel"){state.apprForm="";state.apprPinDraft="";renderAppr();return;}
     if(k==="create"){await makeApprLink(b,sc);return;}
+    if(k==="reask"){if(!armed(b,b.textContent,"يلغي الرد الحالي، اضغط مجددًا"))return;await requestInternal(b);return;}
     const a=apprOf(c,sc);if(!a)return;
     if(k==="drop"){if(!armed(b,b.textContent,"اضغط مجددًا للإزالة"))return;
       const no=new Set(Object.entries(a.decisions||{}).filter(([,d])=>!d.ok).map(([id])=>id)),before=state.cart.length;
       state.cart=state.cart.filter(i=>!no.has(i.id));saveDraft();renderAll();toast(`أُزيل ${fmt(before-state.cart.length)} مؤثر. اضغط «حفظ الحملة» لحفظ التعديل.`);}
-    else if(k==="approve"&&sc==="client"){state.open.status="approved";saveDraft();renderAll();toast("الحالة الآن «معتمدة». اضغط «حفظ الحملة» لحفظها.");}});}
+    else if(k==="approve"&&sc==="client"){state.open.status="approved";saveDraft();renderAll();toast("المرحلة الآن «معتمد من العميل». اضغط «حفظ الحملة» لحفظها.");}});}
 // the toolbar buttons: open the PIN form (or show the current link) at the top of the panel
 function openApprForm(sc){
   const c=state.camps.find(x=>x.id===state.open.id),f=AP[sc];
@@ -1669,7 +1730,38 @@ function openApprForm(sc){
   renderAppr();const box=$(f.box);box.scrollIntoView({behavior:"smooth",block:"start"});
   const p=box.querySelector("[data-pin]");if(p)setTimeout(()=>{p.focus();p.select();},300);}
 $("apprLink").addEventListener("click",()=>openApprForm("client"));
-$("inApprLink").addEventListener("click",()=>openApprForm("internal"));
+$("inApprLink").addEventListener("click",e=>requestInternal(e.currentTarget));
+async function requestInternal(btn){
+  if(viewer())return;
+  const c=state.camps.find(x=>x.id===state.open.id),f=AP.internal;
+  if(!c){toast("احفظ الحملة أولًا، ثم اطلب الاعتماد الداخلي.");return;}
+  if(isDirty()){toast("في الحملة تعديلات غير محفوظة. اضغط «حفظ الحملة» أولًا ليرى المعتمد آخر نسخة.");return;}
+  if(!c.approver){toast("اختر «المعتمد الداخلي» من بيانات الحملة، واحفظ الحملة، ثم اطلب الاعتماد.");$("approver").focus();return;}
+  if(!state.cart.length){toast("لا يوجد مؤثرون في الحملة");return;}
+  const label=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent="جارٍ الإرسال…";}
+  try{const {id:_cid,...rest}=c,body=Object.assign({},rest,{[f.key]:newKey(),[f.at]:Date.now(),inApprTo:c.approver,[f.id]:null,[f.pin]:null});
+    await campStore.save(c.id,body);Object.assign(c,body);renderAll();
+    $(f.box).scrollIntoView({behavior:"smooth",block:"start"});
+    toast(`أُرسلت الحملة لاعتماد ${c.approver}. تظهر في حسابه مكتوبًا عليها «تحتاج اعتمادك».`);}
+  catch(x){console.error(x);toast(saveErr(x));}
+  finally{if(btn){btn.disabled=false;btn.textContent=label;}}}
+// the campaign manager's own answer, given inside the platform
+$("inApprBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ma]");if(!b||!isManager())return;
+  const c=state.camps.find(x=>x.id===state.open.id);if(!c||c.approver!==myName()||!c[AP.internal.key])return;
+  const d=mDraft(c),k=b.dataset.ma,row=b.closest(".mrow");
+  if(k==="ok"||k==="no"){const id=row.dataset.id,x=d.dec[id];d.dec[id]=k==="ok"?{ok:true}:{ok:false,why:x&&!x.ok?x.why||"":""};renderAppr();return;}
+  if(k==="all"){for(const i of state.cart)if(!d.dec[i.id])d.dec[i.id]={ok:true};renderAppr();return;}
+  if(k==="send"){const left=state.cart.filter(i=>!d.dec[i.id]).length;
+    if(left){toast(`بقي ${fmt(left)} مؤثر بلا قرار. اعتمده أو ارفضه أولًا.`);return;}
+    b.disabled=true;b.textContent="جارٍ الإرسال…";
+    try{const id="a"+Array.from(crypto.getRandomValues(new Uint8Array(14)),x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
+      await state.db.collection("campaigns").doc(id).set({kind:"approval",via:"user",scope:"internal",campId:c.id,key:c[AP.internal.key],by:myName(),
+        notes:d.notes.trim(),decisions:d.dec,createdAt:Date.now()});
+      toast("أُرسل اعتمادك. شكرًا!");}
+    catch(x){console.error(x);toast("تعذّر إرسال الاعتماد. حاول مجددًا بعد قليل.");b.disabled=false;renderAppr();}}});
+$("inApprBox").addEventListener("input",e=>{if(!isManager())return;const c=state.camps.find(x=>x.id===state.open.id);if(!c)return;const d=mDraft(c);
+  if(e.target.matches("[data-mnotes]"))d.notes=e.target.value;
+  else if(e.target.matches("[data-mwhy]")){const id=e.target.closest(".mrow").dataset.id;if(d.dec[id])d.dec[id].why=e.target.value;}});
 // a short link (approve.html#id): the offer is stored in the team database and opens only with the PIN
 const linkId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
 async function makeApprLink(btn,sc){
@@ -1788,8 +1880,15 @@ $("clearCart").addEventListener("click",e=>{if(!armed(e.currentTarget,"تفري�
 $("client").addEventListener("input",e=>{state.open.name=e.target.value;saveDraft();renderCart();$("barName").textContent=state.open.name||"الحملة";});
 $("budget").addEventListener("input",e=>{state.budget=parseNum(e.target.value);saveDraft();renderCart();renderList();});
 $("budget").addEventListener("blur",e=>{e.target.value=state.budget!=null?fmt(state.budget):"";});
-$("status").addEventListener("change",e=>{state.open.status=e.target.value;saveDraft();renderCart();});
+$("status").addEventListener("change",e=>{const v=e.target.value,o=state.open;
+  // a hand-picked stage remembers the status it came from, so «تلقائي» goes back to it
+  if(MANUAL_STAGES.includes(v)&&!MANUAL_STAGES.includes(stageOf(openCampObj())))o.preStatus=o.status;
+  if(v==="done"){o.status="done";o.stage="";}
+  else if(v==="booking"||v==="ads"){o.status="approved";o.stage=v;}   // booking or ads means the client has approved
+  else{o.stage="";if(o.status==="done"||o.preStatus)o.status=o.preStatus||"approved";o.preStatus="";}
+  saveDraft();renderCart();});
 $("cClient").addEventListener("input",e=>{state.open.client=e.target.value;saveDraft();renderCart();});
+$("approver").addEventListener("change",e=>{state.open.approver=e.target.value;saveDraft();renderCart();});
 
 // ---------- navigation: campaigns home <-> picker ----------
 function goHome(){state.view="home";closeProfile();if(state.delMode)setDelMode(false);renderAll();window.scrollTo(0,0);}
@@ -1869,11 +1968,16 @@ $("closeCart").addEventListener("click",()=>$("cart").classList.remove("open"));
 
 // ---------- campaigns store: the team database once signed in (Supabase), this browser otherwise ----------
 const LOCAL_CAMPS="inf-camps";
-const viewer=()=>{try{return (window.__infMe&&window.__infMe()||{}).role==="viewer";}catch(e){return false;}};
+const myRole=()=>{try{return (window.__infMe&&window.__infMe()||{}).role||"";}catch(e){return "";}};
+const myName=()=>{try{return (window.__infMe&&window.__infMe()||{}).username||"";}catch(e){return "";}};
+// read-only accounts: a viewer, and a campaign manager (who may only give the internal approval of their own campaigns)
+const viewer=()=>["viewer","manager"].includes(myRole());
+const isManager=()=>myRole()==="manager";
+const needsMyAppr=c=>isManager()&&!!c&&c.approver===myName()&&!!c[AP.internal.key]&&!apprOf(c,"internal");
 const NO_EDIT={code:"viewer"};
 // whatever gets redrawn, a viewer's fields stay locked
 function lockViewer(){if(!viewer())return;
-  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
+  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#approver,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
 new MutationObserver(lockViewer).observe($("pickView"),{childList:true,subtree:true});
 function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request"&&d.kind!=="approval");state.reqs=all.filter(d=>d.kind==="request");state.apprs=all.filter(d=>d.kind==="approval");}
 function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
@@ -1896,7 +2000,7 @@ function saveErr(e){const c=e&&e.code;
     c==="invalid_argument"?"لا تملك صلاحية تعديل الحملات في هذه الصفحة. اطلب صلاحية Contributor أو أعلى.":"تعذّر الحفظ. حاول مجددًا بعد قليل.";}
 function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
-  return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",items,
+  return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",stage:state.open.stage||"",approver:state.open.approver||"",items,
     total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),
     delivery:state.open.delivery||null,money:state.open.money||null,updatedAt:Date.now()};
 }
@@ -1916,13 +2020,14 @@ $("saveCamp").addEventListener("click",async()=>{
 });
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
-  state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",savedSig:null,req:c.request||null,
+  state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",stage:c.stage||"",approver:c.approver||"",savedSig:null,req:c.request||null,
     products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null};
   touched.clear();
   state.curProduct=state.open.products[0]||"";state.pf="all";
   state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";state.payf="all";trkSaveState("","");
   state.open.savedSig=sig();saveDraft();state.view="pick";state.shown=PAGE;renderAll();window.scrollTo(0,0);
   if(!(opts&&opts.quiet))toast(`فُتحت «${c.name||"حملة بدون اسم"}»`);
+  if(needsMyAppr(c))setTimeout(()=>{const b=$(AP.internal.box);if(b&&!b.hidden)b.scrollIntoView({behavior:"smooth",block:"start"});},400);
 }
 $("campList").addEventListener("click",async e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
@@ -1971,10 +2076,14 @@ async function moveLocalLibrary(){
   if(viewer()||libMeta||state.libSource!=="local")return;
   try{if(await writeLibrary(state.lib)){state.libSource="db";renderAll();toast("نُقل شيت المؤثرين من هذا المتصفح إلى قاعدة بيانات الفريق");}}catch(e){}
 }
+// the campaign managers a campaign's internal approval can go to (server accounts with the «مدير حملات» role)
+async function loadManagers(){if(!state.db||!state.db.rpc||viewer())return;
+  try{const {data,error}=await state.db.rpc("managers",{});if(!error&&Array.isArray(data)){state.managers=data;renderCart();}}catch(e){}}
 async function initDb(db){
   if(!db)try{db=window.claude&&window.claude.use?await window.claude.use("db"):null;}catch(e){db=null;}
   if(!db){state.dbState="local";loadLocalCamps();state.banks=store.get("inf-banks")||{};renderAll();return;}
   state.db=db;let firstCamps=true,firstLib=true;
+  loadManagers();
   const slow=setTimeout(()=>{if(state.dbState==="loading"){state.dbState="slow";renderCamps();}},10000);
   db.collection("campaigns").onSnapshot(snap=>{
     if(!snap.metadata.fromCache)clearTimeout(slow);

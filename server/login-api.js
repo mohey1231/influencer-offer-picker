@@ -8,7 +8,7 @@ const normUser=u=>String(u||"").trim().toLowerCase();
 const logo=document.querySelector("#app .brand");if(logo)$("gateBrand").append(...[...logo.querySelectorAll("img")].map(n=>n.cloneNode(true)));
 const show=(el,msg)=>{el.textContent=msg||"";el.hidden=!msg;};
 let setup=false,me=null,connected=false;
-const ROLES={admin:"مدير",member:"فريق المؤثرين",viewer:"عضو"};
+const ROLES={admin:"مدير",member:"فريق المؤثرين",viewer:"عضو",manager:"مدير حملات"};
 window.__infMe=()=>me;
 
 // every call: {data} or {error:{message,code},status}; never throws
@@ -73,7 +73,9 @@ function gateText(){
 }
 function lock(){me=null;document.body.classList.add("locked");$("gate").hidden=false;gateText();}
 function enter(user){
-  me=user;document.body.classList.toggle("viewer",me.role==="viewer");$("viewNote").hidden=me.role!=="viewer";$("meName").textContent=me.username;$("meName").title=ROLES[me.role]||"";
+  // a campaign manager only reads their campaigns and approves them internally: the page is read-only for them too
+  me=user;const ro=me.role==="viewer"||me.role==="manager";document.body.classList.toggle("viewer",ro);document.body.classList.toggle("manager",me.role==="manager");
+  $("viewNote").hidden=!ro;if(me.role==="manager")$("viewNote").textContent="حسابك لمتابعة الحملات التي أنت معتمدها الداخلي. الحملة التي تحتاج اعتمادك مكتوب عليها «تحتاج اعتمادك»: افتحها واعتمد كل مؤثر أو ارفضه.";$("meName").textContent=me.username;$("meName").title=ROLES[me.role]||"";
   $("openUsers").hidden=me.role!=="admin";
   document.body.classList.remove("locked");$("gate").hidden=true;$("gPass").value="";$("gPass2").value="";show($("gErr"));
   if(!connected&&window.__infConnect){connected=true;window.__infConnect(teamDb());}

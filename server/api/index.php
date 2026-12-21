@@ -11,7 +11,7 @@ header('Referrer-Policy: same-origin');
 
 $CFG = require __DIR__ . '/config.php';
 const COLS = ['campaigns', 'library', 'settings'];
-const ROLES = ['admin', 'member', 'viewer'];
+const ROLES = ['admin', 'member', 'viewer', 'manager'];
 const USER_RE = '/^[a-z0-9][a-z0-9._-]{2,29}$/';
 const SESSION_DAYS = 30;
 const COOKIE = 'inf_s';
@@ -126,6 +126,13 @@ function needsSetup(): bool {
 }
 function hashPass(string $p): string { return password_hash($p, PASSWORD_BCRYPT); }
 function isBank(string $col, string $id): bool { return $col === 'settings' && str_starts_with($id, 'bank|'); }
+// a campaign manager (owner request, 2026-12-21) sees only the campaigns they are the internal approver of
+function managerCamps(string $user): array {
+  $q = db()->prepare("SELECT id, data FROM inf_docs WHERE collection = 'campaigns'"); $q->execute();
+  $out = [];
+  foreach ($q as $r) { $d = json_decode($r['data'], true); if (is_array($d) && !isset($d['kind']) && ($d['approver'] ?? '') === $user) $out[$r['id']] = $d; }
+  return $out;
+}
 function jsonText($v): string { return json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); }
 function rid(string $prefix, int $n = 14): string { $a = 'abcdefghijklmnopqrstuvwxyz0123456789'; $s = $prefix; for ($i = 0; $i < $n; $i++) $s .= $a[random_int(0, 35)]; return $s; }
 function insertDoc(string $col, string $id, array $data, ?string $by): bool {
@@ -191,10 +198,16 @@ case 'docs': {
   $m = need();
   $col = $_GET['col'] ?? '';
   if (!in_array($col, COLS, true)) fail('bad collection');
+  $mine = ($m['role'] === 'manager' && $col === 'campaigns') ? managerCamps($m['username']) : null;
   $q = db()->prepare("SELECT id, data FROM inf_docs WHERE collection = ?"); $q->execute([$col]);
   $rows = [];
   foreach ($q as $r) {
-    if ($m['role'] === 'viewer' && isBank($col, $r['id'])) continue;
+    if (in_array($m['role'], ['viewer', 'manager'], true) && isBank($col, $r['id'])) continue;
+    if ($mine !== null) {
+      // only their campaigns and the approval answers given on them; no requests, no other campaigns
+      if (!isset($mine[$r['id']])) { $d = json_decode($r['data'], true);
+        if (!is_array($d) || ($d['kind'] ?? '') !== 'approval' || !isset($mine[(string)($d['campId'] ?? '')])) continue; }
+    }
     $rows[] = '{"id":' . jsonText($r['id']) . ',"data":' . $r['data'] . '}';
   }
   $ver = (int)db()->query("SELECT v FROM inf_meta WHERE k = " . db()->quote('ver:' . $col))->fetchColumn();
@@ -207,6 +220,25 @@ case 'set': {
   $m = need();
   $b = body(); $col = str($b['col'] ?? '', 20); $id = str($b['id'] ?? '', 200); $data = $b['data'] ?? null;
   if (!in_array($col, COLS, true) || $id === '' || strlen($id) > 120 || !is_array($data)) fail('bad document');
+  if ($m['role'] === 'manager') {
+    // a campaign manager may only file the internal approval of a campaign they approve, for its current request
+    $cid = is_string($data['campId'] ?? null) ? $data['campId'] : '';
+    $camp = managerCamps($m['username'])[$cid] ?? null;
+    $dec = $data['decisions'] ?? null;
+    $ok = $col === 'campaigns' && preg_match('/^a[a-z0-9]{6,30}$/', $id) && $camp && ($data['kind'] ?? '') === 'approval'
+      && ($data['scope'] ?? '') === 'internal' && ($data['via'] ?? '') === 'user'
+      && (string)($camp['inApprKey'] ?? '') !== '' && ($data['key'] ?? '') === $camp['inApprKey']
+      && is_array($dec) && !array_is_list($dec) && strlen(jsonText($data)) < 60000;
+    if (!$ok) fail('not allowed', 403, '42501');
+    $clean = [];
+    foreach ($dec as $k => $v) { if (!is_array($v)) continue; $clean[mb_substr((string)$k, 0, 120)] = ['ok' => !empty($v['ok']), 'why' => mb_substr(str($v['why'] ?? ''), 0, 300)]; }
+    $doc = ['kind' => 'approval', 'via' => 'user', 'scope' => 'internal', 'campId' => $cid, 'key' => $camp['inApprKey'],
+      'campName' => mb_substr((string)($camp['name'] ?? ''), 0, 120), 'by' => $m['username'], 'notes' => mb_substr(str($data['notes'] ?? ''), 0, 600),
+      'decisions' => (object)$clean, 'ids' => array_values(array_map(fn($i) => (string)($i['id'] ?? ''), is_array($camp['items'] ?? null) ? $camp['items'] : [])),
+      'createdAt' => (int)floor(microtime(true) * 1000)];
+    if (!insertDoc($col, $id, $doc, $m['username'])) fail('duplicate key', 409, '23505');
+    out(['ok' => true]);
+  }
   if ($m['role'] === 'viewer') {
     // a viewer may only file a new campaign request
     $ok = $col === 'campaigns' && ($data['kind'] ?? '') === 'request' && ($data['status'] ?? '') === 'new'
@@ -229,6 +261,13 @@ case 'del': {
   db()->prepare("DELETE FROM inf_docs WHERE collection = ? AND id = ?")->execute([$col, $id]);
   bump($col);
   out(['ok' => true]);
+}
+
+// ---------- campaign managers, to pick a campaign's internal approver ----------
+case 'managers': {
+  need('admin', 'member');
+  $rows = db()->query("SELECT username FROM inf_users WHERE role = 'manager' AND pass_hash IS NOT NULL ORDER BY username")->fetchAll(PDO::FETCH_COLUMN);
+  out(['data' => $rows]);
 }
 
 // ---------- users (admins) ----------
@@ -281,7 +320,7 @@ case 'user_pw': {
 
 // ---------- approval links ----------
 case 'appr_create': {
-  $m = need();
+  $m = need('admin', 'member', 'viewer');
   $b = body();
   $id = str($b['p_id'] ?? '', 20); $camp = str($b['p_camp'] ?? '', 200); $key = str($b['p_key'] ?? '', 60); $pin = str($b['p_pin'] ?? '', 20);
   $scope = str($b['p_scope'] ?? 'client', 10); $offer = $b['p_offer'] ?? null;
@@ -335,7 +374,7 @@ case 'request': {
 
 // ---------- private files (receipts, contracts) ----------
 case 'file_put': {
-  $m = need();
+  $m = need('admin', 'member', 'viewer');
   $path = str($_GET['path'] ?? '', 255);
   if (!preg_match('#^[A-Za-z0-9._/-]{3,255}$#', $path) || str_contains($path, '..')) fail('bad path');
   $f = $_FILES['file'] ?? null;
@@ -375,7 +414,7 @@ case 'file': {
 }
 
 case 'file_del': {
-  need();
+  need('admin', 'member', 'viewer');
   $path = str(body()['path'] ?? '', 255);
   db()->prepare("DELETE FROM inf_files WHERE path = ?")->execute([$path]);
   @unlink(filesDir() . '/' . hash('sha256', $path));
