@@ -3083,7 +3083,7 @@ function trackSpec(){
 // ---------- extra campaign fields: influencer code and brief, delivery, price quote, receipt and transfer ----------
 // They save by themselves like the tracking. «touched» = changed here and not stored yet; everything else follows the team's copy,
 // so two people filling different cells never overwrite each other.
-const X_ITEM=["code","brief","dlv","quote","receipt","pay"],X_CAMP=["delivery","money","briefIn"];
+const X_ITEM=["code","brief","dlv","quote","invoice","receipt","pay"],X_CAMP=["delivery","money","briefIn"];
 const touched=new Map();let touchN=0;
 const copyOf=v=>v==null?v:JSON.parse(JSON.stringify(v));
 const extraFields=i=>{const o={};for(const k of X_ITEM)if(i[k]!==undefined)o[k]=copyOf(i[k]);return o;};
@@ -3319,7 +3319,7 @@ async function saveBank(id,patch){
   state.banks=Object.assign({},state.banks,{[id]:b});
   try{if(state.db)await state.db.collection("settings").doc(BANK_PRE+id).set(b);else store.set("inf-banks",state.banks);trkSaveState("ok",b.okAt&&!old.okAt?"أُكّد الحساب البنكي":"حُفظ الحساب البنكي");return true;}
   catch(x){console.error(x);trkSaveState("err",saveErr(x));toast("تعذّر حفظ الحساب البنكي. حاول مجددًا.");return false;}}
-const FILE_L={quote:"عرض السعر",receipt:"الإيصال"},FILE_MAX=10*1024*1024;
+const FILE_L={quote:"عرض السعر",invoice:"الفاتورة",receipt:"الإيصال"},FILE_MAX=10*1024*1024;
 // a quote or a receipt can be several files: older campaigns hold one object, newer ones a list
 const filesOf=(i,k)=>(Array.isArray(i[k])?i[k]:i[k]?[i[k]]:[]).filter(f=>f&&(f.path||f.url));
 function fileCell(i,k,add=true){const fs=filesOf(i,k),nm=esc(i.name),l=FILE_L[k];
@@ -3330,16 +3330,19 @@ const PAY={urgent:"عاجلة",due:"حان موعد السداد",later:"مؤج�
 // partial payments: pay.parts = [{amt, on}]; the status (urgent / due / later) is about what is still owed
 const payParts=i=>((i.pay||{}).parts||[]).filter(p=>+p.amt>0);
 const payPaid=i=>payParts(i).reduce((s,p)=>s+Math.round(+p.amt*100),0)/100;
-const payRem=i=>isDeal(i)||i.cost==null?0:Math.max(0,Math.round((+i.cost||0)*100-Math.round(payPaid(i)*100))/100);
+// what is transferred: the cost, plus its 15% when it comes with a tax invoice (the cost is always before tax)
+const payDue=i=>{const t=invTax(i);return t?t.gross:+i.cost||0;};
+const payRem=i=>isDeal(i)||i.cost==null?0:Math.max(0,Math.round(payDue(i)*100-Math.round(payPaid(i)*100))/100);
 const fmtM=n=>Number.isInteger(n)?fmt(n):n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const payOf=i=>{const p=i.pay||{};if(p.st==="paid")return"paid";return p.st==="later"&&p.date&&p.date<=today()?"due":PAY[p.st]?p.st:"none";};
 const payNow=i=>["urgent","due"].includes(payOf(i));
-const payCost=items=>items.reduce((s,i)=>s+(isDeal(i)?0:payOf(i)==="paid"?+i.cost||0:payRem(i)),0); // what is still owed (full cost once paid)
-// tax invoice: pay.inv = "tax" (default: none), pay.invIn = the invoice was received. The cost is what is transferred, so its 15% is inside it
+const payCost=items=>items.reduce((s,i)=>s+(isDeal(i)?0:payOf(i)==="paid"?payDue(i):payRem(i)),0); // what is still owed (full cost once paid)
+// tax invoice: pay.inv = "tax" (default: none), pay.invIn = the invoice was received.
+// The cost is always BEFORE tax (Emad 2026-12-21): the 15% is added on it, and the transfer is the cost + tax.
 const VAT=15,hasInv=i=>!isDeal(i)&&(i.pay||{}).inv==="tax";
-const invTax=i=>{if(!hasInv(i)||i.cost==null||i.costSrc==="missing")return null;const g=Math.round((+i.cost||0)*100),n=Math.round(g*100/(100+VAT));return{net:n/100,vat:(g-n)/100,gross:g/100};};
-function invCell(i){if(isDeal(i))return DASH;const on=hasInv(i),t=invTax(i),nm=esc(i.name),old=filesOf(i,"quote").length;
-  return `<span class="icell"><select class="psel" data-p="inv" aria-label="فاتورة ${nm}"><option value="">بدون فاتورة</option><option value="tax"${on?" selected":""}>بفاتورة ضريبية</option></select>${!on?(old?`<span class="il">عرض السعر</span>${fileCell(i,"quote",false)}`:""):`${t?`<span class="itax"><span>قبل الضريبة</span><b class="num">${fmtM(t.net)}</b><span>الضريبة ${VAT}%</span><b class="num">${fmtM(t.vat)}</b><span>بعد الضريبة</span><b class="num">${fmtM(t.gross)}</b></span>`:""}<label class="iin"><input type="checkbox" data-p="invIn"${(i.pay||{}).invIn?" checked":""}> استُلمت الفاتورة</label><span class="il">عرض السعر</span>${fileCell(i,"quote")}`}</span>`;}
+const invTax=i=>{if(!hasInv(i)||i.cost==null||i.costSrc==="missing")return null;const n=Math.round((+i.cost||0)*100),v=Math.round(n*VAT/100);return{net:n/100,vat:v/100,gross:(n+v)/100};};
+function invCell(i){if(isDeal(i))return DASH;const on=hasInv(i),t=invTax(i),nm=esc(i.name),old=filesOf(i,"quote").length,oldInv=filesOf(i,"invoice").length;
+  return `<span class="icell"><select class="psel" data-p="inv" aria-label="فاتورة ${nm}"><option value="">بدون فاتورة</option><option value="tax"${on?" selected":""}>بفاتورة ضريبية</option></select>${!on?(oldInv?`<span class="il">الفاتورة</span>${fileCell(i,"invoice",false)}`:"")+(old?`<span class="il">عرض السعر</span>${fileCell(i,"quote",false)}`:""):`${t?`<span class="itax"><span>قبل الضريبة</span><b class="num">${fmtM(t.net)}</b><span>الضريبة ${VAT}%</span><b class="num">${fmtM(t.vat)}</b><span>بعد الضريبة</span><b class="num">${fmtM(t.gross)}</b></span>`:""}<label class="iin"><input type="checkbox" data-p="invIn"${(i.pay||{}).invIn?" checked":""}> استُلمت الفاتورة</label><span class="il">الفاتورة</span>${fileCell(i,"invoice")}<span class="il">عرض السعر</span>${fileCell(i,"quote")}`}</span>`;}
 const PF=[["all","الكل",()=>true],["now","المطلوب الآن",payNow],...["urgent","due","later","none"].map(k=>[k,PAY[k],i=>payOf(i)===k]),["part","سداد جزئي",i=>payParts(i).length>0&&payOf(i)!=="paid"],["paid",PAY.paid,i=>payOf(i)==="paid"]];
 const payF=()=>PF.find(x=>x[0]===state.payf)||PF[0];
 function payMini(items){if(viewer())return"";const n=items.filter(payNow),u=n.filter(i=>payOf(i)==="urgent").length;
@@ -3352,7 +3355,7 @@ function paySpec(){ // internal sheet for finance: the most pressing first
     {k:"bank",l:"البنك",w:.9,a:"center",wrap:true},{k:"holder",l:"صاحب الحساب البنكي",w:1.3,a:"center",wrap:true},{k:"iban",l:"الآيبان",w:2.2,a:"center",code:true},...(items.some(hasInv)?[{k:"inv",l:"الفاتورة",w:1,a:"center",wrap:true},{k:"net",l:"قبل الضريبة",w:.9,a:"end",n:true},{k:"vat",l:"الضريبة",w:.8,a:"end",n:true}]:[]),{k:"cost",l:"المبلغ (ر.س)",w:.9,a:"end",n:true},{k:"paid",l:"المدفوع (ر.س)",w:.9,a:"end",n:true},{k:"rem",l:"المتبقي (ر.س)",w:.9,a:"end",n:true}].map(c=>items.some(hasInv)&&PAY_W[c.k]?{...c,w:PAY_W[c.k],fit:c.n}:c));
   const C={urgent:"#C2335F",due:"#C9521C",later:PDF.muted,none:PDF.muted,paid:PDF.brand};
   const rows=items.map((i,k)=>{const b=state.banks[i.id]||{},st=payOf(i),d=(i.pay||{})[st==="paid"?"on":"date"],tx=invTax(i);
-    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",inv:isDeal(i)?"—":!hasInv(i)?"بدون فاتورة":(i.pay||{}).invIn?"استُلمت":"لم تُستلم",net:tx?fmtM(tx.net):"",vat:tx?fmtM(tx.vat):"",cost:isDeal(i)?DEAL_TXT:i.cost!=null?i.cost:"—",paid:isDeal(i)?"":st==="paid"?(i.cost!=null?i.cost:""):payParts(i).length?payPaid(i):"",rem:isDeal(i)||i.cost==null?"":st==="paid"?0:payRem(i),iso:d||"",h:PDF.rowH};});
+    return {t:"item",no:String(k+1),name:i.name,st:{t:PAY[st],c:C[st]},date:d?dayStr(d):"—",bank:b.bank||"—",holder:b.holder||"—",iban:ibanFmt(b.iban)||"—",inv:isDeal(i)?"—":!hasInv(i)?"بدون فاتورة":(i.pay||{}).invIn?"استُلمت":"لم تُستلم",net:tx?fmtM(tx.net):"",vat:tx?fmtM(tx.vat):"",cost:isDeal(i)?DEAL_TXT:i.cost!=null?payDue(i):"—",paid:isDeal(i)?"":st==="paid"?(i.cost!=null?payDue(i):""):payParts(i).length?payPaid(i):"",rem:isDeal(i)||i.cost==null?"":st==="paid"?0:payRem(i),iso:d||"",h:PDF.rowH};});
   const now=items.filter(payNow),rest=items.filter(i=>!payNow(i)&&payOf(i)!=="paid"),paid=items.filter(i=>payOf(i)==="paid");
   if(now.length)rows.push({t:"total",name:`المطلوب الآن (${now.length})`,rem:payCost(now),h:PDF.rowH});
   if(rest.length)rows.push({t:"sub",name:`غير مستعجل (${rest.length})`,rem:payCost(rest),h:PDF.rowH});
