@@ -37,6 +37,7 @@ a{color:var(--accent)}
 h1{font-family:var(--f-display);font-size:24px;font-weight:800;margin:0 0 4px;line-height:1.35}
 .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:14px}
 .meta b{color:var(--ink);font-weight:600}
+.budbox{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#231F20;color:#fff;font-size:14px;line-height:1.8}.budbox b{font-size:20px;font-family:var(--f-display)}.budbox .x{display:block;color:#E4DDF7}
 .howto{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-size:14px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:18px 2px 10px}
 .btn{border:0;border-radius:999px;padding:11px 20px;cursor:pointer;font-weight:600;font-size:15px;background:var(--accent);color:var(--accent-ink);box-shadow:0 6px 16px rgba(115,66,234,.25)}
@@ -213,6 +214,7 @@ function render(){
       ${IN?`<span class="intag">اعتماد داخلي · للإدارة فقط</span>`:""}<h1>${esc(O.n||"عرض المؤثرين")}</h1>
       <div class="meta">${O.cl?`<span>العميل: <b>${esc(O.cl)}</b></span>`:""}${O.p?`<span>المنتج: <b>${esc(O.p)}</b></span>`:""}<span><b>${fmt(its.length)}</b> مؤثر</span>
         ${IN?`<span>إجمالي التكلفة <b>${fmt(ft.c)}</b> ر.س</span><span>إجمالي السعر الرسمي <b>${fmt(ft.b)}</b> ر.س</span><span>إجمالي السعر النهائي <b>${fmt(ft.s)}</b> ر.س</span><span>الفرق (الهامش) <b>${fmt(ft.p)}</b> ر.س${ft.m!=null?` · <b>${ft.m}%</b>`:""}</span>`:`<span>قيمة العرض <b>${fmt(O.t)}</b> ر.س</span>`}${O.b?`<span>الميزانية <b>${fmt(O.b)}</b> ر.س</span>`:""}${O.d?`<span>${esc(dayAr(O.d))}</span>`:""}</div>
+      ${!IN&&O.b>0?`<div class="budbox">الميزانية المتفق عليها: <b>${fmt(O.b)}</b> ر.س<span class="x">${O.t>O.b?`القائمة فيها أسماء إضافية بنسبة ${Math.round((O.t-O.b)/O.b*100)}% (قيمة القائمة كاملة ${fmt(O.t)} ر.س) لتسهيل الاختيار فقط، `:""}ويُعتمد منها حتى ${fmt(O.b)} ر.س فقط.</span></div>`:""}
       <p class="howto">${IN?"هذه نسخة داخلية فيها التكلفة والهامش. ":""}حدّد لكل مؤثر: <b>معتمد</b> أو <b>غير معتمد</b>. عند عدم الاعتماد اكتب السبب. ثم اكتب اسمك في الأسفل واضغط «إرسال الاعتماد».${O.b>0?` <b>يُعتمد حتى الميزانية (${fmt(O.b)} ر.س) فقط</b>، والعداد في الأسفل يبيّن المتبقي.`:""}</p>
     </section>
     ${IN?`<section class="card cities" id="cities"></section>`:""}
