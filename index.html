@@ -683,6 +683,8 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
 .mcap{font-size:12.5px;color:var(--danger,#B4321A);font-weight:600;line-height:1.6}
 .mbud{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:6px 0 8px;padding:8px 10px;border-radius:10px;background:var(--accent-soft,#F1ECFD);font-size:13px}.mbud b{font-size:15px}.mbud.over{background:var(--danger-soft,#FBE7E2);color:var(--danger,#B4321A)}
 .mfil{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.mfil .k{font-size:12px;color:var(--muted);margin-inline-end:2px}.mfil button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;cursor:pointer}.mfil button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.mtop{margin:0 0 12px;padding:12px 14px;border:1.5px solid var(--accent);border-radius:14px;background:#fff}.mtop .h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.mtop .h b.t{font-size:16px}.mtop .m20{margin:6px 0;font-size:13px;color:var(--muted)}.mtop .mreg{max-width:760px}.mtop .frow{margin-top:8px}
+.ttab .c-ma{white-space:nowrap}.ttab .c-ma .tg{display:flex;gap:4px}.ttab .c-ma button[aria-pressed=true].ok{background:var(--accent);color:#fff;border-color:var(--accent)}.ttab .c-ma button[aria-pressed=true].no{background:#C0392B;color:#fff;border-color:#C0392B}.ttab .c-ma .mmeta{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--muted)}.ttab .c-ma .why{display:block;margin-top:4px;min-width:150px}.ttab tr.m-ok{background:#F4F0FE}.ttab tr.m-no{background:#FDF1EF}
 .mreg{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}.mreg th,.mreg td{padding:5px 6px;border-top:1px solid var(--line);text-align:start}.mreg th{font-weight:600;color:var(--muted);font-size:12px}.mreg tfoot td{font-weight:700}
 .brf{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;border:0;font-family:inherit;background:var(--danger-soft,#FBE7E2);color:var(--danger,#B4321A)}.brf.on{background:#E3F5EA;color:#17733F}button.brf{cursor:pointer}button.brf:hover{filter:brightness(.96)}
 .ptabs{max-width:100%;overflow-x:auto}.ptabs .tab{white-space:nowrap}
@@ -1714,6 +1716,29 @@ function mRegions(d,items){const m=new Map();let okN=0,okS=0;
   return `<table class="mreg"><thead><tr><th>المنطقة</th><th>المرشحون</th><th>المعتمدون</th><th>قيمة المعتمد</th><th>النسبة من المعتمد</th></tr></thead>
     <tbody>${rows.map(x=>`<tr><td>${esc(x.r)}</td><td class="num">${fmt(x.n)} · ${p(x.n,items.length)}</td><td class="num">${fmt(x.okN)}</td><td class="num">${fmt(x.okS)}</td><td class="num"><b>${p(x.okS,okS)}</b>${okN?` <span class="muted">(${p(x.okN,okN)} بالعدد)</span>`:""}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>الإجمالي</td><td class="num">${fmt(items.length)}</td><td class="num">${fmt(okN)}</td><td class="num">${fmt(okS)}</td><td></td></tr></tfoot></table>`;}
+// 2026-12-21 (Outmark screen video): the approver works in the main follow-up table (all details: region, platform, type),
+// not in the narrow side panel. mPend() = the open campaign when it waits for my internal approval.
+function mPend(){if(!isManager())return null;const c=state.camps.find(x=>x.id===state.open.id);
+  return c&&c[AP.internal.key]&&c.approver===myName()&&!apprOf(c,"internal")?c:null;}
+function mRefresh(){renderAppr();if(state.pickTab==="track")renderTrack();}
+function mTop(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length,B=c.budget>0?c.budget:null,used=mOkSum(d,items),m=marginOf(c);
+  const cats=[...new Set(items.map(i=>i.category||"—"))].sort(),regs=[...new Set(items.map(mReg))].sort();
+  const chips=(k,v,list,lbl)=>`<div class="mfil"><span class="k">${lbl}</span><button data-mf="${k}" data-v="all" aria-pressed="${!v||v==="all"}">الكل</button>${list.map(x=>`<button data-mf="${k}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)} <small>${fmt(items.filter(i=>(k==="cat"?i.category||"—":mReg(i))===x).length)}</small></button>`).join("")}</div>`;
+  return `<div class="mtop" id="mTop"><div class="h"><b class="t">اعتمادك الداخلي</b><span class="need-me">تحتاج اعتمادك</span></div>
+    <p class="m20">اعتمد كل مؤثر أو ارفضه من عمود «اعتمادك» في الجدول، ثم اضغط «إرسال الاعتماد».${B&&m?` القائمة فيها نسبة <b>${fmt(m)}%</b> إضافية للاختيار فقط، ويُعتمد حتى قيمة الحملة.`:""}</p>
+    ${B?`<div class="mbud${used>B?" over":""}"><span>قيمة الحملة <b class="num">${fmt(B)}</b> ر.س</span><span>المعتمد <b class="num">${fmt(used)}</b></span><span>باقي عليك <b class="num">${fmt(Math.max(0,B-used))}</b> ر.س</span></div>`:""}
+    ${cats.length>1?chips("cat",state.mCat,cats,"الفئة"):""}${regs.length>1?chips("reg",state.mRegF,regs,"المنطقة"):""}
+    <div style="margin-top:8px"><b style="font-size:13.5px">نسبة المناطق</b>${mRegions(d,items)}</div>
+    <label class="fld" style="margin-top:8px;max-width:760px">ملاحظة (اختياري)<input class="inp" data-mnotes value="${esc(d.notes)}"></label>
+    <div class="frow"><button class="btn sm ghost" data-ma="all">اعتماد الكل${state.mCat&&state.mCat!=="all"||state.mRegF&&state.mRegF!=="all"?" (المعروضين)":""}</button>
+      <button class="btn sm primary" data-ma="send">إرسال الاعتماد (${fmt(done)} من ${fmt(items.length)})</button></div></div>`;}
+function mCell(c,i){const x=mDraft(c).dec[i.id];
+  return `<td class="c-ma"><span class="tg"><button class="btn sm ok" data-ma="ok" aria-pressed="${!!(x&&x.ok)}">✓ معتمد</button><button class="btn sm no" data-ma="no" aria-pressed="${!!(x&&!x.ok)}">✗ غير معتمد</button></span><span class="mmeta">${esc(mReg(i))} · <span class="pt">${platsOf(i).map(pico).join("")}</span>${i.prices?" · "+esc(TYPES[i.type||firstType(i)]):""} · ${isDeal(i)?"اتفاق خاص":`<b class="num">${fmt(i.sell||0)}</b>`}${i.category?` · فئة ${esc(i.category)}`:""}</span>${x&&!x.ok?`<input class="inp why" data-mwhy placeholder="سبب الرفض (اختياري)" value="${esc(x.why||"")}">`:""}</td>`;}
+function managerSide(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length,B=c.budget>0?c.budget:null,used=mOkSum(d,items);
+  return `<div class="h"><b class="t">اعتمادك الداخلي</b><span class="need-me">تحتاج اعتمادك</span></div>
+    ${B?`<div class="mbud${used>B?" over":""}"><span>قيمة الحملة <b class="num">${fmt(B)}</b></span><span>المعتمد <b class="num">${fmt(used)}</b></span><span>باقي عليك <b class="num">${fmt(Math.max(0,B-used))}</b></span></div>`:""}
+    <p class="muted" style="margin:4px 0 8px">قررت ${fmt(done)} من ${fmt(items.length)}. الاعتماد من الجدول الرئيسي «متابعة الإعلانات»، فيه المنطقة والمنصة وكل التفاصيل.</p>
+    <div class="frow"><button class="btn sm primary" data-ma="goto">افتح الجدول للاعتماد</button></div>`;}
 function managerForm(c){const d=mDraft(c),items=state.cart,done=items.filter(i=>d.dec[i.id]).length,B=c.budget>0?c.budget:null,used=mOkSum(d,items);
   const cats=[...new Set(items.map(i=>i.category||"—"))].sort(),regs=[...new Set(items.map(mReg))].sort();
   const chips=(k,v,list,lbl)=>`<div class="mfil"><span class="k">${lbl}</span><button data-mf="${k}" data-v="all" aria-pressed="${!v||v==="all"}">الكل</button>${list.map(x=>`<button data-mf="${k}" data-v="${esc(x)}" aria-pressed="${v===x}">${esc(x)} <small>${fmt(items.filter(i=>(k==="cat"?i.category||"—":mReg(i))===x).length)}</small></button>`).join("")}</div>`;
@@ -1734,7 +1759,7 @@ function renderApprBox(sc){
   const f=AP[sc],el=$(f.box),c=state.camps.find(x=>x.id===state.open.id),a=apprOf(c,sc),open=state.apprForm===sc;
   if(sc==="internal"){
     if(!c||!c[f.key]){el.hidden=true;return;}el.hidden=false;
-    if(!a&&isManager()&&c.approver===myName()){el.innerHTML=managerForm(c);return;}
+    if(!a&&isManager()&&c.approver===myName()){el.innerHTML=managerSide(c);return;}
     if(!a){const to=c.inApprTo;
       el.innerHTML=`<div class="h"><b class="t">الاعتماد الداخلي</b><span class="apb wait">${to?`بانتظار اعتماد ${esc(to)}`:f.wait}</span></div>
         <div class="note">${to?`طُلب الاعتماد من ${esc(to)} ${c[f.at]?esc(dayStr(new Date(c[f.at]).toISOString().slice(0,10),true)):""}. تظهر له الحملة مكتوبًا عليها «تحتاج اعتمادك»، ويظهر رده هنا أول ما يعتمد.`:"طُلب الاعتماد الداخلي برابط قديم. اختر «المعتمد الداخلي» واحفظ الحملة، ثم اضغط «طلب الاعتماد الداخلي»."}</div>`;return;}
@@ -1796,17 +1821,18 @@ async function requestInternal(btn){
   catch(x){console.error(x);toast(saveErr(x));}
   finally{if(btn){btn.disabled=false;btn.textContent=label;}}}
 // the campaign manager's own answer, given inside the platform
-$("inApprBox").addEventListener("click",e=>{const f=e.target.closest("[data-mf]");if(!f)return;if(f.dataset.mf==="cat")state.mCat=f.dataset.v;else state.mRegF=f.dataset.v;renderAppr();});
-$("inApprBox").addEventListener("click",async e=>{const b=e.target.closest("[data-ma]");if(!b||!isManager())return;
+function mFilt(e){const f=e.target.closest("[data-mf]");if(!f)return;if(f.dataset.mf==="cat")state.mCat=f.dataset.v;else state.mRegF=f.dataset.v;mRefresh();}
+async function mAct(e){const b=e.target.closest("[data-ma]");if(!b||!isManager())return;
+  if(b.dataset.ma==="goto"){state.pickTab="track";renderTrack();const t=$("mTop");t&&t.scrollIntoView({behavior:"smooth",block:"start"});return;}
   const c=state.camps.find(x=>x.id===state.open.id);if(!c||c.approver!==myName()||!c[AP.internal.key])return;
-  const d=mDraft(c),k=b.dataset.ma,row=b.closest(".mrow"),B=c.budget>0?c.budget:null;
+  const d=mDraft(c),k=b.dataset.ma,row=b.closest("[data-id]"),B=c.budget>0?c.budget:null;
   if(k==="ok"||k==="no"){const id=row.dataset.id,x=d.dec[id];
     if(k==="ok"&&B&&!(x&&x.ok)){const it=state.cart.find(i=>i.id===id),used=mOkSum(d,state.cart);
       if(it&&used+mVal(it)>B){toast(`لا يمكن اعتماد ${it.name}: وصلت قيمة الحملة (${fmt(B)}). الباقي ${fmt(Math.max(0,B-used))} ر.س.`);return;}}
-    d.dec[id]=k==="ok"?{ok:true}:{ok:false,why:x&&!x.ok?x.why||"":""};renderAppr();return;}
+    d.dec[id]=k==="ok"?{ok:true}:{ok:false,why:x&&!x.ok?x.why||"":""};mRefresh();return;}
   if(k==="all"){let used=mOkSum(d,state.cart),skip=0;
     for(const i of state.cart.filter(mShow))if(!d.dec[i.id]){if(B&&used+mVal(i)>B){skip++;continue;}d.dec[i.id]={ok:true};used+=mVal(i);}
-    renderAppr();if(skip)toast(`اعتُمد حتى اكتمال قيمة الحملة. بقي ${fmt(skip)} بلا قرار.`);return;}
+    mRefresh();if(skip)toast(`اعتُمد حتى اكتمال قيمة الحملة. بقي ${fmt(skip)} بلا قرار.`);return;}
   if(k==="send"){
     if(B){let used=mOkSum(d,state.cart);for(const i of state.cart)if(!d.dec[i.id]&&used+mVal(i)>B)d.dec[i.id]={ok:false,why:"اكتملت قيمة الحملة"};}
     const left=state.cart.filter(i=>!d.dec[i.id]).length;
@@ -1816,10 +1842,11 @@ $("inApprBox").addEventListener("click",async e=>{const b=e.target.closest("[dat
       await state.db.collection("campaigns").doc(id).set({kind:"approval",via:"user",scope:"internal",campId:c.id,key:c[AP.internal.key],by:myName(),
         notes:d.notes.trim(),decisions:d.dec,createdAt:Date.now()});
       toast("أُرسل اعتمادك. شكرًا!");}
-    catch(x){console.error(x);toast("تعذّر إرسال الاعتماد. حاول مجددًا بعد قليل.");b.disabled=false;renderAppr();}}});
-$("inApprBox").addEventListener("input",e=>{if(!isManager())return;const c=state.camps.find(x=>x.id===state.open.id);if(!c)return;const d=mDraft(c);
+    catch(x){console.error(x);toast("تعذّر إرسال الاعتماد. حاول مجددًا بعد قليل.");b.disabled=false;mRefresh();}}}
+for(const el of ["inApprBox","viewTrack"]){$(el).addEventListener("click",mFilt);$(el).addEventListener("click",mAct);}
+for(const el of ["inApprBox","viewTrack"])$(el).addEventListener("input",e=>{if(!isManager())return;const c=state.camps.find(x=>x.id===state.open.id);if(!c)return;const d=mDraft(c);
   if(e.target.matches("[data-mnotes]"))d.notes=e.target.value;
-  else if(e.target.matches("[data-mwhy]")){const id=e.target.closest(".mrow").dataset.id;if(d.dec[id])d.dec[id].why=e.target.value;}});
+  else if(e.target.matches("[data-mwhy]")){const id=e.target.closest("[data-id]").dataset.id;if(d.dec[id])d.dec[id].why=e.target.value;}});
 // a short link (approve.html#id): the offer is stored in the team database and opens only with the PIN
 const linkId=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>"abcdefghijkmnpqrstuvwxyz23456789"[x%32]).join("");
 async function makeApprLink(btn,sc){
@@ -2937,16 +2964,17 @@ function renderTrack(){
   const n=trkCounts(items),nx=nextAd(items),f=TF.find(x=>x[0]===state.tf)||TF[0];
   const stats=[["المؤثرون",fmt(items.length)],["تم التنسيق",fmt(items.length-n.none)],["تم الإعلان",fmt(n.posted)],
     ["مبلغ المُعلنين (ر.س)",fmt(spentOf(items))],["إعلانات اليوم",fmt(n.today)],["متأخر",fmt(n.late),n.late?" bad":""],["الإعلان القادم",nx?dayStr(nx):"—"]];
-  const rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i));
+  const mc=mPend(),rows=items.map((i,k)=>[i,k+1]).filter(([i])=>f[2](i)&&(!mc||mShow(i)));
   const pchips=(state.open.products||[]).length?`<div class="chips trk-prod" id="trkProd" role="group" aria-label="المنتج">${pfOptions().map(([v,l,n])=>`<button class="chip" data-pf="${esc(v)}" aria-pressed="${state.pf===v}">${esc(l)} <span class="c num">${fmt(n)}</span></button>`).join("")}</div>`:"";
   const ss=state.trkSave||{cls:"",msg:""};
-  el.innerHTML=pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
+  el.innerHTML=(mc?mTop(mc):"")+pchips+`<div class="trk-head"><div class="strip">${stats.map(([k,v,c])=>`<div class="s${c||""}"><span class="k">${k}</span><span class="v${/^[\d,]+$/.test(v)?" num":""}">${esc(v)}</span></div>`).join("")}</div></div>
     <div class="trk-tools"><div class="chips" id="trkChips" role="group" aria-label="تصفية حسب الحالة">${TF.map(([k,l,fn])=>`<button class="chip" data-t="${k}" aria-pressed="${state.tf===k}">${l} <span class="c num">${fmt(items.filter(fn).length)}</span></button>`).join("")}</div>
       <div class="frow"><span class="trk-save${ss.cls?" "+ss.cls:""}" id="trkSave">${esc(ss.msg||(state.open.id&&!viewer()?"تُحفظ التغييرات تلقائيًا":""))}</span><button class="btn primary" data-act="trkPdf">${f[0]==="all"?"تقرير المتابعة PDF":"تقرير «"+f[1]+"» PDF"}</button><button class="btn" data-act="trkXlsx">${f[0]==="all"?"تقرير المتابعة Excel":"تقرير «"+f[1]+"» Excel"}</button></div></div>
-    <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th><th>منتج الإعلان</th><th>كود المؤثر</th><th>رابط البريف</th><th>المنطقة</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
+    <datalist id="trkProdList">${prodsOf().map(p=>`<option value="${esc(p)}">`).join("")}</datalist><div class="list">${rows.length?`<div class="tscroll"><table class="itab ttab"><thead><tr><th class="c-add">#</th><th class="c-name">اسم المؤثر</th>${mc?`<th>اعتمادك</th>`:""}<th>منتج الإعلان</th><th>كود المؤثر</th><th>رابط البريف</th><th>المنطقة</th><th>المنصة</th><th>نوع الإعلان</th><th class="c-num">قيمة الإعلان</th>
       <th>تم التنسيق مع المعلن</th><th>موعد الإعلان</th><th>تم الإعلان</th><th>رابط الإعلان</th><th>الحالة</th></tr></thead><tbody>${rows.map(([i,k])=>{const st=trkOf(i),nm=esc(i.name),l=cleanLink(i.adLink);
-      return `<tr class="irow" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
-        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button>${apprBadge(i.id)}</td><td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
+      const mx=mc&&mDraft(mc).dec[i.id];
+      return `<tr class="irow${mx?mx.ok?" m-ok":" m-no":""}" data-id="${esc(i.id)}"><td class="c-add num">${k}</td>
+        <td class="c-name"><button class="nameBtn" data-act="profile">${nm}</button>${apprBadge(i.id)}</td>${mc?mCell(mc,i):""}<td><input class="inp aprod" data-f="product" list="trkProdList" maxlength="40" autocomplete="off" placeholder="مثلًا: سمبوسة بوكس" value="${esc(i.product||"")}" aria-label="منتج إعلان ${nm}"></td>
         <td><input class="inp code" data-f="code" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="SARA10" value="${esc(i.code||"")}" aria-label="كود ${nm}"></td>
         <td><span class="ibw"><input class="inp alink" type="url" data-f="brief" dir="ltr" autocomplete="off" placeholder="https://" value="${esc(i.brief||"")}" aria-label="رابط بريف ${nm}"><a class="opn" href="${esc(cleanLink(i.brief))}" target="_blank" rel="noopener noreferrer" title="فتح البريف"${cleanLink(i.brief)?"":" hidden"}>${UI.ext}</a>${rows.length>1&&!viewer()?`<button type="button" class="ball" data-act="briefAll" title="نسخ هذا الرابط لكل المؤثرين في الجدول"${cleanLink(i.brief)?"":" hidden"}>للكل</button>`:""}</span></td>
         <td>${regionOf(i)?esc(regionOf(i)):DASH}</td>
