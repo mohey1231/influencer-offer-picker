@@ -457,6 +457,16 @@ a.acc:hover{text-decoration:underline;text-underline-offset:2px}
 .nform .inp{width:100%;background:var(--surface);padding:11px 12px;font-size:15px}
 .nform .btn{padding:11px 18px;font-size:15px}
 .err{color:var(--danger);font-size:13px;margin:0}
+/* campaign type: home / coverage / mixed */
+.nform .tyf{grid-column:1/-1}
+.tyf .chips{padding-top:2px}.nform .tyf .chip{padding:8px 16px}.nform .tyf .chip:not([aria-pressed="true"]){background:var(--surface)}#nmErr{color:var(--danger);font-weight:600}
+.tyf .chip{font-weight:500;color:var(--ink)}.tyf .chip[aria-pressed="true"]{color:var(--bg)}
+.ctype{font-size:12px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:0 9px;line-height:21px;white-space:nowrap}
+.ctype.none{color:var(--muted);border-color:var(--line);border-style:dashed}
+.askt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;padding:8px;border-radius:10px;background:var(--accent-soft);font-size:12.5px;font-weight:600;white-space:normal}
+.askt .btn b{margin-inline-start:4px}
+.pl.pickt .k,.pl.pickt .num{font-weight:700;color:var(--accent)}
+.tynote{grid-column:1/-1;font-size:12px;color:var(--danger);font-weight:600}
 .home-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
 .h2{font-family:var(--f-display);font-size:20px;margin:0}
 .home-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
@@ -849,6 +859,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
         <label class="fld">العميل (اختياري)<input class="inp" id="nmClient" placeholder="اسم الشركة أو العلامة التجارية" autocomplete="off"></label>
         <label class="fld">الميزانية (ر.س)<input class="inp num" id="nmBudget" inputmode="numeric" placeholder="200,000" autocomplete="off"></label>
         <label class="fld">تاريخ البريف (اختياري)<input class="inp" type="date" id="nmBrief" autocomplete="off"></label>
+        <div class="fld tyf"><span>نوع الحملة</span><div class="chips" id="nmType" role="group" aria-label="نوع الحملة"></div></div>
         <button type="submit" class="btn primary" id="nmGo">إنشاء الحملة واختيار المؤثرين</button>
       </form>
       <p class="err" id="nmErr" hidden></p>
@@ -897,6 +908,7 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <label class="fld"><span>اسم الحملة <span class="opt" style="font-weight:500;color:var(--muted)">(اختياري)</span></span><input class="inp" id="rqCamp" placeholder="مثال: الحملة الشتوية" autocomplete="off"></label>
           <div class="fld wide"><span>المنتجات <span class="opt" style="font-weight:500;color:var(--muted)">(اختياري)</span></span>
             <div class="pchips" id="rqProds"><div class="padd"><input class="inp" id="rqProdIn" placeholder="اكتب اسم المنتج واضغط «إضافة»" maxlength="40" autocomplete="off" aria-label="اسم منتج"><button type="button" class="btn sm" id="rqProdAdd">إضافة</button></div></div></div>
+          <div class="fld wide tyf"><span>نوع الحملة</span><div class="chips" id="rqType" role="group" aria-label="نوع الحملة"></div></div>
           <div class="fld wide"><span>المنصات</span><div class="chips" id="rqPlats" role="group" aria-label="المنصات"></div></div>
           <div class="fld wide"><span>توزيع الميزانية على الفئات <span class="opt" style="font-weight:500;color:var(--muted)">(اختياري)</span></span>
             <div class="split" id="rqSplit"></div><span class="split-tot" id="rqSplitTot" aria-live="polite"></span></div>
@@ -1000,6 +1012,9 @@ body.locked #app,body.locked .cart-bar,body.locked .drawer,body.locked .scrim{di
           <label class="fld">قيمة الحملة المتفق عليها (ر.س)<input class="inp num" id="budget" inputmode="numeric" placeholder="200,000"></label>
           <label class="fld">هامش الاختيار (%)<input class="inp num" id="marginPct" inputmode="numeric" placeholder="20" title="يُضاف إلى قيمة الحملة عند اختيار المؤثرين، لأن العميل قد يلغي أسماء. العميل يعتمد حتى قيمة الحملة فقط."></label>
           <label class="fld">تاريخ البريف<input class="inp" type="date" id="briefDue"></label>
+          <label class="fld">نوع الحملة
+            <select class="sel" id="adType"><option value="">— حدّد النوع —</option><option value="home">منزلية</option><option value="cover">تغطية</option><option value="mix">مختلطة (حسب المؤثر)</option></select>
+          </label>
           <label class="fld">المرحلة
             <select class="sel" id="status">
               <option value="auto">تلقائي</option>
@@ -1204,6 +1219,14 @@ const firstType=i=>{const p=i&&i.prices;if(!p)return"home";return p.home.sell!=n
 function applyType(it,t){const p=(it.prices&&it.prices[t])||{};it.type=t;
   it.sell=p.sell??p.cost??null;it.sellSrc=p.sell!=null?"sheet":"missing";
   it.cost=p.cost??p.sell??null;it.costSrc=p.cost!=null?"sheet":"missing";applyOvr(it);}
+// what the whole campaign is: every pick takes this type's price; «mix» (or not set yet) asks for each influencer
+const CTYPES={home:"منزلية",cover:"تغطية",mix:"مختلطة"},CTYPE_HINT={home:"منزلية",cover:"تغطية",mix:"مختلطة (حسب المؤثر)"};
+const normCType=v=>CTYPES[v]?v:"";
+const campType=()=>{const t=state.open.adType;return state.view!=="lib"&&TYPES[t]?t:"";}; // «home»/«cover», or "" when it is up to each influencer
+const pickType=i=>{const t=campType();return t&&hasType(i,t)?t:firstType(i);};
+const pickSell=i=>{if(!i.prices||isDeal(i))return i.sell;const p=i.prices[pickType(i)]||{};return p.sell??p.cost??null;};
+const ctypeBadge=(t,ask)=>CTYPES[t]?`<span class="ctype">${t==="mix"?"منزلي وتغطية":CTYPES[t]}</span>`:ask?`<span class="ctype none">نوع الحملة غير محدد</span>`:"";
+const ctypeChips=v=>Object.keys(CTYPES).map(k=>`<button type="button" class="chip" data-ct="${k}" aria-pressed="${v===k}">${CTYPE_HINT[k]}</button>`).join("");
 // a price agreed for one campaign only (e.g. a discount for this client): lives on the campaign item as «ovr», the list keeps its own price
 function applyOvr(it){const o=it&&it.ovr;if(!o||isDeal(it))return;if(it.prices&&o.type&&o.type!==it.type)return;
   if(o.sell!=null){it.sell=o.sell;it.sellSrc="sheet";}if(o.cost!=null){it.cost=o.cost;it.costSrc="sheet";}}
@@ -1221,6 +1244,9 @@ function priceCell(i,k){
 function typeBtn(i){const ts=typesOf(i);if(!ts.length)return"";
   if(ts.length===1)return `<span class="ty">${TYPES[ts[0]]}</span>`;
   return `<button class="ty sw" data-act="type" title="تبديل نوع الإعلان">${TYPES[i.type||ts[0]]}</button>`;}
+// picked with the other type's price inside a «منزلية» / «تغطية» campaign: say so on the row
+function typeNote(i){const t=campType();if(!t||!i.prices||isDeal(i)||(i.type||firstType(i))===t)return"";
+  return `<span class="tynote">${hasType(i,t)?`محسوب بسعر ${TYPES[i.type||firstType(i)]}، والحملة ${CTYPES[t]}`:`ليس له سعر ${TYPES[t]} في القائمة، محسوب بسعر ${TYPES[i.type||firstType(i)]}`}</span>`;}
 const catName=c=>c?`الفئة ${c}`:"بدون فئة";
 const catBadge=c=>`<span class="cat cat-${esc(String(c||"").toLowerCase())}">${esc(c||"—")}</span>`;
 function accList(i){const acc=accountsOf(i);
@@ -1236,7 +1262,7 @@ function dateStr(ts){if(!ts)return"";const d=new Date(ts);return d.getFullYear()
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 
 // ---------- state ----------
-const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null,briefIn:null,briefDue:"",margin:null});
+const blankOpen=()=>({id:null,name:"",client:"",status:"draft",stage:"",approver:"",savedSig:null,req:null,products:[],delivery:null,money:null,briefIn:null,briefDue:"",margin:null,adType:""});
 const state={lib:[],libSource:"sample",cart:[],open:blankOpen(),budget:null,
   internal:true,shown:PAGE,view:"home",camps:[],db:null,dbState:"loading",profile:null,editing:false,cf:{q:"",status:"all"},delMode:false,delSel:new Set(),
   pickTab:"lib",banks:{},tf:"all",pf:"all",curProduct:"",homeTab:"camps",reqs:[],apprs:[],rf:"new",reqEdit:null,rq:{plats:new Set(),cats:new Set()},
@@ -1288,7 +1314,8 @@ const pack=i=>[i.name,i.platform,i.region,i.costSrc==="sheet"?i.cost:null,i.sell
 const unpack=a=>{const x=a[10]||{};return mkItem({name:a[0],platform:a[1],region:a[2],cost:a[3],sell:a[4],link:a[5],followers:a[6],category:a[7],
   accounts:Array.isArray(a[8])?a[8].map(([platform,link])=>({platform,link})):null,deal:a[9]||"",
   prices:x.p||null,access:x.a||"",phone:x.ph||"",notes:x.n||"",gender:x.g||"",tags:x.t||[]});};
-const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(i).map(a=>({...a})),category:i.category,
+const snapItem=(i,t)=>{const c=snapBase(i);if(c.prices&&!isDeal(c))applyType(c,t&&hasType(c,t)?t:pickType(i));return c;};
+const snapBase=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(i).map(a=>({...a})),category:i.category,
   region:i.region,sell:i.sell,cost:i.cost,link:i.link||"",followers:i.followers||"",deal:i.deal||"",
   prices:i.prices?JSON.parse(JSON.stringify(i.prices)):null,type:i.prices?(i.type||firstType(i)):null,
   product:(state.open.products||[]).length?(state.curProduct||state.open.products[0]):""});
@@ -1304,7 +1331,7 @@ const snapItem=i=>({id:i.id,name:i.name,platform:i.platform,accounts:accountsOf(
 })();
 function saveDraft(){store.set("inf-draft2",{cart:state.cart,open:state.open,budget:state.budget});}
 function saveSettings(){store.set("inf-settings",{internal:state.internal});}
-const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status,state.open.stage||"",state.open.approver||"",state.open.briefDue||"",state.open.margin??null]);
+const sig=()=>JSON.stringify([state.cart.map(i=>i.id+":"+i.sell+(i.type==="cover"?":c":"")+(i.ovr&&i.ovr.cost!=null?":"+i.cost:"")),state.open.name.trim(),(state.open.client||"").trim(),state.budget,state.open.status,state.open.stage||"",state.open.approver||"",state.open.briefDue||"",state.open.margin??null,...(state.open.adType?[state.open.adType]:[])]);
 const isDirty=()=>viewer()?false:state.cart.length>0||state.open.id||state.open.name? sig()!==state.open.savedSig : false;
 
 // ---------- derived ----------
@@ -1328,12 +1355,13 @@ function filtered(){
     if(f.cat!=="all"&&(f.cat==="none"?!!i.category:i.category!==f.cat))return false;
     if(f.gender!=="all"&&(f.gender==="none"?!!i.gender:i.gender!==f.gender))return false;
     if(f.tags.length&&!f.tags.some(t=>(i.tags||[]).includes(t)))return false;
-    if(f.min!=null&&i.sell<f.min)return false;
-    if(f.max!=null&&i.sell>f.max)return false;
-    if(f.fit&&rem!=null&&!inCart.has(i.id)&&i.sell>rem)return false;
+    const ps=pickSell(i);
+    if(f.min!=null&&ps<f.min)return false;
+    if(f.max!=null&&ps>f.max)return false;
+    if(f.fit&&rem!=null&&!inCart.has(i.id)&&ps>rem)return false;
     return true;});
   const s=f.sort;
-  const sv=i=>i.sell||0;
+  const sv=i=>pickSell(i)||0;
   a.sort((x,y)=>s==="price-asc"?sv(x)-sv(y):s==="name"?x.name.localeCompare(y.name,"ar"):s==="region"?(x.region.localeCompare(y.region,"ar")||sv(y)-sv(x)):s==="cat"?((x.category||"Z").localeCompare(y.category||"Z")||sv(y)-sv(x)):sv(y)-sv(x));
   return a;
 }
@@ -1385,7 +1413,7 @@ let wideCols=false;try{wideCols=localStorage.getItem("ioWideCols")==="1";}catch(
 function priceLines(i,w,overT){
   if(isDeal(i))return w==="sell"?`<span class="deal">${DEAL_TXT}</span>`:DASH;
   return `<span class="pls">${Object.keys(TYPES).map(t=>{const v=i.prices&&i.prices[t]?i.prices[t][w]:(t==="home"&&!i.prices?i[w]:null);
-    return `<span class="pl${overT===t?" over":""}"><span class="k">${TYPES[t]}</span>${v!=null?`<span class="num">${fmt(v)}</span>`:DASH}</span>`;}).join("")}</span>`;}
+    return `<span class="pl${overT===t?" over":""}${campType()===t&&v!=null?" pickt":""}"><span class="k">${TYPES[t]}</span>${v!=null?`<span class="num">${fmt(v)}</span>`:DASH}</span>`;}).join("")}</span>`;}
 function contactCell(i){const a=[];
   if(i.access)a.push(`<span><span class="k">الوصول: </span>${esc(i.access)}</span>`);
   if(String(i.phone||"").trim())a.push(phoneCell(i));
@@ -1402,6 +1430,9 @@ function renderLibStrip(){
   el.innerHTML=cell("كل المؤثرين",L.length,'data-ls="all"',f.platform==="all"&&f.cat==="all")+
     plats.map(p=>cell(`مؤثرو ${esc(p)}`,pc(p),`data-ls="p" data-v="${esc(p)}"`,f.platform===p)).join("")+
     CATS.map(c=>cell(`الفئة ${c}`,L.filter(i=>i.category===c).length,`data-ls="c" data-v="${c}"`,f.cat===c)).join("");}
+// mixed campaign: which kind of ad is this influencer picked for?
+const needsAsk=i=>!campType()&&!isDeal(i)&&typesOf(i).length>1;
+const askTypeHtml=i=>`<span class="askt" role="group" aria-label="نوع إعلان ${esc(i.name)}"><span>تضيفه منزلي أم تغطية؟</span>${typesOf(i).map(t=>`<button class="btn sm" data-act="addAs" data-t="${t}">${TYPES[t]} <b class="num">${fmt(i.prices[t].sell??i.prices[t].cost)}</b></button>`).join("")}<button class="btn sm ghost" data-act="askNo">إلغاء</button></span>`;
 function renderList(){
   const lm=libMode(),rows=filtered(),inCart=lm?new Set():inCartSet(),rc=regionColor(),mem=membership();
   const rem=!lm&&pickCap()!=null?pickCap()-totals(state.cart).sell:null,addCol=!lm||state.delMode;
@@ -1418,7 +1449,7 @@ function renderList(){
   const cols=wideCols?COLS:CCOLS;
   const head=`<thead><tr>${addCol?`<th class="c-add" aria-label="إضافة"></th>`:""}<th class="c-name">اسم المؤثرة</th>${cols.map(c=>`<th class="${c.n?"c-num":""}${c.int?" internal":""}">${c.l}</th>`).join("")}<th class="c-ed" aria-label="تعديل"></th></tr></thead>`;
   const body=vis.map(i=>{
-    const sel=inCart.has(i.id),over=!sel&&rem!=null&&i.sell>rem,picked=state.delMode&&state.delSel.has(i.id);
+    const sel=inCart.has(i.id),over=!sel&&rem!=null&&pickSell(i)>rem,picked=state.delMode&&state.delSel.has(i.id);
     const badge=campBadge(mem.get(i.id)),fol=fmtFollowers(i.followers);
     const cell={
       cat:i.category?catBadge(i.category):DASH,gen:i.gender?esc(i.gender):DASH,tags:(i.tags||[]).length?`<span class="tgs">${tagPills(i)}</span>`:DASH,
@@ -1427,15 +1458,15 @@ function renderList(){
       acc:i.access?esc(i.access):DASH,ph:phoneCell(i),link:linkCell(i),
       notes:i.notes?`<span class="note" title="${esc(i.notes)}">${esc(i.notes)}</span>`:DASH,
       reg:`<span class="reg"><i style="background:${rc.get(i.region)}"></i>${esc(i.region)}</span>`};
-    const overCell=wideCols?(i.type==="cover"?"cs":"hs"):"ps";
-    if(!wideCols){const ot=over?(i.type||"home"):null;
+    const overCell=wideCols?(pickType(i)==="cover"?"cs":"hs"):"ps";
+    if(!wideCols){const ot=over?pickType(i):null;
       Object.assign(cell,{ps:priceLines(i,"sell",ot),pc:priceLines(i,"cost"),ct:contactCell(i),
         link:accountsOf(i).some(a=>cleanLink(a.link))?linkCell(i):cell.plat});}
     const meta=wideCols?"":`<span class="meta">${i.category?catBadge(i.category):""}${i.region?cell.reg:""}${i.gender?`<span>${esc(i.gender)}</span>`:""}${(i.tags||[]).length?`<span class="tgs">${tagPills(i)}</span>`:""}</span>`;
     return `<tr class="irow${sel?" sel":""}${picked?" picked":""}" data-id="${esc(i.id)}">
       ${!addCol?"":`<td class="c-add">${state.delMode?`<button class="add pick" data-act="pick" aria-pressed="${state.delSel.has(i.id)}" aria-label="تحديد ${esc(i.name)} للحذف">${state.delSel.has(i.id)?UI.ok:""}</button>`
         :`<button class="add" data-act="toggle" aria-pressed="${sel}" aria-label="${sel?"إزالة":"إضافة"} ${esc(i.name)}">${sel?UI.ok:UI.plus}</button>`}</td>`}
-      <td class="c-name"><button class="nameBtn" data-act="profile" title="عرض ملف ${esc(i.name)}">${esc(i.name)}</button>${badge||fol?`<span class="sub">${fol?`<span class="num">${esc(fol)}</span> متابع`:""}${badge}</span>`:""}${meta}${bankChip(i)}</td>
+      <td class="c-name"><button class="nameBtn" data-act="profile" title="عرض ملف ${esc(i.name)}">${esc(i.name)}</button>${badge||fol?`<span class="sub">${fol?`<span class="num">${esc(fol)}</span> متابع`:""}${badge}</span>`:""}${meta}${bankChip(i)}${!lm&&!sel&&state.askType===i.id?askTypeHtml(i):""}</td>
       ${cols.map(c=>`<td class="${c.n?"c-num":""}${c.int?" internal":""}${over&&c.k===overCell?" over":""}"${over&&c.k===overCell?' title="أعلى من المتبقي في الميزانية"':""}>${cell[c.k]}</td>`).join("")}
       <td class="c-ed"><button class="edBtn" data-act="edit" title="تعديل بيانات ${esc(i.name)}" aria-label="تعديل بيانات ${esc(i.name)}">${UI.edit}</button></td>
     </tr>`;}).join("");
@@ -1485,7 +1516,7 @@ function renderCamps(){
     const cap=capOf(c.budget,c),rem=cap!=null?cap-t.sell:null,over=rem!=null&&rem<0;
     return `<article class="camp${over?" over":""}" data-id="${esc(c.id)}">
       <div class="frow" style="justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:6px">
-        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:wrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${stageBadge(stageOf(c))}${briefBadge(c.briefIn,false,c.briefDue)}</span></div>
+        <h3>${esc(c.name||"حملة بدون اسم")}</h3><span class="frow" style="gap:4px;flex-wrap:wrap">${needsMyAppr(c)?`<span class="need-me">تحتاج اعتمادك</span>`:""}${ctypeBadge(c.adType)}${stageBadge(stageOf(c))}${briefBadge(c.briefIn,false,c.briefDue)}</span></div>
       ${c.client?`<div class="client">${esc(c.client)}</div>`:""}
       <div class="meta"><span><span class="num">${items.length}</span> مؤثر</span><span>آخر تعديل <span class="num">${dateStr(c.updatedAt)}</span></span></div>
       ${(c.products||[]).length?`<div class="prodl">المنتجات: <b>${c.products.map(esc).join("، ")}</b></div>`:""}
@@ -1506,7 +1537,7 @@ function renderPickbar(){
   if(libMode()){$("pbName").textContent="قائمة المؤثرين";
     $("pbMeta").innerHTML=`<span>كل مؤثري الفريق بأسعارهم وبياناتهم. ابحث وفلتر، واضغط على أي اسم لعرض ملفه أو ✎ لتعديله.</span>`;return;}
   $("pbName").textContent=state.open.name||"حملة بدون اسم";
-  $("pbMeta").innerHTML=`${stageBadge(stageOf(openCampObj()))}${briefBadge(state.open.briefIn,!viewer(),state.open.briefDue)}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
+  $("pbMeta").innerHTML=`${ctypeBadge(state.open.adType,true)}${stageBadge(stageOf(openCampObj()))}${briefBadge(state.open.briefIn,!viewer(),state.open.briefDue)}${state.open.client?`<span>${esc(state.open.client)}</span>`:""}${state.budget!=null?`<span>ميزانية <span class="num">${fmt(state.budget)}</span> ر.س</span>`:""}`+
     (state.open.req&&state.open.req.date?`<span>موعد الحملة ${esc(dayStr(state.open.req.date,true))}</span>`:"")+
     (state.open.req&&state.open.req.target?`<span>المستهدفون: ${esc(state.open.req.target)}</span>`:"")+
     (state.open.req&&state.open.req.split&&Object.keys(state.open.req.split).length?`<span>توزيع الميزانية: ${esc(splitText(state.open.req.split,state.budget))}</span>`:"");
@@ -1524,6 +1555,7 @@ function renderCart(){
   if(document.activeElement!==$("budget"))$("budget").value=state.budget!=null?fmt(state.budget):"";
   if(document.activeElement!==$("marginPct"))$("marginPct").value=String(marginOf(state.open));
   if(document.activeElement!==$("briefDue"))$("briefDue").value=state.open.briefDue||"";
+  $("adType").value=state.open.adType||"";
   { // «المرحلة»: the first option names the stage the approvals give; the other three are picked by hand
     const sel=$("status"),o=openCampObj(),cur=stageOf(o);
     sel.options[0].textContent=`${STAGES[autoStage({...o,status:o.status==="done"?"approved":o.status})]} (تلقائي)`;
@@ -1550,7 +1582,7 @@ function renderCart(){
     $("cartBody").innerHTML=[...g].map(([p,arr])=>{const st=totals(arr);
       const sp=state.open.req&&state.open.req.split,tgt=sp&&sp[p]&&state.budget>0?state.budget*sp[p]/100:null;
       return `<div class="grp"><div class="grp-h"><span class="catn">${catBadge(p)}${esc(catName(p))}</span><span class="sub">إجمالي <b class="num">${fmt(st.sell)}</b>${tgt!=null?` <span class="tgt${st.sell>tgt?" over":""}" title="نصيب الفئة ${esc(p)} من الميزانية (${sp[p]}%)">من <span class="num">${fmt(tgt)}</span></span>`:""}</span></div>`+
-      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}${isDeal(i)?`<span class="num">${sellHtml(i)}</span>`:`<button class="pv num${ovrOn(i)?" ovr":""}" data-act="price" title="تعديل السعر في هذه الحملة فقط">${sellHtml(i)}</button>`}</span>${apprBadge(i.id)}<button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}${ovrNote(i)}${state.priceEdit===i.id?priceEditor(i):""}</div>`).join("")+`</div>`;}).join("");
+      arr.map(i=>`<div class="ci" data-id="${esc(i.id)}"><button class="nm" data-act="profile">${esc(i.name)}<small>${platsOf(i).map(pico).join("")}${esc(i.region)}</small></button><span class="cprice">${typeBtn(i)}${isDeal(i)?`<span class="num">${sellHtml(i)}</span>`:`<button class="pv num${ovrOn(i)?" ovr":""}" data-act="price" title="تعديل السعر في هذه الحملة فقط">${sellHtml(i)}</button>`}</span>${apprBadge(i.id)}<button class="x" data-act="remove" aria-label="إزالة ${esc(i.name)}">${UI.x}</button>${prodSelect(i)}${typeNote(i)}${ovrNote(i)}${state.priceEdit===i.id?priceEditor(i):""}</div>`).join("")+`</div>`;}).join("");
   }
   const pct=t.cost?Math.round(t.profit/t.cost*100):0;
   $("totals").innerHTML=`<div><span>إجمالي العرض للعميل</span><span class="big num">${fmt(t.sell)} <small style="font-size:13px;font-weight:500">ر.س</small></span></div>
@@ -1613,7 +1645,7 @@ function renderProfile(){
         ${fol?`<div class="stat"><div class="k">عدد المتابعين</div><div class="v num">${esc(fol)}</div></div>`:""}
       </div>`}
       <div class="dr-acts">
-        ${libMode()?"":`<button class="btn ${inCart?"":"primary"}" data-act="toggle">${inCart?UI.ok+" مضاف إلى الحملة الحالية":UI.plus+" أضف إلى الحملة"}</button>`}
+        ${libMode()?"":`<button class="btn ${inCart?"":"primary"}" data-act="toggle">${inCart?UI.ok+" مضاف إلى الحملة الحالية":UI.plus+" أضف إلى الحملة"}</button>`}${!libMode()&&!inCart&&state.askType===id&&needsAsk(lib)?askTypeHtml(lib):""}
         ${state.lib.some(x=>x.id===id)?`<button class="btn" data-act="edit">تعديل البيانات</button>`:""}
         ${acc.length===1?`<a class="btn" href="${esc(cleanLink(acc[0].link))}" target="_blank" rel="noopener noreferrer">${pIcon(acc[0].platform)} فتح الحساب ${UI.ext}</a>`:acc.length?"":`<span class="btn" aria-disabled="true" style="opacity:.55;cursor:default">لا يوجد رابط للحساب</span>`}
       </div>
@@ -1928,9 +1960,13 @@ function renderAll(){
 }
 
 // ---------- cart actions ----------
-function toggle(id){
+function toggle(id,t){
   const k=state.cart.findIndex(i=>i.id===id);
-  if(k>=0)state.cart.splice(k,1);else{const it=state.lib.find(i=>i.id===id)||findItem(id);if(it)state.cart.push(snapItem(it));}
+  if(k>=0)state.cart.splice(k,1);else{const it=state.lib.find(i=>i.id===id)||findItem(id);
+    if(it&&!t&&needsAsk(it)){state.askType=state.askType===id?null:id;renderList();renderProfile();return;}
+    if(it){const c=snapItem(it,t),ct=campType();state.cart.push(c);
+      if(ct&&c.prices&&!isDeal(c)&&c.type!==ct)toast(`«${c.name}» ليس له سعر ${TYPES[ct]}، أُضيف بسعر ${TYPES[c.type]}`);}}
+  state.askType=null;
   saveDraft();renderList();renderCart();renderCamps();renderProfile();
 }
 let toastT;function toast(msg,action){const t=$("toast");t.textContent=msg;
@@ -1949,6 +1985,8 @@ $("list").addEventListener("click",e=>{
   if(e.target.closest("[data-act=bank]")){state.profile=row.dataset.id;state.editing=true;renderProfile();
     setTimeout(()=>{const f=document.querySelector("#drawer [name=bkIban]");if(f){f.closest("fieldset").scrollIntoView({block:"center"});(f.value?f:document.querySelector("#drawer [name=bkBank]")).focus();}},60);return;}
   if(e.target.closest("[data-act=pick]")){const id=row.dataset.id;state.delSel.has(id)?state.delSel.delete(id):state.delSel.add(id);renderList();renderDelBar();return;}
+  const as=e.target.closest("[data-act=addAs]");if(as){toggle(row.dataset.id,as.dataset.t);return;}
+  if(e.target.closest("[data-act=askNo]")){state.askType=null;renderList();return;}
   if(e.target.closest("[data-act=toggle]"))toggle(row.dataset.id);
 });
 $("cartBody").addEventListener("click",e=>{const ci=e.target.closest(".ci");if(!ci)return;
@@ -1964,8 +2002,10 @@ $("cartBody").addEventListener("click",e=>{const ci=e.target.closest(".ci");if(!
   else if(e.target.closest("[data-act=profile]"))openProfile(ci.dataset.id);});
 $("cartBody").addEventListener("keydown",e=>{const f=e.target.closest("[data-pf]");if(!f)return;
   if(e.key==="Enter"){e.preventDefault();savePriceEdit(f.closest(".ci"));}else if(e.key==="Escape"){state.priceEdit=null;renderCart();}});
-$("addAll").addEventListener("click",()=>{const s=inCartSet();let n=0;for(const i of filtered())if(!s.has(i.id)){state.cart.push(snapItem(i));n++;}
-  saveDraft();renderList();renderCart();toast(`أُضيف ${fmt(n)} مؤثر إلى الحملة`);});
+$("addAll").addEventListener("click",()=>{const s=inCartSet(),ct=campType();let n=0,ask=0,off=0;
+  for(const i of filtered())if(!s.has(i.id)){const c=snapItem(i);state.cart.push(c);n++;if(needsAsk(i))ask++;if(ct&&c.prices&&!isDeal(c)&&c.type!==ct)off++;}
+  state.askType=null;saveDraft();renderList();renderCart();
+  toast(`أُضيف ${fmt(n)} مؤثر إلى الحملة`+(ask?`، منهم ${fmt(ask)} بسعر المنزلي. اضغط «منزلي» بجانب الاسم لتحويله إلى تغطية`:off?`، منهم ${fmt(off)} ليس لهم سعر ${TYPES[ct]}`:""));});
 $("clearCart").addEventListener("click",e=>{if(!armed(e.currentTarget,"تفريغ","اضغط مجددًا"))return;
   state.cart=[];saveDraft();renderList();renderCart();toast("أُفرغت الحملة");});
 $("client").addEventListener("input",e=>{state.open.name=e.target.value;saveDraft();renderCart();$("barName").textContent=state.open.name||"الحملة";});
@@ -1981,6 +2021,19 @@ $("status").addEventListener("change",e=>{const v=e.target.value,o=state.open;
 $("cClient").addEventListener("input",e=>{state.open.client=e.target.value;saveDraft();renderCart();});
 $("approver").addEventListener("change",e=>{state.open.approver=e.target.value;saveDraft();renderCart();});
 $("briefDue").addEventListener("change",e=>{state.open.briefDue=e.target.value||"";saveDraft();renderCart();renderCamps();});
+// changing the campaign type moves everyone already picked to that type's price (undo in the toast)
+$("adType").addEventListener("change",e=>{const v=normCType(e.target.value),old=state.open.adType||"",was=new Map(state.cart.map(i=>[i.id,i.type]));
+  state.open.adType=v;state.askType=null;let n=0,off=0;
+  if(TYPES[v])for(const it of state.cart){if(!it.prices||isDeal(it))continue;if(!hasType(it,v)){off++;continue;}if((it.type||firstType(it))!==v){applyType(it,v);n++;}}
+  const draw=()=>{saveDraft();renderCart();renderList();renderCamps();if(state.pickTab!=="lib")renderTrack();};draw();
+  const cid=state.open.id,msg=(v?`نوع الحملة: ${CTYPES[v]}`:"أُلغي تحديد نوع الحملة")+(n?` · تغيّر سعر ${fmt(n)} مؤثر`:"")+(off?` · ${fmt(off)} ليس لهم سعر ${TYPES[v]}`:"");
+  toast(msg,n?{label:"تراجع",run:()=>{if(state.open.id!==cid)return;state.open.adType=old;
+    for(const it of state.cart)if(it.prices&&was.get(it.id)&&was.get(it.id)!==it.type)applyType(it,was.get(it.id));draw();}}:null);});
+$("nmType").innerHTML=ctypeChips("");
+document.addEventListener("click",e=>{const c=e.target.closest("[data-ct]");if(!c)return;
+  c.parentElement.querySelectorAll("[data-ct]").forEach(x=>x.setAttribute("aria-pressed",x===c));
+  if(c.parentElement.id==="nmType")$("nmErr").hidden=true;});
+const ctypeOf=id=>{const c=$(id).querySelector('[aria-pressed="true"]');return c?normCType(c.dataset.ct):"";};
 $("marginPct").addEventListener("input",e=>{const v=parseNum(e.target.value);state.open.margin=v!=null&&v>=0&&v<=200?v:null;saveDraft();renderCart();renderList();});
 $("marginPct").addEventListener("blur",e=>{e.target.value=String(marginOf(state.open));});
 
@@ -2008,12 +2061,14 @@ $("newForm").addEventListener("submit",async e=>{
   const name=$("nmName").value.trim(),client=$("nmClient").value.trim(),budget=parseNum($("nmBudget").value),err=$("nmErr");
   if(!name){err.textContent="أدخل اسم الحملة أولًا.";err.hidden=false;$("nmName").focus();return;}
   if($("nmBudget").value.trim()&&(budget==null||budget<=0)){err.textContent="يجب أن تكون الميزانية رقمًا أكبر من صفر، أو اتركها فارغة.";err.hidden=false;$("nmBudget").focus();return;}
+  const adType=ctypeOf("nmType");
+  if(!adType){err.textContent="حدّد نوع الحملة: منزلية أو تغطية أو مختلطة.";err.hidden=false;return;}
   err.hidden=true;
   const go=$("nmGo");go.disabled=true;go.textContent="جارٍ إنشاء الحملة…";
   try{
-    const now=Date.now(),body={name,client,budget:budget??null,briefDue:$("nmBrief").value||"",margin:MARGIN_DEF,status:"draft",items:[],total:0,cost:0,count:0,createdAt:now,updatedAt:now};
+    const now=Date.now(),body={name,client,budget:budget??null,briefDue:$("nmBrief").value||"",adType,margin:MARGIN_DEF,status:"draft",items:[],total:0,cost:0,count:0,createdAt:now,updatedAt:now};
     const id=await campStore.save(null,body);
-    $("nmName").value="";$("nmClient").value="";$("nmBudget").value="";$("nmBrief").value="";
+    $("nmName").value="";$("nmClient").value="";$("nmBudget").value="";$("nmBrief").value="";$("nmType").innerHTML=ctypeChips("");
     openCampaign(Object.assign({id},body),{quiet:true});
     toast(`أُنشئت «${name}». اختر المؤثرين ثم اضغط «حفظ الحملة».`);
   }catch(x){toast(saveErr(x));}
@@ -2040,6 +2095,8 @@ $("internal").addEventListener("change",e=>{state.internal=e.target.checked;save
 $("scrim").addEventListener("click",closeProfile);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&state.profile)closeProfile();});
 $("drawer").addEventListener("click",e=>{
+  const as=e.target.closest("[data-act=addAs]");if(as){toggle(state.profile,as.dataset.t);return;}
+  if(e.target.closest("[data-act=askNo]")){state.askType=null;renderList();renderProfile();return;}
   if(e.target.closest("[data-stop]"))return;
   const b=e.target.closest("[data-act]");if(!b)return;
   const act=b.dataset.act;
@@ -2071,7 +2128,7 @@ const needsMyAppr=c=>isManager()&&!!c&&c.approver===myName()&&!!c[AP.internal.ke
 const NO_EDIT={code:"viewer"};
 // whatever gets redrawn, a viewer's fields stay locked
 function lockViewer(){if(!viewer())return;
-  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#approver,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
+  for(const el of document.querySelectorAll("#viewTrack [data-f],#viewDlv [data-d],#viewDlv [data-x],#viewDlv [data-by],#client,#cClient,#budget,#status,#adType,#approver,#cart .psel,#cart [data-act=price],#cart [data-act=type],#cart [data-act=pcur]"))if(!el.disabled)el.disabled=true;}
 new MutationObserver(lockViewer).observe($("pickView"),{childList:true,subtree:true});
 function splitDocs(all){state.camps=all.filter(d=>d.kind!=="request"&&d.kind!=="approval");state.reqs=all.filter(d=>d.kind==="request");state.apprs=all.filter(d=>d.kind==="approval");}
 function loadLocalCamps(){const all=store.get(LOCAL_CAMPS)||{};splitDocs(Object.entries(all).map(([id,v])=>Object.assign({id},v)));}
@@ -2096,7 +2153,7 @@ function campBody(){
   const items=state.cart.map(i=>({...i})),t=totals(items);
   return {name:state.open.name.trim()||"حملة بدون اسم",client:(state.open.client||"").trim(),budget:state.budget,status:state.open.status||"draft",stage:state.open.stage||"",approver:state.open.approver||"",items,
     total:t.sell,cost:t.cost,count:items.length,request:state.open.req||null,products:(state.open.products||[]).slice(),
-    delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,briefDue:state.open.briefDue||"",margin:state.open.margin??null,updatedAt:Date.now()};
+    delivery:state.open.delivery||null,money:state.open.money||null,briefIn:state.open.briefIn||null,briefDue:state.open.briefDue||"",adType:state.open.adType||"",margin:state.open.margin??null,updatedAt:Date.now()};
 }
 $("saveCamp").addEventListener("click",async()=>{
   const btn=$("saveCamp");btn.disabled=true;btn.textContent="جارٍ الحفظ…";
@@ -2115,8 +2172,8 @@ $("saveCamp").addEventListener("click",async()=>{
 function openCampaign(c,opts){
   state.cart=(c.items||[]).map(i=>({...i}));state.budget=c.budget??null;
   state.open={id:c.id,name:c.name||"",client:c.client||"",status:c.status||"draft",stage:c.stage||"",approver:c.approver||"",savedSig:null,req:c.request||null,
-    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null,briefIn:c.briefIn?{...c.briefIn}:null,briefDue:c.briefDue||"",margin:c.margin??null};
-  touched.clear();
+    products:(c.products||(c.request&&c.request.products)||[]).slice(),delivery:c.delivery?{...c.delivery}:null,money:c.money?JSON.parse(JSON.stringify(c.money)):null,briefIn:c.briefIn?{...c.briefIn}:null,briefDue:c.briefDue||"",margin:c.margin??null,adType:normCType(c.adType)};
+  state.askType=null;touched.clear();
   state.curProduct=state.open.products[0]||"";state.pf="all";
   state.pickTab=(c.status==="approved"||c.status==="done")&&(c.items||[]).length?"track":"lib";state.tf="all";state.payf="all";trkSaveState("","");
   state.open.savedSig=sig();saveDraft();state.view="pick";state.shown=PAGE;renderAll();window.scrollTo(0,0);
@@ -3560,7 +3617,7 @@ function renderReqs(){
   const el=$("reqList");
   if(!list.length){el.innerHTML=`<div class="camp-empty" style="grid-column:1/-1">${!all.length?"لا توجد طلبات حملات بعد.<br>اضغط «طلب حملة جديد» لإرسال أول طلب.":"لا توجد طلبات بهذه الحالة."}</div>`;return;}
   el.innerHTML=list.map(r=>{const st=REQ[r.status]?r.status:"new",camp=r.campId&&state.camps.find(c=>c.id===r.campId);
-    const rows=[...(r.campName?[["اسم الحملة",esc(r.campName)]]:[]),["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
+    const rows=[...(r.campName?[["اسم الحملة",esc(r.campName)]]:[]),...(CTYPES[r.adType]?[["نوع الحملة",CTYPE_HINT[r.adType]]]:[]),["موعد الحملة",r.date?esc(dayStr(r.date,true)):DASH],
       ["المنصات",(r.platforms||[]).length?r.platforms.map(p=>`<span class="pt">${pico(p)}${esc(p)}</span>`).join(""):DASH],
       ["المنتجات",(r.products||[]).length?esc(r.products.join("، ")):DASH],
       r.split&&Object.keys(r.split).length?["توزيع الميزانية",esc(splitText(r.split,r.budget))]:["الفئة",(r.cats||[]).length?r.cats.map(catBadge).join(" "):DASH],["المستهدفون",r.target?esc(r.target):DASH]];
@@ -3594,7 +3651,7 @@ function openReqForm(r){
   $("rqTarget").value=r?r.target||"":"";$("rqNotes").value=r?r.notes||"":"";$("rqCamp").value=r?r.campName||"":"";$("rqProdIn").value="";
   state.rq.products=r&&r.products?r.products.slice():[];rqProdChips();
   $("reqTitle").textContent=r?`تعديل طلب «${r.store||""}»`:"طلب حملة جديد";$("rqGo").textContent=r?"حفظ التعديل":"إرسال الطلب";
-  $("rqErr").hidden=true;rqChips();$("reqPanel").hidden=false;$("reqNew").setAttribute("aria-expanded","true");
+  $("rqErr").hidden=true;$("rqType").innerHTML=ctypeChips(r?normCType(r.adType):"");rqChips();$("reqPanel").hidden=false;$("reqNew").setAttribute("aria-expanded","true");
   $("reqPanel").scrollIntoView({behavior:"smooth",block:"nearest"});setTimeout(()=>$("rqStore").focus(),50);}
 function closeReqForm(){$("reqPanel").hidden=true;$("reqNew").setAttribute("aria-expanded","false");state.reqEdit=null;}
 function upsertReq(id,body){const k=state.reqs.findIndex(r=>r.id===id),v=Object.assign({id},body);if(k>=0)state.reqs[k]=v;else state.reqs.push(v);}
@@ -3625,7 +3682,7 @@ $("reqForm").addEventListener("submit",async e=>{
   err.hidden=true;rqProdAdd();
   const ex=state.reqEdit&&state.reqs.find(r=>r.id===state.reqEdit),now=Date.now();
   const body={kind:"request",store,budget:budget??null,date:$("rqDate").value||"",platforms:RQ_PLATS.filter(p=>state.rq.plats.has(p)),cats:CATS.filter(c=>split[c]),split:Object.keys(split).length?split:null,
-    target:$("rqTarget").value.trim(),notes:$("rqNotes").value.trim(),campName:$("rqCamp").value.trim(),products:state.rq.products.slice(0,20),status:ex?ex.status||"new":"new",campId:ex?ex.campId||null:null,
+    target:$("rqTarget").value.trim(),notes:$("rqNotes").value.trim(),campName:$("rqCamp").value.trim(),adType:ctypeOf("rqType"),products:state.rq.products.slice(0,20),status:ex?ex.status||"new":"new",campId:ex?ex.campId||null:null,
     by:ex?ex.by||"":meUser(),createdAt:ex?ex.createdAt||now:now,updatedAt:now};
   const go=$("rqGo"),label=go.textContent;go.disabled=true;go.textContent="جارٍ الحفظ…";
   try{const id=await campStore.save(ex?ex.id:null,body);if(state.db)upsertReq(id,body);
@@ -3640,8 +3697,8 @@ async function makeFromReq(r,btn){
   if(state.cart.length&&isDirty()&&!armed(btn,"إنشاء حملة من الطلب","توجد حملة مفتوحة بتعديلات غير محفوظة، اضغط مجددًا"))return;
   btn.disabled=true;
   try{
-    const now=Date.now(),req={id:r.id,store:r.store||"",budget:r.budget??null,date:r.date||"",platforms:r.platforms||[],cats:r.cats||[],split:r.split||null,products:(r.products||[]).slice(),campName:r.campName||"",target:r.target||"",notes:r.notes||"",by:r.by||""};
-    const body={name:req.campName||`حملة ${req.store}`.trim(),client:req.store,budget:req.budget,status:"draft",items:[],total:0,cost:0,count:0,request:req,products:req.products.slice(),createdAt:now,updatedAt:now};
+    const now=Date.now(),req={id:r.id,store:r.store||"",budget:r.budget??null,date:r.date||"",platforms:r.platforms||[],cats:r.cats||[],split:r.split||null,products:(r.products||[]).slice(),campName:r.campName||"",adType:normCType(r.adType),target:r.target||"",notes:r.notes||"",by:r.by||""};
+    const body={name:req.campName||`حملة ${req.store}`.trim(),client:req.store,budget:req.budget,status:"draft",items:[],total:0,cost:0,count:0,request:req,adType:req.adType,products:req.products.slice(),createdAt:now,updatedAt:now};
     const id=await campStore.save(null,body);
     await setReq(r,{status:"done",campId:id});
     Object.assign(state.f,{platform:req.platforms.length===1?req.platforms[0]:"all",cat:req.cats.length===1?req.cats[0]:"all"});
